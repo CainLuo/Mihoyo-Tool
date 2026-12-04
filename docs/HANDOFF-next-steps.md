@@ -1,4 +1,4 @@
-# 开发交接与下一步（Widget / 通知）
+# 开发交接与下一步（全项目）
 
 > **用途**：换一台电脑、换一个 OpenCode 会话后，读完这一份就能知道「现在在哪、还剩什么、下一步怎么做」。
 > **最后更新**：2026-12-05
@@ -16,7 +16,9 @@
 | Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
 | 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`、待验证** |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
-| 下一步 | ① 在有 DevEco 的机器上编译 + 单测 + 真机验证 L4 → 提交；② 通知事件模型扩展；③ 真机回归 |
+| **发版阻断** | **GAP-07**：release 签名口令写进 `build-profile.json5`；`issues/Request.md` 还含 Cookie 明文 |
+| **分支 / 发版** | 本分支比 `main` 领先 **131** 个提交；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
+| 下一步 | ① 补 L4 编译 / 单测 / 真机验证；② 处理 GAP-07；③ 通知事件模型；④ 真机回归 + 设备 / UI 测试 |
 
 ---
 
@@ -43,6 +45,13 @@ git pull
 | `67b2998` | 清理无调用方的 `WidgetSyncAbility` 与 Mock 死代码 |
 | `cd5520e` | 1×2 卡片点击直达便笺详情页 |
 | `878d18b` | 点击卡片打开应用并刷新卡片 |
+
+### 1.1 分支与发版状态
+
+- `main` 是当前 HEAD 的祖先：本分支 = `main` + **131 个提交**，**尚未合并回 `main`**。
+- `main` 最新是 `d40d9d0 chore: release v2.0.1`；`AppScope/app.json5` 的 `versionName` 仍是 `2.0.1`。
+- `CHANGELOG.md` 的 `v2.1.1（未发布，2026-11-13）` 已写好，但版本号没改、没打 tag。
+- 所以「重构代码完成」≠「项目已发版」：还差合并、版本号、GAP-07、真机回归。
 
 ---
 
@@ -186,11 +195,22 @@ L4 已提交 `fe721e2`，但本机没有 DevEco，以下全部**未执行**：
 
 ## 5. 下一步任务
 
-### P0 · 通知 L4 收尾（本文档 §4）
+### P0 · 发版阻断与 L4 收尾
 
-完成编译、单测、真机验收、提交。提交后把
+#### P0-1 通知 L4 验证（本文档 §4）
+
+完成编译、单测、真机验收。通过后把
 [`notification-service-modules-analysis.md`](./notification-service-modules-analysis.md)
-的 L4 行与执行摘要（Low 4 → 3）同步更新。
+的 L4 行标记为已修复、执行摘要 Low 4 → 3。
+
+#### P0-2 GAP-07 签名口令与凭据清理（唯一 Critical）
+
+- `build-profile.json5` 的 `signingConfigs.release` 里有 `keyPassword` / `storePassword`
+  （DevEco 加密串）和本机绝对路径，已入库。
+- `issues/Request.md` 里有 `stoken` / `cookie_token` / `ltoken` 明文（抓包记录），且该文件被 git 跟踪。
+- 处理：签名口令迁移到 CI Secret 或本地不入库并**轮换**；`issues/Request.md` 脱敏或移出仓库
+  （注意历史提交里的残留）；备份排除范围一并确认。
+- 依据：[`refactor-completion-audit.md`](./refactor-completion-audit.md) §4 P0 / GAP-07。
 
 ### P1 · 通知事件模型扩展（体力 → 派遣 / 参量质变仪）
 
@@ -231,7 +251,9 @@ L4 已提交 `fe721e2`，但本机没有 DevEco，以下全部**未执行**：
 - 每种事件的「好了」判定与触发时间从哪个字段取？
 - 设置页是否要按事件类型分别开关，还是沿用「账号 × 游戏」粒度？
 
-### P2 · 真机回归（35 项）
+### P2 · 验证缺口（真机回归 + 设备端测试 + UI 测试）
+
+#### P2-1 真机回归（35 项）
 
 清单：[`device-regression-checklist.md`](./device-regression-checklist.md)
 
@@ -243,24 +265,75 @@ L4 已提交 `fe721e2`，但本机没有 DevEco，以下全部**未执行**：
 
 执行后把结果写回对应模块文档的「验证记录」，不要只勾选。
 
-### P3 · 其余模块债务（详见各分析文档）
+#### P2-2 设备端 ohosTest（154 条，从未执行）
 
-| 模块 | Medium | Low | 文档 |
-| --- | --- | --- | --- |
-| `MainPage` | 6（M10 / M2 / M4 / M5 / M7 / M8） | 1（L1） | [main-module-analysis.md](./main-module-analysis.md) |
-| 共享层 `common/basic` | 5 | 7 | [shared-layer-modules-analysis.md](./shared-layer-modules-analysis.md) |
-| Ability | 5 | 4（M1 初始化失败可见、M3 `loadContent` 兜底、L1 窗口监听等） | [ability-and-startup-modules-analysis.md](./ability-and-startup-modules-analysis.md) |
-| 首页 | 0 | 5（L1 / L2 / L4 / L5 等） | [home-module-analysis.md](./home-module-analysis.md) |
-| 通知服务层 | 2（M2 配额静默跳过、M6 状态表不对账） | 3（L4 修完后） | [notification-service-modules-analysis.md](./notification-service-modules-analysis.md) |
-| Widget | 0 | 0 | [widget-subsystem-modules-analysis.md](./widget-subsystem-modules-analysis.md) |
+`core/src/ohosTest` 12 个套件 / 154 条 DAO / Repository 用例已修复 API 漂移并编译通过，
+但审计时**无设备，未执行**。接上真机后跑一次：
 
-> 各文档执行摘要里的计数可能滞后于本文档，以本文档 + 最新提交为准；改评级时两边同步。
+```bash
+bash test-entry.sh
+# 或按 docs/ui-test-plan.md 的 aa test 命令
+```
 
-**其他明确缺口**：
+#### P2-3 UI 测试（骨架，从未执行）
 
-- **删除账号后 `widget_configs` 的 slot 清理**：删账号 / 解绑角色后，卡片配置里的 slot 可能残留，需确认是否在同步时清理。
-- **GAP-13**：材料清单「关联角色详情」未接通（`features/material/src/main/ets/views/MaterialListContentView.ets:67`），属于功能缺口，需产品确认是否本轮补。
-- **GAP-15**：生产路径保留 `TestPage` / `views/test`；已决定**保留**（DEBUG 入口，Cookie 过期手工测试用），不再作为债务。
+目前只有 1 条启动冒烟 + 9 个稳定控件 id，见 [`ui-test-plan.md`](./ui-test-plan.md)。
+计划补的两条主链路：首页 → 角色详情 → 材料计算、未登录 → 登录。
+
+#### P2-4 codeLinter
+
+审计基线：381 个 `.ets`，0 error + 2 条性能建议（`CharactersContent` 的 `@ReusableV2` 已评估忽略）。
+本轮改动后需重跑，确认不新增违规。
+
+### P3 · 功能缺口与模块债务
+
+#### 明确功能缺口
+
+- **GAP-13**：材料清单「关联角色详情」未接通
+  （`features/material/src/main/ets/views/MaterialListContentView.ets:67` 仍是 `TODO`）。
+  属于功能缺口，不是重构遗留，需产品确认是否本轮补。
+- **删除账号后 `widget_configs` 的 slot 清理**：删账号 / 解绑角色后，卡片配置里的 slot 可能残留，
+  需确认是否在同步时清理。
+- **GAP-15**：生产路径保留 `TestPage` / `views/test`；已决定**保留**
+  （DEBUG 入口，Cookie 过期手工测试用），不再作为债务。
+
+#### 模块债务
+
+> 全量表见 [`docs/README.md`](./README.md) §2。注意：该表是 2026-11-18 的计数，
+> 部分已随近期提交关闭（Widget 已清零、Shared 的 Low 已全修），以各文档「执行摘要」+ 最新提交为准。
+
+| 模块 | 评级 | Medium | Low | 主要项 |
+| --- | --- | --- | --- | --- |
+| Tools / 材料入口 | **B** | 6 | 2 | 唯一 B；DAO 重复查询、`@Param` 默认 `new`、加载失败当空态 |
+| `MainPage` | A | 6 | 1 | M10 返回键白屏待真机、M8 Cookie 弹框叠加、M2 标题栏协议 |
+| 共享层 `common/basic` | A | 5 | 0（Low 已全修） | M2–M5 多为记录 / 规则；M6 / M7 / M8 待决策 |
+| Ability | A | 5 | 4 | M1 初始化失败不可见、M3 `loadContent` 兜底、L1 窗口监听 |
+| Login | A | 5 | 3 | 安全加固 / 错误提示 |
+| Characters | A | 3 | 4 | |
+| 材料选角色 | A | 3 | 3 | |
+| 通知服务层 | A | 2 | 3（L4 修完后） | M2 配额静默跳过、M6 状态表不对账 |
+| Home | A | 0 | 5 | L1 `loadData` 重入、L2 无障碍读 `gameId`、L5 未使用依赖 |
+| 其余（详情 / 材料 / 我的 / 设置 / WebView 等） | A | 1–2 | 1–6 | 见 `docs/README.md` §2 |
+
+### 「重构完成」到底完成到什么程度
+
+**已经完成**：
+
+- ✅ 结构迁移：`entry` / `common` / `features` 三层 + 11 个 feature HAR
+- ✅ M0–M15 模块重构、主要 High / Medium 修复（GAP-01/02/03/04/05/06/08/09/10/12/14/17）
+- ✅ 14 模块单测（`0d71bf1` 基线 909 条，L4 后预期 911）
+- ✅ Widget 子系统债务清零（0/0/0/0）
+
+**还不能算「项目完成」**：
+
+- ❌ GAP-07（Critical）：签名口令 / Cookie 明文入库
+- ❌ GAP-13：材料清单关联角色未接通
+- ❌ 设备端 ohosTest 154 条、UI 测试 2 条主链路从未执行
+- ❌ 35 项真机回归未跑
+- ❌ 分支未合并回 `main`，版本号仍是 `2.0.1`，`v2.1.1` 未发布
+- ⚠️ 文档里仍有约 50+ Medium / 60+ Low 记录（部分已关闭但计数未回写）
+
+一句话：**重构代码基本写完，离「可发版」还差一个 Critical + 一轮验证 + 合并发版。**
 
 ---
 
@@ -332,4 +405,6 @@ L4 已提交 `fe721e2`，但本机没有 DevEco，以下全部**未执行**：
 - [ ] default / uat 构建通过
 - [ ] 真机按 §4.4 验证 6 步
 - [ ] 更新 `notification-service-modules-analysis.md` 的 L4 与计数
-- [ ] 再决定 P1（事件模型）与 P2（真机回归）的顺序
+- [ ] 确认 GAP-07：`build-profile.json5` 签名口令、`issues/Request.md` 的 Cookie 是否仍入库
+- [ ] 再决定 P1（事件模型）、P2（验证）、P3（功能缺口 / 债务）的顺序
+- [ ] 全部完成后再合并回 `main`、改 `AppScope/app.json5` 版本号、打 `v2.1.1` tag
