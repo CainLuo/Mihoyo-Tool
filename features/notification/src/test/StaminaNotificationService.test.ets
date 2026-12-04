@@ -38,16 +38,16 @@ class TestSimpleEntry {
 export default function staminaNotificationServiceTest() {
   describe('StaminaNotificationService', () => {
 
-    // ─── hashNotifId 测试 ────────────────────────────────────────
+    // ─── buildNotificationId 测试 ────────────────────────────────────────
 
-    it('hashNotifId: 相同输入返回相同输出（确定性）', 0, () => {
+    it('buildNotificationId: 相同输入返回相同输出（确定性）', 0, () => {
       const key = 'uid123_role456_genshin';
       const result1 = buildNotificationId(key);
       const result2 = buildNotificationId(key);
       expect(result1).assertEqual(result2);
     });
 
-    it('hashNotifId: 返回值在合法范围 [10000, 109999]', 0, () => {
+    it('buildNotificationId: 返回值在合法范围 [10000, 109999]', 0, () => {
       const keys = ['key1', 'key2', 'uid_123_genshin', 'test_key_zzz'];
       for (let i = 0; i < keys.length; i++) {
         const result = buildNotificationId(keys[i]);
@@ -56,24 +56,24 @@ export default function staminaNotificationServiceTest() {
       }
     });
 
-    it('hashNotifId: 不同输入大概率返回不同输出', 0, () => {
+    it('buildNotificationId: 不同输入大概率返回不同输出', 0, () => {
       const result1 = buildNotificationId('account1_role1_genshin');
       const result2 = buildNotificationId('account2_role2_starrail');
       // 哈希碰撞概率极低，但理论上可能发生
       expect(result1 !== result2).assertTrue();
     });
 
-    it('hashNotifId: 空字符串返回固定值', 0, () => {
+    it('buildNotificationId: 空字符串返回固定值', 0, () => {
       const result = buildNotificationId('');
       expect(result >= 10000).assertTrue();
     });
 
-    it('hashNotifId: 单字符输入正常处理', 0, () => {
+    it('buildNotificationId: 单字符输入正常处理', 0, () => {
       const result = buildNotificationId('a');
       expect(result >= 10000).assertTrue();
     });
 
-    it('hashNotifId: 包含特殊字符的 key 正常处理', 0, () => {
+    it('buildNotificationId: 包含特殊字符的 key 正常处理', 0, () => {
       const result = buildNotificationId('uid_123-456@special');
       expect(result >= 10000).assertTrue();
     });
