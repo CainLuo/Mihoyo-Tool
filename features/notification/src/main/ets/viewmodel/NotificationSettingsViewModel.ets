@@ -132,7 +132,7 @@ export class NotificationSettingsViewModel {
       await this.saveGameSetting(accountId, gameId, isTargetEnabled, threshold);
 
       if (!isTargetEnabled) {
-        await StaminaNotificationService.getInstance().cancelByAccountGame(accountId, gameId);
+        await StaminaNotificationService.getInstance().cancelByAccountGame(accountId, gameId, true);
       } else {
         await StaminaNotificationService.getInstance().onDailyNotesSynced();
       }

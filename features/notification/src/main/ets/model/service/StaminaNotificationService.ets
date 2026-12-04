@@ -18,6 +18,7 @@ import { StaminaThresholdCalculator } from './StaminaThresholdCalculator';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
 import { NotificationStateStore } from './NotificationStateStore';
 import { StaminaNoteReader } from './StaminaNoteReader';
+import { buildNotificationId, MERGED_NOTIFICATION_KEY } from './NotificationIds';
 import {
   NotificationStateEntry,
   NotificationStyle,
@@ -209,19 +210,37 @@ export class StaminaNotificationService {
   }
 
   async cancelAll(): Promise<void> {
+    // 先取消系统代理提醒，阻止后续继续触发；再清空已发布到通知栏的即时通知
     try {
-      // 取消系统中注册的所有代理提醒
       await reminderAgentManager.cancelAllReminders();
-      // 清除本地状态
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : `${e}`;
+      Logger.warn(TAG, `cancelAll: cancelAllReminders failed: ${msg}`);
+    }
+    try {
+      await notificationManager.cancelAll();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : `${e}`;
+      Logger.warn(TAG, `cancelAll: notificationManager.cancelAll failed: ${msg}`);
+    }
+    // 清除本地状态（去重标记 / 提醒条目）
+    try {
       await NotificationStateStore.getInstance().clear();
       Logger.info(TAG, 'cancelAll done');
     } catch (e) {
       const msg = e instanceof Error ? e.message : `${e}`;
-      Logger.warn(TAG, `cancelAll failed: ${msg}`);
+      Logger.warn(TAG, `cancelAll: clear state failed: ${msg}`);
     }
   }
 
-  async cancelByAccountGame(accountId: string, gameId: GameId): Promise<void> {
+  /**
+   * 取消该账号该游戏的提醒与状态。
+   *
+   * @param cancelPublished 是否同时撤回已发布到通知栏的即时通知。
+   *   用户关闭该游戏通知时传 true；调整阈值时传 false——阈值变化只需重建提醒，
+   *   已弹出的通知内容（当前/上限）并未过期，不应跟着消失。
+   */
+  async cancelByAccountGame(accountId: string, gameId: GameId, cancelPublished: boolean = false): Promise<void> {
     try {
       const roles = await CoreInitializer.bbsRepository.getGameRoles(accountId);
       for (const role of roles) {
@@ -229,13 +248,41 @@ export class StaminaNotificationService {
           continue;
         }
         const key = `${accountId}_${role.roleId}_${gameId}`;
+        if (cancelPublished) {
+          // 撤回已发布的即时通知（STYLE_A 单角色通知）
+          await this.cancelPublishedNotification(key);
+        }
         await this.cancelExistingReminder(key);
         // 用户主动关闭该游戏的通知：一并清除去重标记，重新开启后仍能收到一次提醒
         await NotificationStateStore.getInstance().clearNotifyMarker(key);
       }
+      if (cancelPublished) {
+        // 合并通知包含该游戏角色，一并撤回；其余游戏在下一次阈值跨越时重建
+        await this.cancelMergedNotification();
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : `${e}`;
       Logger.warn(TAG, `cancelByAccountGame failed: ${msg}`);
+    }
+  }
+
+  /** 撤回单个 key 已发布到通知栏的即时通知 */
+  private async cancelPublishedNotification(key: string): Promise<void> {
+    try {
+      await notificationManager.cancel(buildNotificationId(key));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : `${e}`;
+      Logger.warn(TAG, `cancelPublishedNotification failed for ${key}: ${msg}`);
+    }
+  }
+
+  /** 撤回 STYLE_B 合并通知 */
+  private async cancelMergedNotification(): Promise<void> {
+    try {
+      await notificationManager.cancel(buildNotificationId(MERGED_NOTIFICATION_KEY));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : `${e}`;
+      Logger.warn(TAG, `cancelMergedNotification failed: ${msg}`);
     }
   }
 
@@ -421,7 +468,7 @@ export class StaminaNotificationService {
         );
       }
       // 使用固定 ID 发布合并通知
-      const notifId = StaminaNotificationService.hashNotificationId('merged_stamina_notification');
+      const notifId = buildNotificationId(MERGED_NOTIFICATION_KEY);
       const wa = await wantAgent.getWantAgent(this.createNotificationWantAgentInfo(notifId));
 
       const multiLineContent: notificationManager.NotificationMultiLineContent = {
@@ -460,7 +507,7 @@ export class StaminaNotificationService {
     sub: string,
   ): Promise<void> {
     try {
-      const notifId = StaminaNotificationService.hashNotificationId(schedule.key);
+      const notifId = buildNotificationId(schedule.key);
       const wa = await wantAgent.getWantAgent(this.createNotificationWantAgentInfo(notifId));
 
       const basicContent: notificationManager.NotificationBasicContent = {
@@ -503,7 +550,7 @@ export class StaminaNotificationService {
         return;
       }
 
-      const notifId = StaminaNotificationService.hashNotificationId(schedule.key);
+      const notifId = buildNotificationId(schedule.key);
       const reminderWantAgent: reminderAgentManager.WantAgent = {
         pkgName: this.bundleName,
         abilityName: ABILITY_NAME,
@@ -594,13 +641,5 @@ export class StaminaNotificationService {
     } catch (_) {
       return fallback;
     }
-  }
-
-  private static hashNotificationId(key: string): number {
-    let hash = 0;
-    for (let i = 0; i < key.length; i++) {
-      hash = (hash * 31 + key.charCodeAt(i)) & 0x7fffffff;
-    }
-    return (hash % 100000) + 10000;
   }
 }

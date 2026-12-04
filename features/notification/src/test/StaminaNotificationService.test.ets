@@ -2,7 +2,7 @@
  * StaminaNotificationService.test.ets — 通知调度服务单元测试
  *
  * 测试 StaminaNotificationService 的可测试部分：
- * - 静态方法 hashNotifId
+ * - 通知 ID 计算（NotificationIds.buildNotificationId）
  * - MergedNotificationEntry 数据类构建
  * - NotificationStyle 枚举值
  * - GameStaminaConstants 常量
@@ -12,16 +12,8 @@
  */
 import { describe, it, expect } from '@ohos/hypium';
 import { NotificationStyle, GameStaminaConstants, GameNotificationSetting } from '../main/ets/model/NotificationModels';
+import { buildNotificationId, MERGED_NOTIFICATION_KEY } from '../main/ets/model/service/NotificationIds';
 import { GameId } from 'core';
-
-/** 复制 StaminaNotificationService 的 hashNotifId 逻辑进行测试 */
-function hashNotificationId(key: string): number {
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) {
-    hash = (hash * 31 + key.charCodeAt(i)) & 0x7fffffff;
-  }
-  return (hash % 100000) + 10000;
-}
 
 /** 测试用的合并通知条目 */
 class TestMergedEntry {
@@ -50,40 +42,55 @@ export default function staminaNotificationServiceTest() {
 
     it('hashNotifId: 相同输入返回相同输出（确定性）', 0, () => {
       const key = 'uid123_role456_genshin';
-      const result1 = hashNotificationId(key);
-      const result2 = hashNotificationId(key);
+      const result1 = buildNotificationId(key);
+      const result2 = buildNotificationId(key);
       expect(result1).assertEqual(result2);
     });
 
     it('hashNotifId: 返回值在合法范围 [10000, 109999]', 0, () => {
       const keys = ['key1', 'key2', 'uid_123_genshin', 'test_key_zzz'];
       for (let i = 0; i < keys.length; i++) {
-        const result = hashNotificationId(keys[i]);
+        const result = buildNotificationId(keys[i]);
         expect(result >= 10000).assertTrue();
         expect(result <= 109999).assertTrue();
       }
     });
 
     it('hashNotifId: 不同输入大概率返回不同输出', 0, () => {
-      const result1 = hashNotificationId('account1_role1_genshin');
-      const result2 = hashNotificationId('account2_role2_starrail');
+      const result1 = buildNotificationId('account1_role1_genshin');
+      const result2 = buildNotificationId('account2_role2_starrail');
       // 哈希碰撞概率极低，但理论上可能发生
       expect(result1 !== result2).assertTrue();
     });
 
     it('hashNotifId: 空字符串返回固定值', 0, () => {
-      const result = hashNotificationId('');
+      const result = buildNotificationId('');
       expect(result >= 10000).assertTrue();
     });
 
     it('hashNotifId: 单字符输入正常处理', 0, () => {
-      const result = hashNotificationId('a');
+      const result = buildNotificationId('a');
       expect(result >= 10000).assertTrue();
     });
 
     it('hashNotifId: 包含特殊字符的 key 正常处理', 0, () => {
-      const result = hashNotificationId('uid_123-456@special');
+      const result = buildNotificationId('uid_123-456@special');
       expect(result >= 10000).assertTrue();
+    });
+
+    it('buildNotificationId: 同一角色的体力事件 ID 稳定，新增事件类型不冲突', 0, () => {
+      const staminaKey = 'account1_role1_genshin';
+      const expeditionKey = `${staminaKey}#expedition`;
+      expect(buildNotificationId(staminaKey)).assertEqual(buildNotificationId(staminaKey));
+      expect(buildNotificationId(staminaKey) !== buildNotificationId(expeditionKey)).assertTrue();
+    });
+
+    it('buildNotificationId: 合并通知 key 固定且不与单角色 ID 冲突', 0, () => {
+      expect(MERGED_NOTIFICATION_KEY).assertEqual('merged_stamina_notification');
+      expect(buildNotificationId(MERGED_NOTIFICATION_KEY))
+        .assertEqual(buildNotificationId('merged_stamina_notification'));
+      expect(buildNotificationId(MERGED_NOTIFICATION_KEY) !== buildNotificationId('account1_role1_genshin'))
+        .assertTrue();
     });
 
     // ─── NotificationStyle 枚举测试 ────────────────────────────────────────
