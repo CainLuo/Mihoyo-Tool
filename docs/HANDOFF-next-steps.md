@@ -140,13 +140,13 @@ $HDC tconn 127.0.0.1:5555
 
 ## 3. 已完成（Widget 子系统）
 
-Widget 侧的四轮修复已全部提交，债务清零。细节见
+Widget 侧各批修复已全部提交，债务清零。细节见
 [`widget-subsystem-modules-analysis.md`](./widget-subsystem-modules-analysis.md) 末尾的「复核记录」。
 
 | 项 | 结论 |
 | --- | --- |
 | H1 / H2 / H3 | 配置误删、Mock 数据、无新鲜度标识 —— 全部关闭 |
-| M1 / M4 / M6 / M7 / M8 | 重复解析、10 秒窗口、头像永不更新、并发锁、formId 空转 —— 全部关闭 |
+| M1 / M4 / M6 / M7 / M8 | 重复解析、`onAddForm` 同步读 + 10 秒预算、头像永不更新、并发锁、formId 空转 —— 全部关闭 |
 | M2 / M3 / M5 | 随 `WidgetSyncAbility` 删除关闭 |
 | L1 / L2 / L3 | logger 合并、`onFormEvent` 校验、页面级 `@Preview` —— 全部关闭 |
 
@@ -441,3 +441,5 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - [ ] 确认 GAP-07：`build-profile.json5` 签名口令、`issues/Request.md` 的 Cookie 是否仍入库
 - [ ] 再决定 P1（事件模型）、P2（验证）、P3（功能缺口 / 债务）的顺序
 - [ ] 全部完成后再合并回 `main`、改 `AppScope/app.json5` 版本号、打 `v2.1.1` tag
+
+【已核对代码一致性】
