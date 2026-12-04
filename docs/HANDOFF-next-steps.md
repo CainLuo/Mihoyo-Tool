@@ -63,7 +63,7 @@ git pull
 
 ### 1.1 分支与发版状态
 
-- `main` 是当前 HEAD 的祖先：本分支 = `main` + **130+ 个提交**（写文档时 133，以命令为准），**尚未合并回 `main`**。
+- `main` 是当前 HEAD 的祖先：本分支 = `main` + **130+ 个提交**（以 `git rev-list --count main..HEAD` 为准），**尚未合并回 `main`**。
 - `main` 最新是 `d40d9d0 chore: release v2.0.1`；`AppScope/app.json5` 的 `versionName` 仍是 `2.0.1`。
 - `CHANGELOG.md` 的 `v2.1.1（未发布，2026-11-13）` 已写好，但版本号没改、没打 tag。
 - 所以「重构代码完成」≠「项目已发版」：还差合并、版本号、GAP-07、真机回归。
