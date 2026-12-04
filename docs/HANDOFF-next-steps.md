@@ -32,8 +32,8 @@
 | 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`、待验证** |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
 | **发版阻断** | **GAP-07**：release 签名口令写进 `build-profile.json5`；`issues/Request.md` 还含 Cookie 明文 |
-| **分支 / 发版** | 本分支比 `main` 领先 **131** 个提交；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
-| 下一步 | ① 补 L4 编译 / 单测 / 真机验证；② 处理 GAP-07；③ 通知事件模型；④ 真机回归 + 设备 / UI 测试 |
+| **分支 / 发版** | 本分支比 `main` 领先 **130+** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
+| 下一步 | ① 补 L4 编译 / 单测 / 真机验证；② 处理 GAP-07；③ 通知事件模型；④ 真机回归 35 项 + 补 3 条主链路 UI 用例 |
 
 ---
 
@@ -63,7 +63,7 @@ git pull
 
 ### 1.1 分支与发版状态
 
-- `main` 是当前 HEAD 的祖先：本分支 = `main` + **131 个提交**，**尚未合并回 `main`**。
+- `main` 是当前 HEAD 的祖先：本分支 = `main` + **130+ 个提交**（写文档时 133，以命令为准），**尚未合并回 `main`**。
 - `main` 最新是 `d40d9d0 chore: release v2.0.1`；`AppScope/app.json5` 的 `versionName` 仍是 `2.0.1`。
 - `CHANGELOG.md` 的 `v2.1.1（未发布，2026-11-13）` 已写好，但版本号没改、没打 tag。
 - 所以「重构代码完成」≠「项目已发版」：还差合并、版本号、GAP-07、真机回归。
@@ -86,14 +86,16 @@ HV=/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw
 ### 2.2 构建
 
 ```bash
-# default 调试包
+# default 调试包（有签名）
 $HV assembleHap -p product=default -p buildMode=debug
 
-# UAT 调试包（设备实测用）
+# UAT 调试包（设备实测用；无 signingConfig，通常只产出 unsigned）
 $HV assembleHap -p product=uat -p buildMode=debug
 ```
 
-产物：`entry/build/<product>/outputs/<product>/entry-<product>-signed.hap`
+产物：`entry/build/<product>/outputs/<product>/entry-<product>-signed.hap`；
+`uat` / `mock` 未配置签名时只有 `entry-<product>-unsigned.hap`（模拟器可装，真机需签名）。
+想一条命令完成「装依赖 → clean → 构建 → 安装 → 启动」，用 `bash run.sh uat`。
 
 ### 2.3 单元测试
 
@@ -121,14 +123,16 @@ done
 ```bash
 HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc
 $HDC list targets
+# 真机：装签名包；模拟器也可装 unsigned
 $HDC install -r entry/build/uat/outputs/uat/entry-uat-signed.hap
 $HDC shell hilog -x | grep -E "StaminaNotificationService|WIDGET"
 ```
 
-模拟器冷启动（如需）：
+模拟器冷启动（如需，与 `run.sh` 保持一致）：
 
 ```bash
-/Applications/DevEco-Studio.app/Contents/tools/emulator/Emulator -start "Mate 80 Pro Max"
+/Applications/DevEco-Studio.app/Contents/tools/emulator/Emulator -start "Mate 80 Pro Max" \
+  -instancePath "$HOME/.Huawei/Emulator/deployed" -imageRoot "$HOME/Library/Huawei/Sdk"
 $HDC tconn 127.0.0.1:5555
 ```
 
@@ -155,7 +159,7 @@ Widget 侧的四轮修复已全部提交，债务清零。细节见
 
 ---
 
-## 4. 进行中：通知 L4（关闭开关时撤回已发布通知）
+## 4. 待验证：通知 L4（关闭开关时撤回已发布通知）
 
 ### 4.1 问题
 
@@ -168,7 +172,7 @@ Widget 侧的四轮修复已全部提交，债务清零。细节见
 | 文件 | 改动 |
 | --- | --- |
 | `features/notification/src/main/ets/model/service/NotificationIds.ets`（新增） | 抽出 `buildNotificationId(key)` 与 `MERGED_NOTIFICATION_KEY`，发布与撤回共用同一个 ID；纯函数，无 Kit 依赖，可单测 |
-| `StaminaNotificationService.ets` | `cancelAll()` 增加 `notificationManager.cancelAll()`；`cancelByAccountGame(accountId, gameId, cancelPublished)` 新增第三个参数，`true` 时按角色 `notificationManager.cancel(buildNotificationId(key))` 并撤回合并通知；分段 try/catch，一步失败不影响其他步骤 |
+| `StaminaNotificationService.ets` | `cancelAll()` 增加 `notificationManager.cancelAll()`（取消提醒 / 清通知 / 清状态分三段 try/catch）；`cancelByAccountGame(accountId, gameId, cancelPublished)` 新增第三个参数，`true` 时按角色 `notificationManager.cancel(buildNotificationId(key))` 并撤回合并通知，单个撤回失败只记日志 |
 | `NotificationSettingsViewModel.ets` | 关闭单个游戏时传 `cancelPublished = true` |
 | `StaminaNotificationService.test.ets` | 改为 import 真实 `buildNotificationId`，删除测试内的重复哈希；新增 2 条用例（事件类型后缀不冲突、合并 key 稳定） |
 
@@ -275,29 +279,42 @@ L4 已提交 `fe721e2`，但本机没有 DevEco，以下全部**未执行**：
 优先级最高的三组：
 
 1. **通知**（9 项）：M1 提醒时间不后移、定时提醒真实到达、App 被杀后仍生效、即时通知去重、STYLE_B 合并、30 条配额、关闭单游戏撤回（L4 修完后重点验）。
-2. **Widget**（7 项）：六尺寸添加、新鲜度角标、空态、派遣头像、删除卡片后清理、1×2 直达。
-3. **折叠屏 / 弱网**（5 项）：展开折叠、分屏、断网启动、弱网同步。
+2. **Widget**（6 项）：六尺寸添加、新鲜度角标、空态、派遣头像、删除卡片后清理、1×2 直达。
+3. **折叠屏 / 弱网**（4 项）：展开折叠、分屏、断网启动、弱网同步。
 
 执行后把结果写回对应模块文档的「验证记录」，不要只勾选。
 
-#### P2-2 设备端 ohosTest（154 条，从未执行）
+#### P2-2 设备端 ohosTest（154 条，已在模拟器跑通）
 
-`core/src/ohosTest` 12 个套件 / 154 条 DAO / Repository 用例已修复 API 漂移并编译通过，
-但审计时**无设备，未执行**。接上真机后跑一次：
+`core/src/ohosTest` 12 个套件 / 154 条 DAO / Repository 用例已在 **2026-11-19 模拟器**上跑通
+（`core` 154 条 + `entry` 2 条全绿，见 [`README.md`](./README.md) §4「文档深度说明」第 4 条）。
+真机复跑可选，建议在正式回归时再跑一次。注意 `test-entry.sh` **只编译不执行**，
+真正执行要用 `onDeviceTest` / `aa test`（设备端测试固定在 default 包，会清空应用数据）：
 
 ```bash
-bash test-entry.sh
-# 或按 docs/ui-test-plan.md 的 aa test 命令
+HV=/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw
+HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc
+
+# 1) entry 测试（onDeviceTest 会卸载重装）
+$HV --mode module -p module=entry@ohosTest -p product=default onDeviceTest
+
+# 2) core 测试追加进同一个包（-r 不卸载）
+$HDC install -r core/build/default/outputs/ohosTest/core-ohosTest-signed.hap
+$HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
+  -s unittest OpenHarmonyTestRunner -s timeout 240000"
 ```
 
-#### P2-3 UI 测试（骨架，从未执行）
+完整说明与「为什么不用 UAT 包」见 [`ui-test-plan.md`](./ui-test-plan.md) §1。
 
-目前只有 1 条启动冒烟 + 9 个稳定控件 id，见 [`ui-test-plan.md`](./ui-test-plan.md)。
-计划补的两条主链路：首页 → 角色详情 → 材料计算、未登录 → 登录。
+#### P2-3 UI 测试（启动冒烟已跑通，主链路待补）
+
+2026-11-19 模拟器已跑通 2 条用例（启动冒烟 + hypium 模板 `Ability.test`），
+见 [`ui-test-plan.md`](./ui-test-plan.md)。当前 9 个稳定控件 id 已就位，
+还差 3 条主链路用例：首页 → 角色详情、角色详情 → 材料计算、未登录 → 登录。
 
 #### P2-4 codeLinter
 
-审计基线：381 个 `.ets`，0 error + 2 条性能建议（`CharactersContent` 的 `@ReusableV2` 已评估忽略）。
+审计基线：381 个 `.ets`，0 error + 1 warning + 1 suggestion（`CharactersContent` 的 `@ReusableV2` 已评估忽略）。
 本轮改动后需重跑，确认不新增违规。
 
 ### P3 · 功能缺口与模块债务
@@ -314,14 +331,15 @@ bash test-entry.sh
 
 #### 模块债务
 
-> 全量表见 [`docs/README.md`](./README.md) §2。注意：该表是 2026-11-18 的计数，
-> 部分已随近期提交关闭（Widget 已清零、Shared 的 Low 已全修），以各文档「执行摘要」+ 最新提交为准。
+> 全量表见 [`docs/README.md`](./README.md) §2。注意：该表多数是 2026-11-18 的计数
+> （Widget 行已更新为 0/0/0/0），部分项已随近期提交关闭（Shared 的 Low 已全修），
+> 以各文档「执行摘要」+ 最新提交为准。
 
 | 模块 | 评级 | Medium | Low | 主要项 |
 | --- | --- | --- | --- | --- |
 | Tools / 材料入口 | **B** | 6 | 2 | 唯一 B；DAO 重复查询、`@Param` 默认 `new`、加载失败当空态 |
 | `MainPage` | A | 6 | 1 | M10 返回键白屏待真机、M8 Cookie 弹框叠加、M2 标题栏协议 |
-| 共享层 `common/basic` | A | 5 | 0（Low 已全修） | M2–M5 多为记录 / 规则；M6 / M7 / M8 待决策 |
+| 共享层 `common/basic` | A | 5 | 0（Low 已全修） | M1 已修；M2–M5 多为记录 / 规则；M6 部分已修，M7 / M8 已移出共享层 |
 | Ability | A | 5 | 4 | M1 初始化失败不可见、M3 `loadContent` 兜底、L1 窗口监听 |
 | Login | A | 5 | 3 | 安全加固 / 错误提示 |
 | Characters | A | 3 | 4 | |
@@ -343,7 +361,7 @@ bash test-entry.sh
 
 - ❌ GAP-07（Critical）：签名口令 / Cookie 明文入库
 - ❌ GAP-13：材料清单关联角色未接通
-- ❌ 设备端 ohosTest 154 条、UI 测试 2 条主链路从未执行
+- ❌ 主链路 UI 用例（首页 → 角色详情 → 材料计算、未登录 → 登录）尚未补写
 - ❌ 35 项真机回归未跑
 - ❌ 分支未合并回 `main`，版本号仍是 `2.0.1`，`v2.1.1` 未发布
 - ⚠️ 文档里仍有约 50+ Medium / 60+ Low 记录（部分已关闭但计数未回写）
@@ -413,7 +431,7 @@ bash test-entry.sh
 新会话开始后按顺序确认：
 
 - [ ] `git branch --show-current` 是 `bugfix/refactor-entry-module`
-- [ ] `git log -1` 是文档提交，其前一条是 `fe721e2`（L4）；工作区没有 submodule / 锁文件 / `mock-service-vapor/`
+- [ ] `git log --oneline | grep fe721e2` 能找到 L4 提交；工作区干净，没有 submodule / 锁文件 / `mock-service-vapor/`
 - [ ] 有 DevEco Studio 与 HarmonyOS SDK，`DEVECO_SDK_HOME` 已设置
 - [ ] `notification@default` 单测 84 条通过
 - [ ] 全量 14 模块 911 条通过
