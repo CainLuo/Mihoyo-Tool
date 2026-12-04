@@ -1,0 +1,335 @@
+# 开发交接与下一步（Widget / 通知）
+
+> **用途**：换一台电脑、换一个 OpenCode 会话后，读完这一份就能知道「现在在哪、还剩什么、下一步怎么做」。
+> **最后更新**：2026-12-05
+> **工作分支**：`bugfix/refactor-entry-module`（不要直接在 `main` 上改）
+> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `fe721e2`（L4）。
+> **注意**：L4 的代码是在**没有 DevEco Studio 的机器**上改的，**尚未编译 / 单测 / 真机验证**。
+> 新机器第一件事就是按 §4.3 补验证；验证失败直接在 `fe721e2` 上修或 revert。
+
+---
+
+## 0. 30 秒速览
+
+| 项 | 状态 |
+| --- | --- |
+| Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
+| 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`、待验证** |
+| 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
+| 下一步 | ① 在有 DevEco 的机器上编译 + 单测 + 真机验证 L4 → 提交；② 通知事件模型扩展；③ 真机回归 |
+
+---
+
+## 1. 仓库、分支与提交边界
+
+```bash
+git clone <repo>
+cd Mihoyo-Tool
+git checkout bugfix/refactor-entry-module
+git pull
+```
+
+- **不要提交** submodule 指针：`PizzaHelperUnited`、`mihoyo-api-collect`。
+- 工作区里如果出现 `entry/oh-package-lock.json5` / `features/account/oh-package-lock.json5` 的依赖条目被删，以及未跟踪的 `mock-service-vapor/`，**都不是本轮改动**，不要顺手提交。
+- 提交粒度：一项一个 commit；行为变更先和用户确认。
+
+最近提交（从新到旧）：
+
+| 提交 | 内容 |
+| --- | --- |
+| `fe721e2` | 通知 L4：关闭开关时撤回已发布通知（**未编译验证**） |
+| `0d71bf1` | 补齐 2×2 / 2×4 / 4×4 页面级 `@Preview` |
+| `0889a4e` | 缩短 `onAddForm` 卡片添加链路并补耗时日志 |
+| `67b2998` | 清理无调用方的 `WidgetSyncAbility` 与 Mock 死代码 |
+| `cd5520e` | 1×2 卡片点击直达便笺详情页 |
+| `878d18b` | 点击卡片打开应用并刷新卡片 |
+
+---
+
+## 2. 环境与命令
+
+### 2.1 需要
+
+- DevEco Studio（macOS 默认路径 `/Applications/DevEco-Studio.app`）
+- HarmonyOS SDK（随 DevEco 安装）
+- 真机（通知响铃 / 代理提醒配额 / 桌面卡片渲染只能真机验证）
+
+```bash
+export DEVECO_SDK_HOME='/Applications/DevEco-Studio.app/Contents/sdk'
+HV=/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw
+```
+
+### 2.2 构建
+
+```bash
+# default 调试包
+$HV assembleHap -p product=default -p buildMode=debug
+
+# UAT 调试包（设备实测用）
+$HV assembleHap -p product=uat -p buildMode=debug
+```
+
+产物：`entry/build/<product>/outputs/<product>/entry-<product>-signed.hap`
+
+### 2.3 单元测试
+
+```bash
+# 单模块
+$HV --mode module -p module=notification@default -p product=default test
+tail -1 features/notification/.test/default/intermediates/test/coverage_data/test_result.txt
+
+# 全量 14 模块（在仓库根目录执行）
+for d in common/basic common/widgetbase features/account features/characters \
+         features/chardetail features/dailynote features/home features/legal \
+         features/material features/notification features/settings features/widget \
+         core entry; do
+  m=$(basename "$d")
+  $HV --mode module -p module=$m@default -p product=default test >/dev/null 2>&1
+  tail -1 "$d/.test/default/intermediates/test/coverage_data/test_result.txt"
+done
+```
+
+**基线**：`0d71bf1` 上全量 **909 条全绿**（`notification` 82 条、`entry` 49 条）。
+本次 L4 新增 2 条，预期 `notification` 84 条、全量 **911 条**。
+
+### 2.4 设备
+
+```bash
+HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc
+$HDC list targets
+$HDC install -r entry/build/uat/outputs/uat/entry-uat-signed.hap
+$HDC shell hilog -x | grep -E "StaminaNotificationService|WIDGET"
+```
+
+模拟器冷启动（如需）：
+
+```bash
+/Applications/DevEco-Studio.app/Contents/tools/emulator/Emulator -start "Mate 80 Pro Max"
+$HDC tconn 127.0.0.1:5555
+```
+
+---
+
+## 3. 已完成（Widget 子系统）
+
+Widget 侧的四轮修复已全部提交，债务清零。细节见
+[`widget-subsystem-modules-analysis.md`](./widget-subsystem-modules-analysis.md) 末尾的「复核记录」。
+
+| 项 | 结论 |
+| --- | --- |
+| H1 / H2 / H3 | 配置误删、Mock 数据、无新鲜度标识 —— 全部关闭 |
+| M1 / M4 / M6 / M7 / M8 | 重复解析、10 秒窗口、头像永不更新、并发锁、formId 空转 —— 全部关闭 |
+| M2 / M3 / M5 | 随 `WidgetSyncAbility` 删除关闭 |
+| L1 / L2 / L3 | logger 合并、`onFormEvent` 校验、页面级 `@Preview` —— 全部关闭 |
+
+关键结论（改 Widget 前必读）：
+
+- `onAddForm` 必须在卡片宿主 **10 秒**内同步返回；只有 2×4 / 4×4（`dimension` 3 / 4）需要读派遣头像 fd，1×2 / 2×2 直接返回空 map。
+- `dimension` 语义：1 = 1×2、2 = 2×2、3 = 2×4、4 = 4×4。
+- 全仓只有 `Widget2x4SingleGame` / `Widget4x4ExpeditionBlock` 渲染 `WidgetExpeditionAvatar`。
+- 卡片侧 `updateDuration: 1` 只重绘本地缓存；App 内 30 分钟联网刷新在 `HomeViewModel.startAutoRefresh()`。
+
+---
+
+## 4. 进行中：通知 L4（关闭开关时撤回已发布通知）
+
+### 4.1 问题
+
+`notificationManager.publish` 发出的即时通知不在 `reminderAgentManager` 管理范围内。
+原来的 `cancelAll()` 只取消代理提醒 + 清状态，`cancelByAccountGame()` 只处理 `reminderId >= 0` 的条目，
+所以用户关掉总开关 / 单个游戏后，通知栏里已弹出的提醒仍会留着。
+
+### 4.2 方案（已提交 `fe721e2`，未验证）
+
+| 文件 | 改动 |
+| --- | --- |
+| `features/notification/src/main/ets/model/service/NotificationIds.ets`（新增） | 抽出 `buildNotificationId(key)` 与 `MERGED_NOTIFICATION_KEY`，发布与撤回共用同一个 ID；纯函数，无 Kit 依赖，可单测 |
+| `StaminaNotificationService.ets` | `cancelAll()` 增加 `notificationManager.cancelAll()`；`cancelByAccountGame(accountId, gameId, cancelPublished)` 新增第三个参数，`true` 时按角色 `notificationManager.cancel(buildNotificationId(key))` 并撤回合并通知；分段 try/catch，一步失败不影响其他步骤 |
+| `NotificationSettingsViewModel.ets` | 关闭单个游戏时传 `cancelPublished = true` |
+| `StaminaNotificationService.test.ets` | 改为 import 真实 `buildNotificationId`，删除测试内的重复哈希；新增 2 条用例（事件类型后缀不冲突、合并 key 稳定） |
+
+**为什么阈值变更不传 `true`**：`cancelByAccountGame` 也被 `onThresholdChange` / `onFullValueShortcut` 调用。
+阈值变化只需要重建提醒，已弹出的通知文案是「当前/上限」，并没有过期，不应该跟着消失。
+
+### 4.3 还没做的验证（P0）
+
+L4 已提交 `fe721e2`，但本机没有 DevEco，以下全部**未执行**：
+
+1. `notification@default` 单测 → 预期 **84 条**。
+2. 全量 14 模块单测 → 预期 **911 条**。
+3. `default` / `uat` 构建通过。
+4. 设备实测（见 §4.4）。
+5. 全部通过后，把
+   [`notification-service-modules-analysis.md`](./notification-service-modules-analysis.md)
+   的 L4 行标记为已修复、执行摘要 Low 4 → 3；若失败，直接在 `fe721e2` 上补修（或 revert 后重做），
+   不要带着红灯继续 P1。
+
+### 4.4 设备验收步骤
+
+前置：已登录账号；系统允许本应用通知（锁屏 / 横幅 / 响铃）。
+
+| 步骤 | 操作 | 预期 |
+| --- | --- | --- |
+| 1 | 打开通知总开关，把某游戏阈值调到当前体力以下 | 通知栏出现该角色即时通知 |
+| 2 | 关闭总开关 | 通知栏中本应用的通知**全部消失**；代理提醒也清空 |
+| 3 | 重新打开总开关，等通知再次出现 | 通知恢复 |
+| 4 | 只关闭该游戏开关 | 该角色通知消失，其他游戏通知保留 |
+| 5 | 切到样式 B，让 2~3 个游戏达标，再关闭其中一个游戏 | 合并通知消失；其余游戏在下一次阈值跨越时重新合并发布 |
+| 6 | 调整阈值（不关开关） | 通知**不应**消失，只重建代理提醒 |
+
+日志关键字：`cancelAll` / `cancelPublishedNotification` / `cancelMergedNotification` / `cancelByAccountGame failed`。
+
+> 注意：模拟器的代理提醒配额为 0（`code=1700002`），定时提醒必须在真机验证；
+> 即时通知在模拟器可以验证。
+
+---
+
+## 5. 下一步任务
+
+### P0 · 通知 L4 收尾（本文档 §4）
+
+完成编译、单测、真机验收、提交。提交后把
+[`notification-service-modules-analysis.md`](./notification-service-modules-analysis.md)
+的 L4 行与执行摘要（Low 4 → 3）同步更新。
+
+### P1 · 通知事件模型扩展（体力 → 派遣 / 参量质变仪）
+
+**产品口径（用户已确认）**：通知粒度是 **账号 × 角色 × 事件类型**。
+哪个角色的哪个事件好了就发哪条，不合并不同角色 / 不同事件。
+
+示例：
+
+- 账号 A 原神体力满 → 一条通知
+- 5 分钟后同一角色派遣全满 → 再一条
+- 1 小时后参量质变仪好了 → 再一条
+- 其他角色、其他账号同理
+
+**槽位复用（重要，别踩坑）**：三种资源要分开看，不要被「6 个」吓到。
+
+| 资源 | 是否随「账号×角色×事件」增长 | 说明 |
+| --- | --- | --- |
+| 通知渠道 `SlotType` | **否** | 全应用共用 `SERVICE_INFORMATION`，不需要按账号 / 事件注册 |
+| 通知 ID（`notificationId`） | 是（只是命名空间） | 同一 ID 再次 `publish` 是**覆盖更新**，不占代理提醒槽位；按 `{accountId}_{roleUid}_{gameId}` + 事件后缀生成即可 |
+| 代理提醒 `reminderId` | 是（**真实上限 30**） | 每条「未触发的定时提醒」占 1 个；这是唯一需要收敛的资源 |
+
+**推荐实现**：每个角色只注册 **1 条「下一次事件」提醒**。
+
+1. 计算该角色所有事件类型（体力 / 派遣 / 质变仪）的下一次触发时间，取最早的一条。
+2. 只注册这一条代理提醒，内容用通用文案（或最早事件的文案）。
+3. 提醒触发后，重算该角色所有事件：到点的发即时通知，未到点的重新注册下一条。
+4. 通知 ID 仍按事件类型区分，保证体力 / 派遣 / 质变仪的通知可以同时存在、各自可撤回。
+
+这样槽位数 = 角色数，**不随事件类型数量线性增长**；如果以后角色特别多，还可以进一步收敛为
+「全局 1 条最早事件提醒」，槽位 O(1)，代价是单条提醒失败会影响全部（每次同步都会重算，可接受）。
+
+**不要做**：每个 `(角色, 事件类型)` 各注册一条提醒——3 个事件 × 多账号 × 多角色很快就会撞 30 条上限，
+而现有实现命中上限时只打一行日志（M2），用户无感知。
+
+**落地前需要确认**：
+
+- 体力之外，第一批要接哪些事件？（派遣 / 每日委托 / 参量质变仪 / 洞天财瓮 / 模拟宇宙）
+- 每种事件的「好了」判定与触发时间从哪个字段取？
+- 设置页是否要按事件类型分别开关，还是沿用「账号 × 游戏」粒度？
+
+### P2 · 真机回归（35 项）
+
+清单：[`device-regression-checklist.md`](./device-regression-checklist.md)
+
+优先级最高的三组：
+
+1. **通知**（9 项）：M1 提醒时间不后移、定时提醒真实到达、App 被杀后仍生效、即时通知去重、STYLE_B 合并、30 条配额、关闭单游戏撤回（L4 修完后重点验）。
+2. **Widget**（7 项）：六尺寸添加、新鲜度角标、空态、派遣头像、删除卡片后清理、1×2 直达。
+3. **折叠屏 / 弱网**（5 项）：展开折叠、分屏、断网启动、弱网同步。
+
+执行后把结果写回对应模块文档的「验证记录」，不要只勾选。
+
+### P3 · 其余模块债务（详见各分析文档）
+
+| 模块 | Medium | Low | 文档 |
+| --- | --- | --- | --- |
+| `MainPage` | 6（M10 / M2 / M4 / M5 / M7 / M8） | 1（L1） | [main-module-analysis.md](./main-module-analysis.md) |
+| 共享层 `common/basic` | 5 | 7 | [shared-layer-modules-analysis.md](./shared-layer-modules-analysis.md) |
+| Ability | 5 | 4（M1 初始化失败可见、M3 `loadContent` 兜底、L1 窗口监听等） | [ability-and-startup-modules-analysis.md](./ability-and-startup-modules-analysis.md) |
+| 首页 | 0 | 5（L1 / L2 / L4 / L5 等） | [home-module-analysis.md](./home-module-analysis.md) |
+| 通知服务层 | 2（M2 配额静默跳过、M6 状态表不对账） | 3（L4 修完后） | [notification-service-modules-analysis.md](./notification-service-modules-analysis.md) |
+| Widget | 0 | 0 | [widget-subsystem-modules-analysis.md](./widget-subsystem-modules-analysis.md) |
+
+> 各文档执行摘要里的计数可能滞后于本文档，以本文档 + 最新提交为准；改评级时两边同步。
+
+**其他明确缺口**：
+
+- **删除账号后 `widget_configs` 的 slot 清理**：删账号 / 解绑角色后，卡片配置里的 slot 可能残留，需确认是否在同步时清理。
+- **GAP-13**：材料清单「关联角色详情」未接通（`features/material/src/main/ets/views/MaterialListContentView.ets:67`），属于功能缺口，需产品确认是否本轮补。
+- **GAP-15**：生产路径保留 `TestPage` / `views/test`；已决定**保留**（DEBUG 入口，Cookie 过期手工测试用），不再作为债务。
+
+---
+
+## 6. 待拍板
+
+| # | 问题 | 现状 / 建议 |
+| --- | --- | --- |
+| 1 | **STYLE_B（所有角色合并成一条）是否删除** | 用户明确要「按角色 × 事件」发通知，合并样式与该模型冲突。删除会动设置页、字符串、`NotificationStyleAPreview/BPreview`，属于独立产品改动；L4 已按「两种样式都能正确撤回」实现，不阻塞 |
+| 2 | 第一批要接的事件类型 | 见 P1 |
+| 3 | 通知设置页是否按事件类型拆分开关 | 见 P1 |
+| 4 | GAP-13 是否本轮补 | 见 P3 |
+
+---
+
+## 7. 关键文件地图
+
+### 7.1 Widget
+
+| 路径 | 作用 |
+| --- | --- |
+| `entry/src/main/ets/entryformability/EntryFormAbility.ets` | `onAddForm` / `onUpdateForm` / 卡片事件入口；10 秒窗口 |
+| `entry/src/main/ets/widget/pages/Widget{1x2Genshin,1x2StarRail,1x2ZZZ,2x2,2x4,4x4}.ets` | 6 个卡片页面（`form_config.json` 的 `src`） |
+| `entry/src/main/ets/widget/views/` | 17 个卡片组件 |
+| `entry/src/main/ets/widget/viewmodel/` | 5 个 ViewModel（`WidgetRoleStateBuilder` 共用） |
+| `entry/src/main/ets/widget/preview/WidgetPreviewPayload.ets` | 页面级 `@Preview` 的示例 payload |
+| `features/widget/src/main/ets/model/service/` | 数据构建 / 存储 / 图片下载 / 推送 |
+| `common/widgetbase/src/main/ets/` | 卡片进程共享的解析、工具、主题 |
+| `entry/src/main/resources/base/profile/form_config.json` | 6 张卡片声明（`updateDuration: 1`） |
+
+### 7.2 通知
+
+| 路径 | 作用 |
+| --- | --- |
+| `features/notification/src/main/ets/model/service/StaminaNotificationService.ets` | 调度核心：权限 → 设置 → 读便签 → 算延迟 → 发布 / 取消 |
+| `.../model/service/NotificationIds.ets` | 通知 ID 计算（L4 新增） |
+| `.../model/service/NotificationSettingsStore.ets` | 全局设置 + 每游戏设置（preferences） |
+| `.../model/service/NotificationStateStore.ets` | 代理提醒状态 + 即时通知去重标记 |
+| `.../model/service/StaminaThresholdCalculator.ets` | 纯函数：阈值、延迟、复用、去重判定 |
+| `.../model/service/StaminaNoteReader.ets` | 读便签数据 |
+| `.../model/service/CoalescingRunner.ets` | 并发同步串行化 |
+| `.../viewmodel/NotificationSettingsViewModel.ets` | 设置页 ViewModel（总开关 / 单游戏开关 / 阈值 / 样式） |
+| `features/notification/src/main/ets/views/` | 设置页组件 + 样式 A/B 预览 |
+
+---
+
+## 8. 已知坑 / 注意事项
+
+- **卡片宿主 10 秒窗口**：`onAddForm` 里不要做无界同步 IO；图片 fd 读取已有 3 秒预算保护，小尺寸直接跳过。
+- **`dimension` 语义**：1 = 1×2、2 = 2×2、3 = 2×4、4 = 4×4；不要按「宽高比」猜。
+- **只有 2×4 / 4×4 有派遣头像**：改小尺寸时不要顺手加图片读取。
+- **代理提醒上限 30**：`GameStaminaConstants.REMINDER_LIMIT`；命中后当前实现只打日志（M2），扩展事件类型时必须按 §5 P1 收敛槽位。
+- **通知 ID ≠ 提醒槽位**：同一 ID 重复 `publish` 是覆盖更新；不要为了「复用」把不同角色的通知塞进同一个 ID。
+- **模拟器限制**：代理提醒配额 0，定时提醒只能真机验证；即时通知可在模拟器验证。
+- **锁文件漂移**：`entry/oh-package-lock.json5` 与 `features/account/oh-package-lock.json5` 可能显示依赖被删，与 `oh-package.json5` 不一致；不是本轮改动，别提交。
+- **submodule**：`PizzaHelperUnited` / `mihoyo-api-collect` 的指针变动不要提交。
+- **UAT 包账号数据为空**：设备实测前先登录；桌面旧卡片可能仍有缓存数据，不代表新包有数据。
+
+---
+
+## 9. 交接检查清单
+
+新会话开始后按顺序确认：
+
+- [ ] `git branch --show-current` 是 `bugfix/refactor-entry-module`
+- [ ] `git log -1` 是文档提交，其前一条是 `fe721e2`（L4）；工作区没有 submodule / 锁文件 / `mock-service-vapor/`
+- [ ] 有 DevEco Studio 与 HarmonyOS SDK，`DEVECO_SDK_HOME` 已设置
+- [ ] `notification@default` 单测 84 条通过
+- [ ] 全量 14 模块 911 条通过
+- [ ] default / uat 构建通过
+- [ ] 真机按 §4.4 验证 6 步
+- [ ] 更新 `notification-service-modules-analysis.md` 的 L4 与计数
+- [ ] 再决定 P1（事件模型）与 P2（真机回归）的顺序

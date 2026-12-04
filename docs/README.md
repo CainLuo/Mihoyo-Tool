@@ -110,6 +110,7 @@
 - [components-inventory-analysis.md](./components-inventory-analysis.md) —— 195 个组件 / 14,931 行的全量索引与归属
 - [test-suite-analysis.md](./test-suite-analysis.md) —— `entry/src/test` 20 文件 / 286 用例的覆盖矩阵与红色基线；含设备端 `ohosTest`（core 154 + entry 2）执行记录
 - [device-regression-checklist.md](./device-regression-checklist.md) —— **真机回归清单**：模拟器覆盖不到的通知响铃 / 代理提醒配额 / 卡片桌面渲染 / 折叠屏 / 弱网，按功能域列可勾选项
+- [HANDOFF-next-steps.md](./HANDOFF-next-steps.md) —— **开发交接与下一步**：当前分支 / 未提交改动 / 环境命令 / 剩余任务优先级 / 待拍板问题，换机器或换会话先读这份
 
 ---
 
