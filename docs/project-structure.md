@@ -1,6 +1,6 @@
 # 工程目录结构
 
-> **更新日期**：2026-10-29（工程结构迁移阶段 0–2 及收尾完成后）
+> **更新日期**：2026-12-07（按当前代码重新核对文件、依赖、导出与资源计数）
 > **生成方式**：目录树、依赖、路由、测试和资源数量均按当前实际文件生成；每个文件后的注释取自文件头说明，缺失或不准确的已人工补写。
 > **范围**：`entry`、`common/*`、`features/*`。`core` 不在本次重构范围，只列位置。
 > **相关文档**：迁移过程见 [structure-migration-plan.md](./structure-migration-plan.md)；命名规则见 [naming-conventions.md](./naming-conventions.md)。
@@ -68,7 +68,7 @@ widgetbase ─→ （无）
 | `entry` | core、widgetbase、basic、characters、home、account、legal、settings、verification、material、notification、widget |
 | `common/basic` | core、widgetbase |
 | `common/widgetbase` | 无 |
-| `features/home` | core、widgetbase、basic、dailynote、notification |
+| `features/home` | core、basic、dailynote、notification |
 | `features/dailynote` | core、widgetbase、basic |
 | `features/characters` | core、widgetbase、basic、chardetail |
 | `features/chardetail` | core、widgetbase、basic、material |
@@ -99,16 +99,16 @@ widgetbase ─→ （无）
 
 ### 4.1 `entry` — 入口模块（HAP，`type: entry`）
 
-应用唯一入口，面向手机 / 平板 / 2in1。放 4 个 Ability、应用框架页（Index / Launch / Main / Test）和桌面卡片 UI。其他功能都以模块依赖的方式接进来。**模块名必须保持 `entry`**：账号、Cookie、卡片配置等数据的存储路径按模块名区分，改名会让老用户数据"丢失"。
+应用唯一入口，面向手机 / 平板 / 2in1。放 3 个 Ability、应用框架页（Index / Launch / Main / Test）和桌面卡片 UI。其他功能都以模块依赖的方式接进来。**模块名必须保持 `entry`**：账号、Cookie、卡片配置等数据的存储路径按模块名区分，改名会让老用户数据"丢失"。
 
 | 项 | 内容 |
 | --- | --- |
-| 代码文件 | 46 个 `.ets` |
+| 代码文件 | 47 个 `.ets` |
 | 依赖 | core、widgetbase、basic、characters、home、account、legal、settings、verification、material、notification、widget |
 | 设备 | phone、tablet、2in1 |
 | 路由 | 路由表只有 `TestPage`；启动页、主页、隐私同意页由 `pages/Index.ets` 的 Navigation 直接承载 |
-| 本地测试 | LocalUnit、Widget2x2ViewModel |
-| 资源 | `base/color` 3、`base/string` 41、`base/media` 4、`base/profile` 4、`dark/media` 1、`en/string` 31、`zh_HK/string` 31、`rawfile` 8 |
+| 本地测试 | LocalUnit、Widget1x2/2x2/2x4/4x4 ViewModel、WidgetPreviewPayload、MainNavigationMode、MainDialogLabels（9 个文件 / 49 条） |
+| 资源 | `base/color` 3、`base/string` 38、`base/media` 4、`base/profile` 4、`dark/media` 1、`en/string` 31、`zh_HK/string` 31、`rawfile` 8 |
 
 ```
 entry/src/main/ets/
@@ -138,6 +138,7 @@ entry/src/main/ets/
 │       ├── TestRow.ets                   # 测试页操作行（仅 Debug 环境使用）
 │       └── TestSectionHeader.ets         # 测试页分区标题（仅 Debug 环境使用）
 ├── widget/                               # 桌面卡片 UI（运行在卡片进程）
+│   ├── WidgetEntryRoute.ets              # 卡片点击直达详情页的路由参数常量
 │   ├── pages/                            # 6 个卡片入口（form_config.json 引用）
 │   │   ├── Widget1x2Genshin.ets          # 原神 1×2 迷你卡片
 │   │   ├── Widget1x2StarRail.ets         # 星铁 1×2 迷你卡片
@@ -145,6 +146,8 @@ entry/src/main/ets/
 │   │   ├── Widget2x2.ets                 # 2×2 标准卡片入口
 │   │   ├── Widget2x4.ets                 # 2×4 宽幅卡片入口
 │   │   └── Widget4x4.ets                 # 4×4 大卡片入口
+│   ├── preview/                          # 页面级 @Preview 示例数据（仅 Previewer）
+│   │   └── WidgetPreviewPayload.ets      # 2×2 / 2×4 / 4×4 预览用示例 payload
 │   ├── viewmodel/                        # 卡片 ViewModel
 │   │   ├── Widget1x2ViewModel.ets        # 1×2 卡片 ViewModel
 │   │   ├── Widget2x2ViewModel.ets        # 2×2 卡片 ViewModel
@@ -179,10 +182,10 @@ entry/src/main/ets/
 | --- | --- |
 | 代码文件 | 36 个 `.ets` |
 | 依赖 | core、widgetbase |
-| 对外导出 | 71 个（`Index.ets`），全部导出 |
+| 对外导出 | 61 个（`Index.ets`，按需导出） |
 | 路由 | 无（由其他页面直接嵌入或调用） |
-| 本地测试 | 无 |
-| 资源 | `base/color` 16、`base/string` 51、`base/media` 42、`dark/color` 2、`dark/media` 1、`en/string` 45、`zh_HK/string` 44 |
+| 本地测试 | CharacterSortUtil、GameIdUtil、ColorUtil、AccountRoleModels、DialogDedupUtil（6 个文件 / 34 条） |
+| 资源 | `base/color` 16、`base/string` 54、`base/media` 42、`dark/color` 2、`dark/media` 1、`en/string` 48、`zh_HK/string` 47 |
 
 ```
 common/basic/src/main/ets/
@@ -239,10 +242,10 @@ common/basic/src/main/ets/
 | --- | --- |
 | 代码文件 | 9 个 `.ets` |
 | 依赖 | 无 |
-| 对外导出 | 57 个（`Index.ets`），全部导出 |
+| 对外导出 | 61 个（`Index.ets`，按需导出） |
 | 路由 | 无（由其他页面直接嵌入或调用） |
-| 本地测试 | WidgetDataUtil、WidgetDataUtilExtraRows、WidgetExtraRowConstants、WidgetExtraRowType、WidgetPayloadUtil |
-| 资源 | `base/color` 94、`base/string` 23、`dark/color` 19、`en/string` 23、`zh_HK/string` 23 |
+| 本地测试 | WidgetDataUtil、WidgetDataUtilExtraRows、WidgetExtraRowConstants、WidgetExtraRowType、WidgetPayloadUtil、WidgetFreshness（7 个文件 / 102 条） |
+| 资源 | `base/color` 94、`base/string` 31、`dark/color` 19、`en/string` 31、`zh_HK/string` 31 |
 
 ```
 common/widgetbase/src/main/ets/
@@ -267,11 +270,11 @@ common/widgetbase/src/main/ets/
 
 | 项 | 内容 |
 | --- | --- |
-| 代码文件 | 10 个 `.ets` |
-| 依赖 | core、widgetbase、basic、dailynote、notification |
-| 对外导出 | 1 个（`Index.ets`） |
+| 代码文件 | 14 个 `.ets` |
+| 依赖 | core、basic、dailynote、notification |
+| 对外导出 | 3 个（`Index.ets`） |
 | 路由 | 无（由其他页面直接嵌入或调用） |
-| 本地测试 | HomeViewModel |
+| 本地测试 | HomeViewModel、HomeCardPresenter、HomeDataLoader、HomeSyncCoordinator、HomeListDataSource（6 个文件 / 53 条） |
 | 资源 | `base/string` 23、`en/string` 23、`zh_HK/string` 23 |
 
 ```
@@ -279,6 +282,10 @@ features/home/src/main/ets/
 ├── pages/                       # 页面
 │   └── HomePage.ets             # 首页（Tab）
 ├── viewmodel/                   # ViewModel
+│   ├── HomeCardPresenter.ets    # 首页卡片展示模型组装
+│   ├── HomeDataLoader.ets       # 首页数据加载
+│   ├── HomeListDataSource.ets   # 首页扁平列表 LazyForEach 数据源
+│   ├── HomeSyncCoordinator.ets  # 首页同步协调
 │   └── HomeViewModel.ets        # 首页 ViewModel
 └── views/                       # 页面内组件
     ├── AccountSkeletonCard.ets  # 骨架屏中的账号卡片
@@ -297,11 +304,11 @@ features/home/src/main/ets/
 
 | 项 | 内容 |
 | --- | --- |
-| 代码文件 | 23 个 `.ets` |
+| 代码文件 | 27 个 `.ets` |
 | 依赖 | core、widgetbase、basic |
 | 对外导出 | 3 个（`Index.ets`） |
 | 路由 | `GenshinDailyDetail`、`StarRailDailyDetail`、`ZZZDailyDetail` |
-| 本地测试 | GenshinDailyDetailViewModel |
+| 本地测试 | 三个游戏便笺 VM、DailyNoteLoader、ExpeditionMapper、DailyNoteModels（7 个文件 / 27 条） |
 | 资源 | `base/string` 59、`en/string` 59、`zh_HK/string` 59、`base/profile` 1 |
 
 ```
@@ -312,12 +319,17 @@ features/dailynote/src/main/ets/
 │   ├── GenshinDailyDetailPage.ets        # 原神便笺详情页
 │   ├── StarRailDailyDetailPage.ets       # 星铁便笺详情页
 │   └── ZZZDailyDetailPage.ets            # 绝区零便笺详情页
+├── utils/                                # 工具函数
+│   ├── DailyNoteLoader.ets               # 便笺数据加载
+│   ├── ExpeditionMapper.ets              # 派遣数据映射
+│   └── StaminaColorUtil.ets              # 体力颜色映射
 ├── viewmodel/                            # ViewModel
 │   ├── GenshinDailyDetailViewModel.ets   # 原神便笺 ViewModel
 │   ├── StarRailDailyDetailViewModel.ets  # 星铁便笺 ViewModel
 │   └── ZZZDailyDetailViewModel.ets       # 绝区零便笺 ViewModel
 └── views/                                # 页面内组件
     ├── common/                           # 三个游戏共用
+    │   ├── DailyDetailScaffold.ets       # 便笺详情页共用骨架
     │   ├── DailyNoteCard.ets             # 便笺通用卡片行（图标 + 标题 + 值）
     │   ├── DailyNoteDataRow.ets          # 便笺数据行（标签 + 值）
     │   ├── DailyNoteEmptyView.ets        # 无数据
@@ -345,11 +357,11 @@ features/dailynote/src/main/ets/
 
 | 项 | 内容 |
 | --- | --- |
-| 代码文件 | 12 个 `.ets` |
+| 代码文件 | 13 个 `.ets` |
 | 依赖 | core、widgetbase、basic、chardetail |
 | 对外导出 | 1 个（`Index.ets`） |
 | 路由 | 无（由其他页面直接嵌入或调用） |
-| 本地测试 | CharactersViewModel |
+| 本地测试 | CharactersViewModel、CharacterDataSource、CharactersDataLoader（4 个文件 / 35 条） |
 | 资源 | `base/color` 2、`base/string` 19、`base/media` 2、`en/string` 19、`zh_HK/string` 19 |
 
 ```
@@ -358,6 +370,7 @@ features/characters/src/main/ets/
 │   └── CharactersPage.ets            # 角色页（Tab）
 ├── viewmodel/                        # ViewModel
 │   ├── CharacterDataSource.ets       # LazyForEach 数据源
+│   ├── CharactersDataLoader.ets      # 角色列表数据加载
 │   └── CharactersViewModel.ets       # 角色页 ViewModel
 └── views/                            # 页面内组件
     ├── CharacterCard.ets             # 角色卡片（按游戏切换样式）
@@ -380,11 +393,11 @@ features/characters/src/main/ets/
 
 | 项 | 内容 |
 | --- | --- |
-| 代码文件 | 69 个 `.ets` |
+| 代码文件 | 71 个 `.ets` |
 | 依赖 | core、widgetbase、basic、material |
 | 对外导出 | 1 个（`Index.ets`） |
 | 路由 | `GenshinCharacterDetail`、`StarRailCharacterDetail`、`ZZZCharacterDetail` |
-| 本地测试 | GenshinCharacterDetailViewModel |
+| 本地测试 | 三个游戏详情 VM、CharDetailWindowSize、StarRailPropertyUtil（6 个文件 / 34 条） |
 | 资源 | `base/string` 99、`en/string` 99、`zh_HK/string` 99、`base/profile` 1 |
 
 ```
@@ -396,6 +409,7 @@ features/chardetail/src/main/ets/
 │   ├── StarRailCharacterDetailPage.ets          # 星铁角色详情页
 │   └── ZZZCharacterDetailPage.ets               # 绝区零角色详情页
 ├── utils/                                       # 工具函数
+│   ├── CharDetailWindowSize.ets                 # 角色详情断点 / 窗口尺寸判断
 │   ├── GenshinElementBgUtil.ets                 # 原神立绘区元素背景色
 │   ├── GenshinPropertyUtil.ets                  # 原神属性类型 → 多语言文本
 │   └── StarRailPropertyUtil.ets                 # 星铁属性类型 → 多语言文本
@@ -408,6 +422,7 @@ features/chardetail/src/main/ets/
     │   ├── CharDetailConsColumn.ets             # 命座/星魂/影画纵列组件（三个游戏通用）
     │   ├── CharDetailEmptyView.ets              # 角色详情空态/错误视图
     │   ├── CharDetailHeroNameOverlay.ets        # 立绘区左下角名字+等级信息叠加层（星铁/绝区零通用）
+    │   ├── CharDetailHeroScaffold.ets           # 角色详情立绘区共用骨架
     │   ├── CharDetailLoadingView.ets            # 加载中
     │   ├── CharDetailMaterialCalcEntry.ets      # 材料计算入口
     │   ├── CharDetailRelicPlaceholder.ets       # 遗器/驱动盘未装备占位格
@@ -478,21 +493,22 @@ features/chardetail/src/main/ets/
 | 代码文件 | 51 个 `.ets` |
 | 依赖 | core、basic |
 | 对外导出 | 2 个（`Index.ets`） |
-| 路由 | `ZZZMaterialList`、`GenshinMaterialTargetConfig`、`StarRailMaterialTargetConfig`、`ZZZMaterialTargetConfig`、`GenshinMaterialList`、`StarRailMaterialList`、`MaterialCharacterSelect` |
-| 本地测试 | 15 个测试文件：材料计算 / 汇总 / 目标配置 / 选角 / 工具页 ViewModel、`MaterialListAggregator`、`MaterialAmountUtil`、`MaterialComputeUtils`、路由与模型 |
-| 资源 | `base/color` 9、`base/string` 74、`en/string` 72、`zh_HK/string` 72、`base/profile` 1 |
+| 路由 | `ZZZMaterialList`、`GenshinMaterialTargetConfig`、`StarRailMaterialTargetConfig`、`ZZZMaterialTargetConfig`、`GenshinMaterialList`、`StarRailMaterialList`、`MaterialCharacterSelect`、`MaterialCalc` |
+| 本地测试 | 14 个测试文件 + `List.test.ets` / 119 条：材料计算 / 汇总 / 目标配置 / 选角 / 工具页 ViewModel、`MaterialListAggregator`、`MaterialAmountUtil`、`MaterialComputeUtils`、路由与模型 |
+| 资源 | `base/color` 9、`base/string` 76、`en/string` 74、`zh_HK/string` 74、`base/profile` 1 |
 
 ```
 features/material/src/main/ets/
 ├── model/                                         # 数据模型
 │   ├── MaterialCalcModels.ets                     # 材料计算页 UI 模型
+│   ├── MaterialComputeResult.ets                  # 计算服务返回结果（避免循环依赖）
 │   ├── MaterialListModels.ets                     # 材料汇总页 UI 模型
+│   ├── MaterialRawModels.ets                      # core 原始材料数据模型
 │   ├── MaterialTargetConfigModels.ets             # 养成目标配置页 UI 模型
 │   ├── MaterialTargetModels.ets                   # 养成目标领域模型（技能槽位 / 目标等级 / 路由参数）
 │   ├── ToolsModels.ets                            # 工具页 UI 模型
 │   └── service/                                   # 数据 / 业务服务（存储、网络、计算）
 │       ├── GenshinMaterialCompute.ets             # 原神养成材料计算（facade 按 gameId 分派）
-│       ├── MaterialComputeResult.ets              # 计算服务返回结果（避免循环依赖）
 │       ├── MaterialComputeService.ets             # 材料计算服务 facade（选角、汇总、目标配置页共用）
 │       ├── MaterialComputeUtils.ets               # 计算服务共用工具
 │       ├── StarRailMaterialCompute.ets            # 星穹铁道养成材料计算
@@ -531,7 +547,6 @@ features/material/src/main/ets/
     ├── MaterialCalcContentView.ets                # 计算页内容
     ├── MaterialCalcEmptyView.ets                  # 计算页空态
     ├── MaterialCalcItem.ets                       # 材料单项（图标、名称、进度、数量）
-    ├── MaterialCalcLevelPicker.ets                # 计算页等级选择器弹窗
     ├── MaterialCalcLoadingView.ets                # 计算页加载中
     ├── MaterialCalcSection.ets                    # 材料 Section 组件
     ├── MaterialCalcSkills.ets                     # 技能目标等级
@@ -549,11 +564,11 @@ features/material/src/main/ets/
 
 | 项 | 内容 |
 | --- | --- |
-| 代码文件 | 38 个 `.ets` |
-| 依赖 | core、widgetbase、basic、settings、legal、widget、verification |
+| 代码文件 | 40 个 `.ets` |
+| 依赖 | core、widgetbase、basic、settings、legal、verification |
 | 对外导出 | 1 个（`Index.ets`） |
 | 路由 | `AccountDetail`、`Login` |
-| 本地测试 | AccountDetailViewModel、LoginViewModel、MyViewModel |
+| 本地测试 | AccountDetailViewModel、LoginViewModel、MyViewModel、MyModels（5 个文件 / 28 条） |
 | 资源 | `base/string` 61、`en/string` 61、`zh_HK/string` 61、`base/profile` 1 |
 
 ```
@@ -586,6 +601,7 @@ features/account/src/main/ets/
     ├── LoginCard.ets               # 登录卡片（Tab 栏 + Tab 内容）
     ├── LoginCodeInput.ets          # 验证码输入步骤 UI
     ├── LoginCookie.ets             # 手动输入 Cookie 登录组件
+    ├── LoginErrorText.ets          # 登录错误码 → 用户可读文案
     ├── LoginFeatureItem.ets        # 登录页品牌特性条目
     ├── LoginLogoSection.ets        # 登录页 Logo 区
     ├── LoginNarrowLayout.ets       # 登录页 Phone 单栏布局
@@ -600,7 +616,8 @@ features/account/src/main/ets/
     ├── LoginTabContent.ets         # 登录 Tab 内容区（手机号 / 二维码 / Cookie）
     ├── LoginTabItem.ets            # 登录 Tab 切换项
     ├── LoginWideLayout.ets         # 登录页宽屏两栏布局
-    └── SectionHeader.ets           # 我的页分区标题
+    ├── SectionHeader.ets           # 我的页分区标题
+    └── SettingRow.ets              # 设置项单行（我的页外观入口等）
 ```
 
 ### 4.10 `features/settings` — 功能模块（HAR）
@@ -609,16 +626,17 @@ features/account/src/main/ets/
 
 | 项 | 内容 |
 | --- | --- |
-| 代码文件 | 4 个 `.ets` |
+| 代码文件 | 5 个 `.ets` |
 | 依赖 | core、basic |
-| 对外导出 | 2 个（`Index.ets`） |
+| 对外导出 | 3 个（`Index.ets`） |
 | 路由 | `AppearanceSettings` |
-| 本地测试 | 无 |
+| 本地测试 | AppearanceSettingsViewModel、AppearanceSettingsModels（3 个文件 / 9 条） |
 | 资源 | `base/string` 9、`en/string` 9、`zh_HK/string` 9、`base/profile` 1 |
 
 ```
 features/settings/src/main/ets/
 ├── model/                               # 数据模型
+│   ├── AppearanceSettingsModels.ets     # 外观设置参数与主题标签
 │   └── service/                         # 数据 / 业务服务（存储、网络、计算）
 │       └── AppearanceManager.ets        # 外观模式（浅色 / 深色 / 跟随系统）管理
 ├── pages/                               # 页面
@@ -635,11 +653,11 @@ features/settings/src/main/ets/
 
 | 项 | 内容 |
 | --- | --- |
-| 代码文件 | 22 个 `.ets` |
+| 代码文件 | 25 个 `.ets` |
 | 依赖 | core、widgetbase、basic |
 | 对外导出 | 1 个（`Index.ets`） |
 | 路由 | `NotificationSettings` |
-| 本地测试 | StaminaNotificationService、StaminaThresholdCalculator |
+| 本地测试 | StaminaNotificationService（含 NotificationIds）、StaminaThresholdCalculator、两个 Store、NotificationSettingsViewModel、CoalescingRunner（7 个文件 / 84 条） |
 | 资源 | `base/color` 1、`base/string` 31、`en/string` 31、`zh_HK/string` 31、`base/profile` 1 |
 
 ```
@@ -647,8 +665,11 @@ features/notification/src/main/ets/
 ├── model/                                  # 数据模型
 │   ├── NotificationModels.ets              # 通知设置与状态数据模型
 │   └── service/                            # 数据 / 业务服务（存储、网络、计算）
+│       ├── CoalescingRunner.ets            # 并发触发串行化（合并轮次 + 尾随重跑）
+│       ├── NotificationIds.ets             # 通知 ID 计算（发布 / 撤回共用）
 │       ├── NotificationSettingsStore.ets   # 通知设置持久化（preferences）
 │       ├── NotificationStateStore.ets      # 通知状态持久化（preferences）
+│       ├── StaminaNoteReader.ets           # 便笺快照读取
 │       ├── StaminaNotificationService.ets  # 体力通知调度核心服务（单例）
 │       └── StaminaThresholdCalculator.ets  # 阈值计算（纯函数）
 ├── pages/                                  # 页面
@@ -693,13 +714,16 @@ features/widget/src/main/ets/
 │   ├── WidgetDataStoreModels.ets        # Widget 全局数据存储模型（v2）
 │   ├── WidgetGameSnapshotModel.ets      # 卡片推送用的单游戏快照模型
 │   ├── WidgetPreviewModels.ets          # Widget 预览组件数据模型
+│   ├── WidgetSettingsAccountGroups.ets  # 小组件设置页的账号分组模型
 │   ├── WidgetSettingsModels.ets         # Widget 配置页的 UI State 模型
+│   ├── WidgetSettingsSizeConfig.ets     # 各尺寸卡片的槽位 / 布局配置
 │   └── service/                         # 数据 / 业务服务（存储、网络、计算）
 │       ├── WidgetConfigStore.ets        # Widget 配置存储管理器
 │       ├── WidgetDataStoreBuilder.ets   # Widget 数据构建器（v2）
 │       ├── WidgetDataStoreManager.ets   # Widget 全局数据存储管理器（v2）
 │       ├── WidgetImageDownloader.ets    # Widget 网络图片下载器
 │       ├── WidgetPayloadBuilder.ets     # Widget Payload 构建器
+│       ├── WidgetSettingsConfigSaver.ets # 小组件设置页配置保存
 │       ├── WidgetSyncHandlerImpl.ets    # WidgetSyncHook 的 widget 功能实现
 │       └── WidgetUpdateNotifier.ets     # Widget 更新通知器
 ├── pages/                               # 页面
@@ -742,16 +766,17 @@ features/widget/src/main/ets/
 
 | 项 | 内容 |
 | --- | --- |
-| 代码文件 | 7 个 `.ets` |
+| 代码文件 | 8 个 `.ets` |
 | 依赖 | core、basic |
 | 对外导出 | 3 个（`Index.ets`） |
 | 路由 | `WebView` |
-| 本地测试 | PrivacyConsentViewModel |
+| 本地测试 | PrivacyConsentViewModel（含 `List.test.ets` / 10 条） |
 | 资源 | `base/string` 6、`en/string` 6、`zh_HK/string` 6、`base/profile` 1 |
 
 ```
 features/legal/src/main/ets/
 ├── model/                           # 数据模型
+│   ├── PrivacyConsentModels.ets     # 隐私同意页状态模型
 │   └── service/                     # 数据 / 业务服务（存储、网络、计算）
 │       └── LegalPreferences.ets     # 隐私同意状态持久化
 ├── pages/                           # 页面
@@ -801,7 +826,7 @@ features/verification/src/main/ets/
 
 - **entry**：配置文件要用的（Ability / 卡片名称与说明、权限说明、应用图标 `ic_app_logo`、`layered_image`）、卡片页面用到的 3 个卡片配色（`widget_bg`、`widget_gradient_1/2`）、应用外壳页（启动页 / 主页面 / 测试页）专属字符串，以及协议 HTML（`rawfile/legal/`）。
 - **common/widgetbase**：卡片页面用到的颜色（含深色）和字符串。
-- **common/basic**：跨两个及以上模块共用的资源——时间格式、通用对话框按钮、游戏名 / 服务器名、空态提示等 51 条字符串、16 个颜色、42 张图片（游戏 logo、元素 / 命途 / 职业图标等）。
+- **common/basic**：跨两个及以上模块共用的资源——时间格式、通用对话框按钮、游戏名 / 服务器名、空态提示等 54 条字符串、16 个颜色、42 张图片（游戏 logo、元素 / 命途 / 职业图标等）。
 - **各 feature 模块**：只被本模块引用的字符串 / 颜色 / 图片已下沉（GAP-10，2026-11-13）。判定口径：在 `.ets` / `.ts` 中出现 `app.string|color|media.<name>` 或按名取值的字符串字面量，且只命中一个模块。跨模块共用的一律留在 `common/basic`。
 - 重复定义已清理：`app_name` 只在 AppScope（启动器应用名），代码里的应用名改用 `common/basic` 的 `app_display_name`；`black` 只在 `common/basic`（entry 的 `module.json5` 通过依赖解析）。`page_show` 的冲突来自第三方 `@ohos/axios` 与 `@ohos/crypto-js`，与本工程无关。
 - 2026-10-29 已删除所有未被引用的资源；`material_target_config_level_suffix` 暂未使用但保留（见第 6 节）。
@@ -822,3 +847,5 @@ features/verification/src/main/ets/
 4. Ability、应用框架页、卡片页面 → 放 `entry`。
 5. 一个模块要用另一个模块的内容 → 在自己的 `oh-package.json5` 直接声明依赖，并在对方 `Index.ets` 导出；不能形成循环依赖。
 6. 新增模块 → 在工程级 `build-profile.json5` 的 `modules` 登记（四个 target 与 core 相同）。命令行构建用 `run.sh`，它会先执行 `ohpm install --all`。
+
+【已核对代码一致性】
