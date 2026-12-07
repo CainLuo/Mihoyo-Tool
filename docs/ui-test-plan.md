@@ -51,7 +51,7 @@ hdc shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 - hvigor 明确禁止把 `ohosTest` target 关联到产品：`The 'ohosTest' target does not need to be packaged into the application. 'ohosTest' target cannot be applied to product.`
 - `onDeviceTest` 的安装流程是 `uninstall <bundle> → install`，指向 `com.cainluo.miyoyo.tools.uat` 会把 UAT 包里的登录账号、Widget 配置一起清掉。
-- 因此设备端测试固定在 `-p product=default`（包名 `com.cainluo.miyoyo.tools`），源码与 UAT 完全相同，差异只有包名与 `EntryAbility` 标签。UAT 包只用于手工回归。
+- 因此设备端测试固定在 `-p product=default`（包名 `com.cainluo.miyoyo.tools`，`APP_ENV=release`）。源码与 UAT 相同，但构建字段不同：default 是 `APP_ENV=release`，UAT 是 `APP_ENV=uat`（`CoreInitializer.initCore({ env })` 会据此选择 API 环境），包名与 `EntryAbility` 标签也不同。所以设备端测试覆盖的是 release 环境；UAT 包只用于手工回归。
 
 ## 2. 已补的稳定控件 id
 
@@ -88,3 +88,5 @@ hdc shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - `it()` 只接受 3 个参数（hypium 1.0.25），单条用例硬超时 15s，等待时长之和必须留余量。
 - 顶层（`describe` 外）的 `beforeAll` / `beforeEach` 不生效，必须写在 `describe` 内。
 - 从 `entry_test` 启动 `entry` 模块的 `EntryAbility` 时，`Want` 必须带 `moduleName: 'entry'`；缺了会报 `16000001`（The specified ability does not exist），此时前台会停在 TestAbility 的 “Test running” 页，表现为断言找不到 `main_navigation`。
+
+【已核对代码一致性】
