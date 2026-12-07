@@ -1,7 +1,7 @@
 # 开发交接与下一步（全项目）
 
 > **用途**：换一台电脑、换一个 OpenCode 会话后，读完这一份就能知道「现在在哪、还剩什么、下一步怎么做」。
-> **最后更新**：2026-12-05
+> **最后更新**：2026-12-07
 > **工作分支**：`bugfix/refactor-entry-module`（不要直接在 `main` 上改）
 > **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `fe721e2`（L4）。
 > **注意**：L4 的代码是在**没有 DevEco Studio 的机器**上改的，**尚未编译 / 单测 / 真机验证**。
@@ -31,9 +31,10 @@
 | Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
 | 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`、待验证** |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
+| 文档核对 | 本轮 8 份重点文档已完成 **4 份**（HANDOFF / ui-test-plan / refactor-completion-audit / project-structure），剩 4 份 |
 | **发版阻断** | **GAP-07**：release 签名口令写进 `build-profile.json5`；`issues/Request.md` 还含 Cookie 明文 |
 | **分支 / 发版** | 本分支比 `main` 领先 **130+** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
-| 下一步 | ① 补 L4 编译 / 单测 / 真机验证；② 处理 GAP-07；③ 通知事件模型；④ 真机回归 35 项 + 补 3 条主链路 UI 用例 |
+| 下一步 | ① 补 L4 编译 / 单测 / 真机验证；② 处理 GAP-07；③ 通知事件模型；④ 真机回归 35 项 + 补 3 条主链路 UI 用例；⑤ 完成剩余 4 份文档核对 |
 
 ---
 
@@ -46,11 +47,11 @@ git checkout bugfix/refactor-entry-module
 git pull
 ```
 
-- **不要提交** submodule 指针：`PizzaHelperUnited`、`mihoyo-api-collect`。
+- **不要提交** submodule 指针：`PizzaHelperUnited`、`TeyvatGuide`、`mihoyo-api-sdk`、`harmonyos-ai-skill`、`harmonyos-ai-workspace`；`mihoyo-api-collect` 是未映射的遗留目录，也不要提交。
 - 工作区里如果出现 `entry/oh-package-lock.json5` / `features/account/oh-package-lock.json5` 的依赖条目被删，以及未跟踪的 `mock-service-vapor/`，**都不是本轮改动**，不要顺手提交。
 - 提交粒度：一项一个 commit；行为变更先和用户确认。
 
-最近提交（从新到旧）：
+最近代码提交（从新到旧）：
 
 | 提交 | 内容 |
 | --- | --- |
@@ -67,6 +68,23 @@ git pull
 - `main` 最新是 `d40d9d0 chore: release v2.0.1`；`AppScope/app.json5` 的 `versionName` 仍是 `2.0.1`。
 - `CHANGELOG.md` 的 `v2.1.1（未发布，2026-11-13）` 已写好，但版本号没改、没打 tag。
 - 所以「重构代码完成」≠「项目已发版」：还差合并、版本号、GAP-07、真机回归。
+
+### 1.2 文档核对进度（单线循环）
+
+按 `.opencode/rules/01-check-rules.md`：一次只核对一份文档，对照 `.opencode/skills/` 与当前代码修正，文末加 `【已核对代码一致性】`，再用 `VIBE_CURRENT_FILE=<doc> python3 scripts/check-docs.py` 校验。
+
+| 文档 | 状态 |
+| --- | --- |
+| `HANDOFF-next-steps.md` | ✅ 2026-12-07 已核对 |
+| `ui-test-plan.md` | ✅ `8aeb548` |
+| `refactor-completion-audit.md` | ✅ `2a672c7` |
+| `project-structure.md` | ✅ `a09ac1c` |
+| `naming-conventions.md` | ⬜ 待核对 |
+| `naming-rename-map.md` | ⬜ 待核对 |
+| `structure-migration-plan.md` | ⬜ 待核对 |
+| `structure-proposal.md` | ⬜ 待核对 |
+
+下一份建议从 `structure-migration-plan.md` 开始。
 
 ---
 
@@ -314,8 +332,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 #### P2-4 codeLinter
 
-审计基线：381 个 `.ets`，0 error + 1 warning + 1 suggestion（`CharactersContent` 的 `@ReusableV2` 已评估忽略）。
-本轮改动后需重跑，确认不新增违规。
+审计基线：2026-11-06 的 381 个 `.ets`，0 error + 1 warning + 1 suggestion（`CharactersContent` 的 `@ReusableV2` 已评估忽略）。当前同口径为 397 个 `.ets`，本轮改动后需重跑，确认不新增违规。
 
 ### P3 · 功能缺口与模块债务
 
@@ -439,6 +456,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - [ ] 真机按 §4.4 验证 6 步
 - [ ] 更新 `notification-service-modules-analysis.md` 的 L4 与计数
 - [ ] 确认 GAP-07：`build-profile.json5` 签名口令、`issues/Request.md` 的 Cookie 是否仍入库
+- [ ] 剩余 4 份文档按单线规则逐份核对并加 `【已核对代码一致性】`
 - [ ] 再决定 P1（事件模型）、P2（验证）、P3（功能缺口 / 债务）的顺序
 - [ ] 全部完成后再合并回 `main`、改 `AppScope/app.json5` 版本号、打 `v2.1.1` tag
 
