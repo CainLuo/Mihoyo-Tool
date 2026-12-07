@@ -9,17 +9,57 @@
 
 ---
 
-> **给新会话的启动指令（复制给 OpenCode）**
->
-> 读 `docs/HANDOFF-next-steps.md`，按顺序执行：
->
-> 1. 确认分支 / 工作区 / 工具链（§9 前 3 项）。
-> 2. 跑 P0-1（L4 编译 + 单测 + 真机验收）；失败先修，不要继续往下做。
-> 3. P0-2（GAP-07）只做检测和方案，不要自动改签名配置、不要改写 git 历史，等用户确认。
-> 4. P1 / P3 动手前先看 §6「待拍板」，有未决项先问用户。
-> 5. 每完成一项：更新对应分析文档 + 单独提交；不要顺手提交 submodule / 锁文件 / `mock-service-vapor`。
-> 6. 遇到需要真机、账号、签名凭据、产品决策时停下来问，不要猜。
->
+## 接手（换电脑 / 换 Agent 先看这里）
+
+### 1. 新机器准备
+
+```bash
+git clone <repo>
+cd Mihoyo-Tool
+git checkout bugfix/refactor-entry-module
+git pull
+git log -1 --oneline
+```
+
+确认 HEAD 至少包含 `fe721e2`（L4 代码）与 `8409be3`（交接文档）。工作区应为干净；不要提交 submodule / 锁文件 / `mock-service-vapor`。
+
+需要：DevEco Studio、HarmonyOS SDK、真机（通知与代理提醒）、可用账号、签名凭据（GAP-07 未处理前不要外传）。没有 DevEco 时只能做文档核对与静态检查，不能声称 L4 已验证。
+
+### 2. 把下面整段复制给下一个 Agent
+
+```text
+你在 Mihoyo-Tool 仓库工作，分支必须是 bugfix/refactor-entry-module。
+
+先完整阅读 docs/HANDOFF-next-steps.md，再读 AGENTS.md、.opencode/rules/01-check-rules.md，以及与任务相关的 .opencode/skills/。不要凭记忆猜项目状态。
+
+然后按顺序做：
+1. 确认 git status 干净、HEAD 包含 fe721e2 和 8409be3；检查 hvigorw / hdc / ohpm 是否存在。
+2. 如果工具链齐全：先做 P0-1（L4 编译 + notification 84 条 + 全量 911 条 + default/uat 构建 + 真机 §4.4 六步）。失败先修，不要继续 P1。
+3. 如果工具链不齐全：只做剩余 4 份文档的单线核对，明确说明 L4 未验证。
+4. P0-2（GAP-07）只做检测和方案，不要改签名配置、不要改写 git 历史，先问用户。
+5. 每完成一项：更新对应文档 + 单独提交；不要提交 submodule / 锁文件 / mock-service-vapor。
+6. 遇到真机、账号、签名凭据、产品决策时停下来问用户，不要猜。
+7. 最后汇报：HEAD、工作区状态、工具链、做了什么、改了哪些文件 / 提交、验证结果、阻塞项。
+
+当前剩余：L4 验证、GAP-07、通知事件模型、真机回归 35 项、3 条 UI 主链路、codeLinter 重跑、剩余 4 份文档核对、合并 main / 改版本号 / 打 v2.1.1。
+```
+
+### 3. 不同客户端的用法
+
+- **OpenCode**：在仓库根目录开新会话，把上面整段贴进去即可。
+- **其他 Agent**：让它先读 `docs/HANDOFF-next-steps.md`，再贴上面的提示词；如果它不认识 `.opencode/skills/`，直接要求它按文档里的命令和边界执行。
+- **只想让它做文档**：保留提示词第 3 条，其余 P0 / P1 / 真机项明确说「本轮不做」。
+
+### 4. 接手后的验收
+
+下一个 Agent 应至少回报：
+
+1. `git status` / `git log -1` / 当前分支
+2. `hvigorw`、`hdc`、`ohpm` 是否存在
+3. 实际跑了哪些命令、结果如何
+4. 改了哪些文件、提交哈希
+5. 哪些事被阻塞、需要用户决定什么
+
 > **这份文档不能替代的 4 件事**：真机与账号、签名凭据轮换 / CI Secret、产品决策（§6）、合并与发版。
 
 ---
