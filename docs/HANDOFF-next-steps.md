@@ -21,7 +21,7 @@ git pull
 git log -1 --oneline
 ```
 
-确认 HEAD 至少包含 `fe721e2`（L4 代码）与 `8409be3`（交接文档）。工作区应为干净；不要提交 submodule / 锁文件 / `mock-service-vapor`。
+确认 HEAD 至少包含 `fe721e2`（L4 代码）与 `d568c02`（本交接文档的接手章节）。工作区应为干净；不要提交 submodule / 锁文件 / `mock-service-vapor`。
 
 需要：DevEco Studio、HarmonyOS SDK、真机（通知与代理提醒）、可用账号、签名凭据（GAP-07 未处理前不要外传）。没有 DevEco 时只能做文档核对与静态检查，不能声称 L4 已验证。
 
@@ -33,7 +33,7 @@ git log -1 --oneline
 先完整阅读 docs/HANDOFF-next-steps.md，再读 AGENTS.md、.opencode/rules/01-check-rules.md，以及与任务相关的 .opencode/skills/。不要凭记忆猜项目状态。
 
 然后按顺序做：
-1. 确认 git status 干净、HEAD 包含 fe721e2 和 8409be3；检查 hvigorw / hdc / ohpm 是否存在。
+1. 确认 git status 干净、HEAD 包含 fe721e2 和 d568c02；检查 hvigorw / hdc / ohpm 是否存在。
 2. 如果工具链齐全：先做 P0-1（L4 编译 + notification 84 条 + 全量 911 条 + default/uat 构建 + 真机 §4.4 六步）。失败先修，不要继续 P1。
 3. 如果工具链不齐全：只做剩余 4 份文档的单线核对，明确说明 L4 未验证。
 4. P0-2（GAP-07）只做检测和方案，不要改签名配置、不要改写 git 历史，先问用户。
