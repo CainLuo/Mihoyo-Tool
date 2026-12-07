@@ -4,7 +4,7 @@
 > **审计对象**：`bugfix/refactor-entry-module` 分支上的三层结构（`entry` / `common` / `features`）与 M0–M15 模块重构结果
 > **审计方式**：逐项跑构建 / codeLinter / Local Test，并回代码核对已登记缺陷是否仍然存在
 > **配套文档**：[`entry/Refactor_Spec.md`](../entry/Refactor_Spec.md)（执行台账）、[`structure-migration-plan.md`](./structure-migration-plan.md)（结构迁移）、[`project-structure.md`](./project-structure.md)（当前目录结构）
-> **结论**：代码重构已完成，编译与单元测试执行已通过（**891 条**）；**GAP-01 / 02 / 03 / 04 / 05 / 06 已修复**，模拟器主链路冒烟已跑；但**真机冒烟仍未完整**，GAP-07 等缺陷与收尾债务仍在。
+> **结论**：代码重构已完成，编译与单元测试执行已通过（**911 条**）；**GAP-01 / 02 / 03 / 04 / 05 / 06 已修复**，模拟器主链路冒烟、设备端 ohosTest 与 UI 启动冒烟均已跑；但**真机冒烟仍未完整**，GAP-07 等缺陷与收尾债务仍在。
 
 ---
 
@@ -16,15 +16,15 @@
 | M0–M15 模块重构 | ✅ 完成 | 见 [`Refactor_Spec.md` §12](../entry/Refactor_Spec.md) |
 | 编译（uat / Debug） | ✅ 通过 | clean 后 `assembleHap` 成功 |
 | ohosTest 编译 | ✅ 通过 | 原 67 个错误已随结构迁移消失 |
-| codeLinter | ✅ 通过 | 381 个 `.ets`：0 error / 1 warn / 1 suggestion |
-| Local Test | ✅ 通过 | 14 个模块、**891 用例全绿**；29 个 `viewmodel/` 类全部有测试；widget / notification 的 Store 已可注入并补测，见 §2.3.1 |
-| 设备端单测（ohosTest） | ✅ 编译通过 / 🔶 未执行 | `core/src/ohosTest` 12 个套件 / **154 条** DAO / Repository 用例已修复 API 漂移并编译通过；无设备，未执行；见 §2.3.2 |
-| UI 测试 | 🔶 骨架已建 | 1 条启动冒烟 + 9 个稳定控件 id，见 §2.3.3；**无设备，未执行** |
+| codeLinter | ✅ 通过（2026-11-06 快照） | 381 个 `.ets`：0 error / 1 warn / 1 suggestion；同口径当前 397 个 `.ets`，新增文件后需重跑确认基线 |
+| Local Test | ✅ 通过 | 14 个模块、**911 用例全绿**；29 个 `viewmodel/` 类全部有测试；widget / notification 的 Store 已可注入并补测，见 §2.3.1 |
+| 设备端单测（ohosTest） | ✅ 已执行（2026-11-19） | `core/src/ohosTest` 12 个套件 / **154 条** DAO / Repository 用例，加 entry 侧 2 条，在 Mate 80 Pro Max 模拟器全部通过；见 §2.3.2 |
+| UI 测试 | ✅ 已执行（2026-11-19） | 2 条冒烟通过（启动冒烟 + hypium 模板）；9 个稳定控件 id；还差 3 条主链路，见 §2.3.3 |
 | 真机 / 模拟器冒烟 | 🔶 部分执行 | 2026-11-07 模拟器跑完主链路；隐私弹窗、真实登录、折叠屏、人机验证、卡片空态未覆盖，见 §2.4 |
 | 已知用户可见缺陷 | 🔶 部分修复 | GAP-01 / 02 / 03 / 04 / 05 / 06 已修；GAP-07 未修，见第 4 节 P0 |
 | 重构收尾债务 | 🔶 部分清理 | 测试与 UI 基建已补；大 ViewModel、资源拆分、文档复核仍在，见第 4 节 P1 |
 
-**一句话**：现在可以认为“重构代码写完、能编译、单测覆盖全部 ViewModel 并通过，GAP-01/02/03/06 的行为修复也已落地”，但不能认为“功能已经回归验证”——UI 测试只有骨架、没有设备执行，P0 中的签名口令、通知包名与 MainPage 监听问题仍未处理。
+**一句话**：现在可以认为“重构代码写完、能编译、单测覆盖全部 ViewModel 并通过，GAP-01/02/03/06 的行为修复也已落地，设备端测试与启动冒烟有执行结论”，但不能认为“功能已经回归验证”——UI 只覆盖启动冒烟，3 条主链路仍未补；P0 中的签名口令（GAP-07）仍未处理，GAP-04 的折叠屏 / 人机验证路径仍需真机回归。
 
 ---
 
@@ -61,7 +61,7 @@ node "$DEVECO/plugins/codelinter/index.js" \
   --logPath /tmp/codelinter.log
 ```
 
-结果：**381 个 `.ets`，0 error**。
+2026-11-06 结果：**381 个 `.ets`，0 error**。同口径当前为 397 个 `.ets`，新增文件后需重跑 codeLinter 确认基线。
 
 | 文件 | 行 | 级别 | 规则 | 说明 |
 | --- | --- | --- | --- | --- |
@@ -82,27 +82,27 @@ hvigorw test --mode module -p module=<module>@default -p product=default
 
 | 模块 | 用例数 | 通过 | 失败 | 备注 |
 | --- | ---: | ---: | ---: | --- |
-| `entry` | 47 | 47 | 0 | 4 个 Widget VM + 导航模式 / 弹窗标签 |
+| `entry` | 49 | 49 | 0 | 4 个 Widget VM + 导航模式 / 弹窗标签 |
 | `account` | 28 | 28 | 0 | 3 个 VM + MyModels |
 | `characters` | 35 | 35 | 0 | VM + DataSource + DataLoader |
 | `chardetail` | 34 | 34 | 0 | 三个游戏详情 VM + 属性映射 / 断点 |
 | `dailynote` | 27 | 27 | 0 | 三个游戏便签 VM + Loader / 派遣 / 模型 |
-| `home` | 49 | 49 | 0 | VM + Presenter / DataLoader / SyncCoordinator / 扁平列表数据源 |
+| `home` | 53 | 53 | 0 | VM + Presenter / DataLoader / SyncCoordinator / 扁平列表数据源 |
 | `legal` | 10 | 10 | 0 | — |
 | `material` | 119 | 119 | 0 | 4 个 VM + 计算 / 目标配置 / 选角 / 工具函数 |
-| `notification` | 77 | 77 | 0 | 阈值 / 模型 + 设置 VM + 两个 Store + 去重判定 + 并发合并 |
+| `notification` | 84 | 84 | 0 | 阈值 / 模型 + 设置 VM + 两个 Store + 去重判定 + 并发合并 + L4 撤回 |
 | `settings` | 9 | 9 | 0 | 外观设置 VM + 模型 |
-| `widget` | 76 | 76 | 0 | 配置 / 数据 / payload / 预览 / 设置 VM + 配置 Store / 推送分类 |
-| `widgetbase` | 96 | 96 | 0 | 解析 / 数据工具 / 额外行 |
+| `widget` | 77 | 77 | 0 | 配置 / 数据 / payload / 预览 / 设置 VM + 配置 Store / 推送分类 |
+| `widgetbase` | 102 | 102 | 0 | 解析 / 数据工具 / 额外行 |
 | `common/basic` | 34 | 34 | 0 | 角色排序 / 游戏 ID / 弹框去重 / 透明色 / 账号模型 / 渲染指纹（含标题行） |
 | `core` | 250 | 250 | 0 | 解析器 / DSUtil / RowModels / Retcode / ApiErrorHandler / Header / Domain / ColdStart |
-| **合计** | **891** | **891** | **0** | 14 个模块 |
+| **合计** | **911** | **911** | **0** | 14 个模块 |
 
 仍没有测试目录的模块：`features/verification`（页面 / 服务依赖设备能力）。
 
 #### 2.3.1 覆盖率：全绿 ≠ 有回归保护
 
-覆盖率为各模块 `coverageReport.json` 的按模块行覆盖（每个模块只统计自己的 `test` 运行，未跨模块合并）：
+覆盖率为各模块 `coverageReport.json` 的按模块行覆盖（2026-11-06 快照，未随新增用例重算；每个模块只统计自己的 `test` 运行，未跨模块合并）：
 
 | 模块 | 行覆盖 | 模块 | 行覆盖 |
 | --- | ---: | --- | ---: |
@@ -114,35 +114,35 @@ hvigorw test --mode module -p module=<module>@default -p product=default
 | `characters` | 292 / 8,964（3.3%） | `widget` | 889 / 11,080（8.0%） |
 | `chardetail` | 277 / 10,700（2.6%） | `dailynote` | 337 / 8,900（3.8%） |
 
-- **29 个 `viewmodel/` 类已全部有测试**，另有 104 个 `src/test` 测试文件、891 条用例；此前 0 覆盖的 `Genshin/StarRail/ZZZMaterialList`、三个 `MaterialTargetConfig`、`MaterialCharacterSelect`、`StarRail/ZZZCharDetail`、`StarRail/ZZZDailynote`、`HomeDataLoader`、`HomeSyncCoordinator`、`NotificationSettings`、`WidgetSettings` 与 `Widget1x2/2x4/4x4` 均已补上。
+- **29 个 `viewmodel/` 类已全部有测试**，另有 105 个 `src/test` 测试文件、911 条用例；此前 0 覆盖的 `Genshin/StarRail/ZZZMaterialList`、三个 `MaterialTargetConfig`、`MaterialCharacterSelect`、`StarRail/ZZZCharDetail`、`StarRail/ZZZDailynote`、`HomeDataLoader`、`HomeSyncCoordinator`、`NotificationSettings`、`WidgetSettings` 与 `Widget1x2/2x4/4x4` 均已补上。
 - 覆盖率仍偏低的原因是统计口径包含依赖模块源码与大量 View / Ability 文件；纯逻辑层的保护已明显好于上一版：`WidgetDataUtil` 87.0%、`WidgetPayloadUtil` 82.5%、`StaminaThresholdCalculator` 100%、`Widget2x2ViewModel` 100%。
 - 2026-11-07 已把 `WidgetConfigStore` / `WidgetFormIdStore` / `NotificationSettingsStore` / `NotificationStateStore` 的 preferences 依赖改为可注入接口，并补 16 条单测；`WidgetUpdateNotifier.classifyPushError` 也可直接测。
 - 仍未覆盖：`features/widget` 的 `WidgetDataStoreBuilder` / `WidgetImageDownloader`（依赖 FormKit、网络与 DB，Local Test 不可运行）、`settings/AppearanceManager`、`StaminaNotificationService` 的调度本体，以及全部组件与 Ability 的 UI 行为。
-- `StaminaNotificationService.test.ets` 仍是测试内复制的 `hashNotificationId`，服务本体调度逻辑未直接测。
+- `StaminaNotificationService.test.ets` 已改为直接导入 `NotificationIds.buildNotificationId`（发布 / 撤回共用同一实现，不再在测试里复制 hash），但服务本体调度逻辑仍未直接测。
 
-#### 2.3.2 设备端测试：154 条已编译，当前无设备执行
+#### 2.3.2 设备端测试：156 条已于 2026-11-19 在模拟器执行通过
 
 - `core/src/ohosTest` 有 12 个套件 / **154 条**用例（`RdbManager`、4 个游戏的 DAO / Repository、`MaterialBagDao`）。
-- 2026-11-14 已修复存量用例的 API 漂移（`AccountRow` 字段、`GameId` 枚举、材料背包 DAO 的 roleUid 参数、StarRail Repository 的 upsert 方法、hypium `assertNull` 等），`genOnDeviceTestHap` 编译通过；`hdc list targets` 返回 `[Empty]`，无设备可执行。
-- `entry/src/ohosTest` 原有 12 个套件 / **225 条**是 `core/src/test` 解析器用例的副本（仅 import 路径不同），2026-11-14 已删除；`core/src/test` 仍保留并运行同一批用例。entry 侧只剩 `Ability.test` + `ui/MainFlow.test`。
-- 因此“ohosTest 编译通过”只是**编译验证**，不是设备端执行结果。
+- 2026-11-14 已修复存量用例的 API 漂移（`AccountRow` 字段、`GameId` 枚举、材料背包 DAO 的 roleUid 参数、StarRail Repository 的 upsert 方法、hypium `assertNull` 等），`genOnDeviceTestHap` 编译通过；2026-11-19 在 Mate 80 Pro Max 模拟器执行通过（`Tests run: 154, Failure: 0`）。
+- `entry/src/ohosTest` 原有 12 个套件 / **225 条**是 `core/src/test` 解析器用例的副本（仅 import 路径不同），2026-11-14 已删除；`core/src/test` 仍保留并运行同一批用例。entry 侧只剩 `Ability.test` + `ui/MainFlow.test`，合计 2 条，同日执行通过。
+- 因此设备端测试已有执行结论；注意 `entry@ohosTest onDeviceTest` 会卸载重装被测包，执行前先备份应用数据。
 
-#### 2.3.3 UI 测试：骨架已建，未执行
+#### 2.3.3 UI 测试：2 条冒烟已执行，3 条主链路待补
 
 - 新增 [`entry/src/ohosTest/ets/test/ui/MainFlow.test.ets`](../entry/src/ohosTest/ets/test/ui/MainFlow.test.ets)，已挂进 `List.test.ets`，验证启动后落在 `main_navigation` 或 `login_page`。
 - 主代码已补 9 个稳定控件 id：`main_navigation`、`home_scroll`、`login_page`、`char_detail_material_calc_entry`、`material_calc_page`、`material_calc_loading`、`material_calc_empty`、`material_calc_content`、`material_calc_character`。
-- `bash test-entry.sh` 编译通过；但 `hdc list targets` 为空，**用例尚未在设备上执行**。主链路补全计划见 [`ui-test-plan.md`](./ui-test-plan.md)。
+- `bash test-entry.sh` 只做编译；2026-11-19 已通过 `onDeviceTest` / `aa test` 在模拟器执行，`Tests run: 2, Failure: 0`。还差 3 条主链路，计划见 [`ui-test-plan.md`](./ui-test-plan.md)。
 - 首页角色卡与材料清单项还没有逐项 id，坐标定位不可作为正式用例。
 
 #### 2.3.4 其他测试资产
 
 `cd mock-service && npm test` → **12 / 12 通过**（路由、fixture 选择、账号 / 签到响应）。这是目前唯一覆盖 mock 服务行为的测试。
 
-> 结论：单元测试目前只做到“能编译 + 浅层状态断言”，不是重构后行为的回归保护；UI 层没有自动化测试。
+> 结论：单元测试目前只做到“能编译 + 浅层状态断言”，不是重构后行为的回归保护；UI 层只有启动冒烟，没有主链路自动化测试。
 
-### 2.4 冒烟（2026-11-07 模拟器已执行，部分路径未覆盖）
+### 2.4 冒烟（2026-11-07 / 11-19 模拟器已执行，部分路径未覆盖）
 
-2026-11-07 在模拟器（`127.0.0.1:5555`，uat 包）跑完 [`Refactor_Spec.md` §7.1](../entry/Refactor_Spec.md) 主链路：4 Tab 切换、二级页返回、首页数据渲染、实时便笺、材料列表、角色与账号详情、主题浅色 / 深色切换、通知设置、登录三 Tab（二维码渲染、Cookie 错误弹窗）、Widget 四步流程 + 拉起系统卡片管理器、1×2 / 2×2 / 2×4 / 4×4 预览、Cookie 过期弹窗、TestPage。逐模块结论见 `Refactor_Spec.md` 台账的「Local Test / 冒烟」列。
+2026-11-07 在模拟器（`127.0.0.1:5555`，uat 包）跑完 [`Refactor_Spec.md` §7.1](../entry/Refactor_Spec.md) 主链路：4 Tab 切换、二级页返回、首页数据渲染、实时便笺、材料列表、角色与账号详情、主题浅色 / 深色切换、通知设置、登录三 Tab（二维码渲染、Cookie 错误弹窗）、Widget 四步流程 + 拉起系统卡片管理器、1×2 / 2×2 / 2×4 / 4×4 预览、Cookie 过期弹窗、TestPage。逐模块结论见 `Refactor_Spec.md` 台账的「Local Test / 冒烟」列。2026-11-19 又执行了设备端 ohosTest（core 154 + entry 2）与 UI 启动冒烟，均全绿，见 §2.3.2 / §2.3.3。
 
 **未覆盖路径**：
 
@@ -223,7 +223,7 @@ Local Test 首轮并非全绿：3 个模块的测试根本编译不过。修复�
 | GAP-08 | ✅ 已修复（2026-11-12） | 三个材料汇总 VM 628 / 368 / 421L → **449 / 261 / 258L**；角色排序、按材料汇总、分组、材料项转换收敛到新文件 [`MaterialListAggregator.ets`](../features/material/src/main/ets/viewmodel/MaterialListAggregator.ets)（273L，纯函数），差异用参数表达（原神背包 / 货币分组 vs 星铁·绝区零无背包 / 单 `ALL` 分组） | 新增 `MaterialListAggregator.test.ets` 16 条用例（98.58% 行 / 100% 分支）；原神专属 `buildSummariesFromOverall`、`parseSkillItems`、`loadCharacterMaterials` 保留在 VM |
 | GAP-09 | ✅ 已修复（2026-11-12） | 六页的 Model 层直调收敛到 ViewModel：`LaunchPage` → 新增 `LaunchViewModel`（隐私判断 / 等待 Core）、`MainPage` → 新增 `MainPageViewModel`（`GeetestCenter` / `DeviceFpCenter` 初始化）、`TestPage` → 新增 `TestViewModel`（改写 Cookie / 触发过期弹框）、`MyPage` → `MyViewModel` 新增主题模式读取、`PrivacyConsentPage` → `PrivacyConsentViewModel.agree()`、`AppearanceSettingsPage` → `AppearanceSettingsViewModel.applyColorMode()`；`MaterialComputeResult` 枚举从 `model/service/` 移到 `model/`，4 页 / 7 VM 改为直接从 model 导入 | 页面只保留 UI 与路由；初始化时机、失败降级（隐私写库失败仍跳转、主题读取失败回落跟随系统）与改造前一致 |
 | GAP-10 | ✅ 已修复（2026-11-13） | 按 `$r` 引用归属拆分资源：只被单个模块引用的 428 条字符串 / 20 个颜色 / 2 张图片从 `common/basic` 下沉到对应模块（entry 41 条 + 3 色、account 61、chardetail 99、material 74 + 9 色、dailynote 59、notification 31 + 1 色、widget 27、home 23、characters 19 + 2 色 + 2 图、settings 9、legal 6、verification 3）；`common/basic` 只剩 51 条跨模块共用字符串 / 16 色 / 42 图 | 重复定义清理：`app_name` 只留 AppScope、代码改用 `common/basic` 的 `app_display_name`；`black` 只留 `common/basic`；`page_show` 冲突来自第三方 `@ohos/axios` / `@ohos/crypto-js`，不在本工程范围 |
-| GAP-11 | 测试覆盖不足（UI + 设备端） | 单测 14 个模块 / 891 条全绿，29 个 `viewmodel/` 全部覆盖；widget / notification 的 4 个 Store 已改为可注入并补测；剩余 `WidgetDataStoreBuilder` / `WidgetImageDownloader` / `AppearanceManager` / `StaminaNotificationService` 依赖系统能力；`core/src/ohosTest` 154 条设备测试已编译通过但无设备执行；UI 只有 1 条启动冒烟骨架、无设备执行；详见 §2.3 | 连接设备后按 [`ui-test-plan.md`](./ui-test-plan.md) 补 3 条主链路并实跑；再评估设备端测试的 `TestAbility` |
+| GAP-11 | 测试覆盖不足（UI + 设备端） | 单测 14 个模块 / 911 条全绿，29 个 `viewmodel/` 全部覆盖；widget / notification 的 4 个 Store 已改为可注入并补测；剩余 `WidgetDataStoreBuilder` / `WidgetImageDownloader` / `AppearanceManager` / `StaminaNotificationService` 依赖系统能力；`core/src/ohosTest` 154 条与 entry 侧 2 条已于 2026-11-19 模拟器执行通过；UI 只有启动冒烟，3 条主链路未补；详见 §2.3 | 按 [`ui-test-plan.md`](./ui-test-plan.md) 补 3 条主链路并实跑；真机回归按 [`device-regression-checklist.md`](./device-regression-checklist.md) 推进 |
 | GAP-12 | ✅ 基本完成 | ✅ `project-structure.md` 计数已更新（`bccca38`）；✅ `CHANGELOG.md` 已补 `v2.1.1`（本轮 M1 / W-VM / 骨架屏修复 / GAP-17）；`docs/reviews/` 仍未建立——16 个模块的深度分析已在 `docs/*-module-analysis.md` 中，评估为**不重复建立审计目录**；剩余 30 份分析文档的旧路径已在 `bfbeb09` / `bccca38` 排查完毕 | 如需模块级审计报告再单独立项 |
 | GAP-13 | 部分完成（2026-11-16） | ✅ 材料计算页的技能 / 角色 / 武器等级选择器原是空实现，现已**移除死交互**：目标等级改为只读展示（读 `material_target_config`），编辑入口统一跳该游戏的养成目标配置页（`7255959`）；❌ 材料清单“关联角色详情”仍未接（[`MaterialListContentView.ets:67`](../features/material/src/main/ets/views/MaterialListContentView.ets#L67)） | 属于功能缺口，不是重构遗留；需产品确认是否本轮补 |
 
@@ -232,8 +232,8 @@ Local Test 首轮并非全绿：3 个模块的测试根本编译不过。修复�
 | ID | 问题 | 建议 |
 | --- | --- | --- |
 | GAP-14 | ✅ 已处理（2026-11-12） | Grid 补 `.cachedCount(8)`（一屏约 6 张，缓存一屏）；`@ReusableV2` 复用建议**评估后忽略**：`CharacterCard` 是纯 `@Param` 展示组件、列表规模约百级，且当前无设备可验证复用后的状态重置，收益不抵风险；后续接入真机可再评估 |
-| GAP-15 | 生产路径保留 `TestPage` / `views/test` | Q-2 仍未决；入口仅 DEBUG 可见，但文件仍在主代码里 |
-| GAP-16 | 两个 submodule 处于 dirty 状态 | `PizzaHelperUnited` / `mihoyo-api-collect` 是重构前遗留，不要 stage |
+| GAP-15 | ✅ 已决定保留（2026-12） | 生产路径保留 `TestPage` / `views/test`；入口仅 DEBUG 可见，已确认不再作为重构债务 |
+| GAP-16 | submodule / 遗留目录不纳入提交 | `.gitmodules` 登记了 `PizzaHelperUnited` / `TeyvatGuide` / `mihoyo-api-sdk` / `harmonyos-ai-skill` / `harmonyos-ai-workspace`；`mihoyo-api-collect` 是未映射的遗留目录。均不要 stage |
 | GAP-17 | ✅ 已修复（`b894e90`）：13 个 `BuildProfile.ets` 停止跟踪并加入 `.gitignore` | 构建会自动重建，切换 product 跑单测后工作区不再变脏 |
 
 ---
@@ -243,7 +243,7 @@ Local Test 首轮并非全绿：3 个模块的测试根本编译不过。修复�
 1. ~~GAP-01 / 02 / 03 / 05 / 06~~：已修复，待真机回归（入口、错误态、卡片空态、通知跳转）。
 2. **GAP-07（签名口令）**：唯一的 Critical，发版前必须轮换并迁移到 CI Secret。
 3. **GAP-04 真机回归**：折叠屏单双栏、返回手势关闭验证框需真机验证；GAP-05 已修，需在 uat 包上点一次通知确认跳转。
-4. **UI 测试**：连设备后按 [`ui-test-plan.md`](./ui-test-plan.md) 补首页 → 角色详情 → 材料计算、未登录 → 登录两条链路并实跑。
+4. **UI 测试**：连设备后按 [`ui-test-plan.md`](./ui-test-plan.md) 补首页 → 角色详情、角色详情 → 材料计算、未登录 → 登录 3 条链路并实跑。
 5. ~~GAP-08 / GAP-09 / GAP-10~~：已完成（材料 VM 去重、S6 分层收口、资源按模块归属拆分）；GAP-11 待设备。
 6. ~~GAP-12~~：文档路径 / 计数 / CHANGELOG 已收尾；`docs/reviews` 评估为不建立（模块分析文档已覆盖）。
 7. ~~GAP-17~~：`BuildProfile.ets` 已停止跟踪（`b894e90`）。
@@ -307,3 +307,8 @@ codeLinter 命令见 §2.2。
 | 2026-11-15 | `notification`：`onDailyNotesSynced` 并发触发串行化（新增 `CoalescingRunner`，并发轮次合并 + 尾随重跑，`1479f29`）；`notification@default` 74 → 77 条单测，合计 865 条 |
 | 2026-11-15 | `home` / `basic`：三级 `ForEach` 的 key 改为 `renderKey()`（覆盖 `dataRows` / `lastSyncDesc` / 昵称头像等全部展示字段），修复次要数据不刷新（`9163e89`）；`common/basic` 26 → 32 条单测，合计 871 条 |
 | 2026-11-15 | `home`：账号 + 角色列表扁平化为单条 `List` + `LazyForEach`（新增 `HomeListDataSource`，数量不变时按 key 逐项 `onDataChange`），数据行层保留 `ForEach`（`6ec8863`）；`home` 28 → 49、`common/basic` 32 → 34 条单测，合计 894 条 |
+| 2026-11-19 | 设备端测试打通：`core@ohosTest` 154 条 + `entry@ohosTest` 2 条在 Mate 80 Pro Max 模拟器全绿；UI 启动冒烟通过；`test-entry.sh` 仍只做编译 |
+| 2026-11-23 | Widget 补齐 2×2 / 2×4 / 4×4 页面级 `@Preview`（`0d71bf1`） |
+| 2026-12-05 | L4：关闭通知总开关 / 单游戏开关时撤回已发布通知，通知 ID 抽到 `NotificationIds.buildNotificationId` 供发布与撤回共用；`notification` 77 → 84 条，全量 911 条（`fe721e2`） |
+
+【已核对代码一致性】
