@@ -18,7 +18,7 @@
 | M0 共享层代码修复（M1 / M7 / L1–L9 / D1–D5 / 死代码） | ✅ 编译通过；⏳ codeLinter、Local Test、设备冒烟待用户执行 | 同上 §9；[Refactor_Spec](../entry/Refactor_Spec.md) `## M0 spec` |
 | 全项目命名规范化（文件 / 类型 / 常量 / 布尔 / 方法 / 资源） | ✅ 编译通过 | [naming-conventions.md](./naming-conventions.md)、[naming-rename-map.md](./naming-rename-map.md) |
 | 测试编译阻塞修复（5 个测试文件） | ✅ 静态检查通过；⏳ Local Test 待用户运行 | naming-rename-map §7 |
-| 工程结构迁移（三层结构） | ✅ 阶段 0–2 与收尾完成并编译通过（2026-10-29），S6 / S7 归入 M1–M15；⏳ Local Test 与全量冒烟待用户；阶段 3（手表）仅规划 | 本文 |
+| 工程结构迁移（三层结构） | ✅ 阶段 0–2 与收尾完成并编译通过（2026-10-29），S6 / S7 归入 M1–M15；✅ Local Test 已跑通（14 模块 911 条，2026-12-09）；⏳ 全量设备冒烟待用户；阶段 3（手表）仅规划 | 本文 |
 | 其余 29 份分析文档复核（README 共 30 份，M0 已复核） | 🔄 进行中。用户决定（2026-10-29）：**只修文档**，代码缺陷记入文档、在 M1–M15 修；**逐份进行，一份确认无问题后才开始下一份**；每份：我逐条回代码核对并修正 → 独立审稿 → 有发现则修正后再审，直到一轮零发现 → 向用户汇报 | 本文"迁移完成后" |
 | Refactor_Spec M1–M15 模块重构 | ⬜ 结构迁移完成后开始，按 feature 目录进行 | Refactor_Spec §4 / §7 |
 
@@ -126,7 +126,7 @@ entry/src/main/ets/
     - [x] 用户编译 + 运行正常（2026-10-29）
   - [x] 第 2 批：chardetail、home、account（117 个文件；跨模块 import 改写 10 处；5 条路由拆入各模块，entry 只留 TestPage；P3 account 两处：`AboutSection` 版本号改为字段一次读取，`MyViewModel.exportLogs` 改为调用时读取）备份 `scratchpad/p2c2`
     - [x] 用户编译通过（2026-10-29）
-  - [x] 第 3 批：characters（12 个文件；依赖 core / widgetbase / basic / chardetail）备份 `scratchpad/p2c3`；entry 的 `ets/` 只剩 4 个 Ability、`pages/`、`views/test/`、卡片 UI `widget/`
+  - [x] 第 3 批：characters（12 个文件；依赖 core / widgetbase / basic / chardetail）备份 `scratchpad/p2c3`；entry 的 `ets/` 只剩 3 个 Ability（`entryability` / `entrybackupability` / `entryformability`）、`pages/`、`views/test/`、卡片 UI `widget/`（2026-12-09 核对：另有 S6 新增的 `viewmodel/` 3 个文件与 `utils/` 4 个文件，见文末核对记录）
     - [x] 用户编译通过（2026-10-29）
   - 2e 备注：entry 对 chardetail、dailynote 的依赖只被测试使用，测试拆到各模块后从 entry 删除
 - ~~2d `entry/` 移到 `products/default/`~~ **取消**：entry 原位不动、不改名（用户 2026-10-28）
@@ -193,6 +193,9 @@ entry/src/main/ets/
 
 ## 迁移完成后
 
+> 2026-12-09 核对：`.ets` 复核进度为 4 份重点文档已核对、**剩 `naming-conventions.md` / `naming-rename-map.md` / `structure-migration-plan.md`（本文）/ `structure-proposal.md`**；资源按功能细拆已完成（S9）；文档路径已按模块路径更新。
+
+
 - [ ] 复核其余 30 份分析文档（按 M0 的方式：逐条回代码、独立审稿、直到一轮零发现），同步 README 总表与 Refactor_Spec §11
 - [ ] 文档中的文件路径改为迁移后的模块路径（`file:line` 行号随复核重新核对）
 - [ ] 资源按功能细拆（阶段 2 暂放 `common/basic`），随 M1–M15 各模块重构进行
@@ -229,3 +232,26 @@ entry/src/main/ets/
 | 2026-10-29 | 2 收尾 | 删除 hmrouter_config.json、126 个未用资源与 5 张未用图片；3 个字符串移回 widgetbase；修正 `$r` 统计脚本缺陷 | 检查器全部通过；⏳ 用户编译 |
 | 2026-10-29 | 2 收尾 | 用户编译通过；结构迁移（阶段 0–2 + 收尾）完成 | 用户确认 |
 | 2026-10-28 | — | 构建警告 `'page_show' conflict`：来自三方包 `@ohos/axios` 与 `@ohos/crypto-js` 各自声明的同名字符串，项目资源中无此 key，与本次迁移无关，不处理 | grep 项目资源 |
+| 2026-12-09 | — | 按当前代码核对本文件：模块、路由、目录、S1–S9 状态与 `hvigor` 构建结果 | 14 模块 911 条单测全绿；uat 构建通过；见下节 |
+
+## 2026-12-09 代码一致性核对
+
+逐项回代码核对，下列结论与当前仓库一致：
+
+| 项 | 当前代码 | 结论 |
+| --- | --- | --- |
+| 模块结构 | `common/basic`、`common/widgetbase`、`features/` 下 11 个（account / characters / chardetail / dailynote / home / legal / material / notification / settings / verification / widget）；无 `products/` | ✅ 一致（阶段 3 未开始） |
+| entry 位置与名字 | `entry/` 原位，未移到 `products/default`；`core/` 原位 | ✅ 一致 |
+| entry `ets/` 内容 | 3 个 Ability（`entryability` / `entrybackupability` / `entryformability`）、`pages/`（Index / LaunchPage / MainPage / MainPageBuilders / TestPage）、`views/test/`、`widget/`；另有后加的 `viewmodel/` 3 个（Launch / MainPage / Test）与 `utils/` 4 个（MainDialogArbiter / MainDialogLabels / MainMenuItems / MainNavigationMode） | ⚠️ 原写“4 个 Ability”不准；`viewmodel/` / `utils/` 为 S6 与 MainPage 重构后新增，已在上文补注 |
+| 路由表 | 每模块 `src/main/resources/base/profile/<模块>_router_map.json` 并在 `module.json5` 声明；entry 保留 `custom_router_map.json` 1 条（TestPage） | ✅ 一致 |
+| 路由条数 | feature **20 条**（dailynote 3、material 8、chardetail 3、account 2、legal / notification / settings / widget 各 1）+ entry 1 条 = **21 条**，无重名 | ⚠️ 原写“19 条 feature 路由、全工程 20 条”；MaterialCalc 路由注册后变 20 / 21 |
+| S1 / S7 | `features/widget/src/main/ets/utils/` 只剩 `WidgetPreviewUtil.ets`；`WidgetLog` 已删 | ✅ 已完成 |
+| S2 / S5 | `common/widgetbase/src/main/ets/utils/` 4 个文件（`WidgetDataUtil` / `WidgetLogger` / `WidgetPayloadUtil` / `WidgetUtil`）；`constants/` 两份；空目录 `entry/src/main/resources/dark/element` 已删（`dark/` 只剩 `media`） | ✅ 已完成 |
+| S8 | `entry/hmrouter_config.json` 不存在 | ✅ 已完成 |
+| 测试拆分 | 12 个模块有 `src/test`（common/basic、common/widgetbase 与 10 个 feature）；`core` / `entry` 另有自有测试目录 | ✅ 一致 |
+| Local Test | 14 模块 **911 条全绿**（2026-12-09）；命中失败：0 | ✅ 原“Local Test 待用户”可关闭 |
+| 构建 | `uat` 通过；`default` 在 `SignHap` 失败（签名配置为旧机器绝对路径，属 GAP-07，与结构迁移无关） | ⚠️ 非结构问题 |
+
+未核对项：`scratchpad/` 备份目录已不在仓库，无法复核其内容；资源条数（S9 的 428 / 20 / 2）只抽查了归属，未逐条重算。
+
+【已核对代码一致性】
