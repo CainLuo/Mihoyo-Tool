@@ -95,7 +95,7 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 | — | 非空断言 | ⚠️ 1 处 | `this.context!`（`requestPermission` `:65`）；`init()` 之前调用会静默失败（L1） |
 | — | 硬编码 bundle / ability | ✅ 已修 | bundle 改为 `this.bundleName`（读 `context.abilityInfo.bundleName`，`a785ca6`）；`ABILITY_NAME = 'EntryAbility'` 仍为常量（各 product 一致） |
 | `KIT-006` | Background Tasks Kit 不滥用 | ✅ | 仅用 `reminderAgentManager` 注册代理提醒，`PUBLISH_AGENT_REMINDER` 已在 `entry/src/main/module.json5:17-23` 声明 |
-| `KIT-009` | Notification Kit：通知 ID 唯一、渠道注册一次 | ⚠️ | 单角色 ID 由 `buildNotificationId` 生成（`NotificationIds.ets`，发布 / 撤回共用），合并通知用固定 key；关闭开关撤回已发布通知的 L4 已提交 `fe721e2`，待编译与真机验证 |
+| `KIT-009` | Notification Kit：通知 ID 唯一、渠道注册一次 | ⚠️ | 单角色 ID 由 `buildNotificationId` 生成（`NotificationIds.ets`，发布 / 撤回共用），合并通知用固定 key；关闭开关撤回已发布通知的 L4 已提交 `fe721e2`，**2026-12-09 编译通过、模块 84 条单测全绿**，真机 6 步待验证 |
 | `SEC-002` | 敏感数据不入日志 | ✅ | 日志只含 `accountId` / `roleId` / `gameId` / 错误码，不写 cookie / token |
 | `PERF-001` | 无 `forEach + await` 反模式 | ✅ | 全部用 `for` 循环顺序 await（`:120-151`、`:178-192`、`:278-281`、`:319-327`） |
 | — | 纯函数隔离 | ✅ | `StaminaThresholdCalculator` 不依赖设备 API，可在宿主机跑测试 |
@@ -203,7 +203,8 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 
 1. 编译通过；`codeLinter` 不新增违规。
 2. DevEco Local Test：`features/notification/src/test/StaminaNotificationService.test.ets`（26 条，L4 后 28 条）+ `StaminaThresholdCalculator.test.ets`（37 条）等 6 个测试文件通过（模块合计 82 条，L4 后 84 条）；注意服务测试不依赖系统 Kit，不能替代真机行为回归。
-3. 冒烟：开启通知 → 调低阈值触发提醒 → 关闭通知 → 代理提醒与已发布的即时通知全部消失（L4 已提交 `fe721e2`，待验证）→ 重启应用后设置保持 → 多账号多角色下观察 30 条上限行为。
+   ✅ **2026-12-09 已执行**：模块 **84 条全绿**（`test_result.txt`：Tests run 84, Pass 84, Ignore 0）；全量 14 模块 **911 条全绿**（本模块 84 · core 250 · material 119 · widgetbase 102 · widget 77 · home 53 · entry 49 · characters 35 · basic 34 · chardetail 34 · account 28 · dailynote 27 · legal 10 · settings 9）。
+3. 冒烟：开启通知 → 调低阈值触发提醒 → 关闭通知 → 代理提醒与已发布的即时通知全部消失（L4 已提交 `fe721e2`，编译与单测已过，**真机 6 步待验证**）→ 重启应用后设置保持 → 多账号多角色下观察 30 条上限行为。
 4. uat / mock 包各点一次通知，确认拉起的是当前包（M5）。
 
 ### 已知问题归属

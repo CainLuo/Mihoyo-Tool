@@ -4,8 +4,8 @@
 > **最后更新**：2026-12-07
 > **工作分支**：`bugfix/refactor-entry-module`（不要直接在 `main` 上改）
 > **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `fe721e2`（L4）。
-> **注意**：L4 的代码是在**没有 DevEco Studio 的机器**上改的，**尚未编译 / 单测 / 真机验证**。
-> 新机器第一件事就是按 §4.3 补验证；验证失败直接在 `fe721e2` 上修或 revert。
+> **2026-12-09 更新**：本机有 DevEco Studio。L4 已通过编译、`notification@default` **84 条**与全量 14 模块 **911 条**单测；`uat` 构建通过。`default` 构建在 `SignHap` 失败（签名配置指向旧机器绝对路径，属 P0-2）。**真机 6 步仍未验证**（`hdc list targets` 为空，无设备）。
+> 真机验证失败时直接在 `fe721e2` 上修或 revert，不要带着红灯继续 P1。
 
 ---
 
@@ -69,12 +69,12 @@ git log -1 --oneline
 | 项 | 状态 |
 | --- | --- |
 | Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
-| 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`、待验证** |
+| 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`，编译 + 单测已验证（2026-12-09），真机待验** |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
 | 文档核对 | 本轮 8 份重点文档已完成 **4 份**（HANDOFF / ui-test-plan / refactor-completion-audit / project-structure），剩 4 份 |
 | **发版阻断** | **GAP-07**：release 签名口令写进 `build-profile.json5`；`issues/Request.md` 还含 Cookie 明文 |
 | **分支 / 发版** | 本分支比 `main` 领先 **130+** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
-| 下一步 | ① 补 L4 编译 / 单测 / 真机验证；② 处理 GAP-07；③ 通知事件模型；④ 真机回归 35 项 + 补 3 条主链路 UI 用例；⑤ 完成剩余 4 份文档核对 |
+| 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 处理 GAP-07；③ 通知事件模型；④ 真机回归 35 项 + 补 3 条主链路 UI 用例；⑤ 完成剩余 4 份文档核对 |
 
 ---
 
@@ -121,10 +121,10 @@ git pull
 | `project-structure.md` | ✅ `a09ac1c` |
 | `naming-conventions.md` | ⬜ 待核对 |
 | `naming-rename-map.md` | ⬜ 待核对 |
-| `structure-migration-plan.md` | ⬜ 待核对 |
+| `structure-migration-plan.md` | ✅ 2026-12-09 已核对（路由 20 / 21、entry 目录、Local Test 已跑通） |
 | `structure-proposal.md` | ⬜ 待核对 |
 
-下一份建议从 `structure-migration-plan.md` 开始。
+下一份建议从 `structure-proposal.md` 开始。
 
 ---
 
@@ -138,6 +138,9 @@ git pull
 
 ```bash
 export DEVECO_SDK_HOME='/Applications/DevEco-Studio.app/Contents/sdk'
+# 系统 PATH 里没有 java，命令行构建必须指向 DevEco 自带的 JBR，否则报 "Unable to locate a Java Runtime"
+export JAVA_HOME='/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home'
+export PATH="$JAVA_HOME/bin:$PATH"
 HV=/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw
 ```
 
@@ -154,6 +157,11 @@ $HV assembleHap -p product=uat -p buildMode=debug
 产物：`entry/build/<product>/outputs/<product>/entry-<product>-signed.hap`；
 `uat` / `mock` 未配置签名时只有 `entry-<product>-unsigned.hap`（模拟器可装，真机需签名）。
 想一条命令完成「装依赖 → clean → 构建 → 安装 → 启动」，用 `bash run.sh uat`。
+
+> **2026-12-09 实测**：`-p product=uat` 构建成功；`-p product=default` 在 `entry:default@SignHap` 失败，
+> 报 `00303107 Invalid storeFile ... /Users/cain/DevEcoStudioProjects/Mihoyo-Tool/Certificates/Miyoyo.p12`。
+> `signingConfigs.release` 的 4 个路径都是旧机器绝对路径，本机证书在 `Certificates/`。
+> 改路径属于 GAP-07（会同时改签名配置），**先问用户**，不要顺手改。
 
 ### 2.3 单元测试
 
@@ -237,18 +245,20 @@ Widget 侧各批修复已全部提交，债务清零。细节见
 **为什么阈值变更不传 `true`**：`cancelByAccountGame` 也被 `onThresholdChange` / `onFullValueShortcut` 调用。
 阈值变化只需要重建提醒，已弹出的通知文案是「当前/上限」，并没有过期，不应该跟着消失。
 
-### 4.3 还没做的验证（P0）
+### 4.3 验证进度（P0）
 
-L4 已提交 `fe721e2`，但本机没有 DevEco，以下全部**未执行**：
+2026-12-09 在本机（有 DevEco）执行结果：
 
-1. `notification@default` 单测 → 预期 **84 条**。
-2. 全量 14 模块单测 → 预期 **911 条**。
-3. `default` / `uat` 构建通过。
-4. 设备实测（见 §4.4）。
-5. 全部通过后，把
-   [`notification-service-modules-analysis.md`](./notification-service-modules-analysis.md)
-   的 L4 行标记为已修复、执行摘要 Low 4 → 3；若失败，直接在 `fe721e2` 上补修（或 revert 后重做），
-   不要带着红灯继续 P1。
+| # | 项 | 结果 |
+| --- | --- | --- |
+| 1 | `notification@default` 单测 | ✅ **84 条全绿**（`test_result.txt`：Tests run 84, Pass 84） |
+| 2 | 全量 14 模块单测 | ✅ **911 条全绿**：basic 34 · widgetbase 102 · account 28 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 84 · settings 9 · widget 77 · core 250 · entry 49 |
+| 3 | `uat` 构建 | ✅ 通过（unsigned） |
+| 3 | `default` 构建 | ❌ `SignHap` 失败，原因见 §2.2（签名绝对路径，非代码问题） |
+| 4 | 设备实测（§4.4） | ⬜ 未做：`hdc list targets` 返回空，无设备连接 |
+| 5 | 文档计数 | ⏳ 等真机验证通过后再把 L4 标为已修复、执行摘要 Low 4 → 3 |
+
+编译与单测已排除 L4 的静态风险；关闭开关后通知栏是否清空只能真机确认。
 
 ### 4.4 设备验收步骤
 
@@ -489,10 +499,10 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 - [ ] `git branch --show-current` 是 `bugfix/refactor-entry-module`
 - [ ] `git log --oneline | grep fe721e2` 能找到 L4 提交；工作区干净，没有 submodule / 锁文件 / `mock-service-vapor/`
-- [ ] 有 DevEco Studio 与 HarmonyOS SDK，`DEVECO_SDK_HOME` 已设置
-- [ ] `notification@default` 单测 84 条通过
-- [ ] 全量 14 模块 911 条通过
-- [ ] default / uat 构建通过
+- [x] 有 DevEco Studio 与 HarmonyOS SDK，`DEVECO_SDK_HOME` / `JAVA_HOME` 已设置（2026-12-09）
+- [x] `notification@default` 单测 84 条通过（2026-12-09）
+- [x] 全量 14 模块 911 条通过（2026-12-09）
+- [ ] default / uat 构建通过（2026-12-09：uat 通过；default 卡 `SignHap` 签名路径，见 GAP-07）
 - [ ] 真机按 §4.4 验证 6 步
 - [ ] 更新 `notification-service-modules-analysis.md` 的 L4 与计数
 - [ ] 确认 GAP-07：`build-profile.json5` 签名口令、`issues/Request.md` 的 Cookie 是否仍入库
