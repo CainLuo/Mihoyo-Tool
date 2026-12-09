@@ -5,12 +5,13 @@
         name: "release",
         type: "HarmonyOS",
         material: {
-          certpath: "/Users/cain/DevEcoStudioProjects/Mihoyo-Tool/Certificates/release/miyoyo.cer",
+          // 路径相对工程根目录，不要写本机绝对路径（换机器会失败）
+          certpath: "./Certificates/release/miyoyo.cer",
           keyAlias: "Miyoyo",
           keyPassword: "0000001F2FDC29265EB573331B7785E902AEE2C6A361A1C63C7B096986025FAEA9B3EB535986344BA64B555FC8715B",
-          profile: "/Users/cain/DevEcoStudioProjects/Mihoyo-Tool/Certificates/release/miyoyoRelease.p7b",
+          profile: "./Certificates/release/miyoyoRelease.p7b",
           signAlg: "SHA256withECDSA",
-          storeFile: "/Users/cain/DevEcoStudioProjects/Mihoyo-Tool/Certificates/Miyoyo.p12",
+          storeFile: "./Certificates/Miyoyo.p12",
           storePassword: "0000001F344D3647F7C00157797DB0933A8C1E1757426AEDA09C3E8FFAD589CC54ECC488AEDCC5AFBEE35E106E95FF",
         },
       },
