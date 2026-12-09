@@ -1,5 +1,5 @@
 /**
- * MaterialRoutes.ets — 材料计算相关页面的路由名（按游戏）
+ * MaterialRouteUtil.ets — 材料计算相关页面的路由名（按游戏）
  */
 
 import { GameId } from 'core'

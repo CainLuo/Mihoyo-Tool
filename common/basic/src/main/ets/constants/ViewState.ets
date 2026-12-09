@@ -1,5 +1,5 @@
 /**
- * ViewStates — 页面 ViewModel 状态枚举
+ * ViewState — 页面 ViewModel 状态枚举
  *
  * 所有页面的 viewState 类型必须从此处引用，禁止在 ViewModel 中用字符串字面量 type。
  * 使用 enum 可避免拼写错误导致的状态判断失效。
