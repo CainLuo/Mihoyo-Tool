@@ -28,7 +28,7 @@
 
 **结构迁移中新发现（✅ 已修复，GAP-05 / `a785ca6`）**：原 `features/notification/.../StaminaNotificationService.ets:20` 把包名写死为正式包 `com.cainluo.miyoyo.tools`，用于通知的 `bundleName` / `pkgName`（289、351、468、523 行）；uat / mock 包名不同（`.uat` / `.mock`），这两个包上相关调用可能指向错误的应用。现已改为读 `context.abilityInfo.bundleName`（`a785ca6`），uat / mock 包不再指向正式包。
 
-**当时未修复的 High 缺陷**（单独提交，不混入结构迁移；截至 2026-11-14，下列除签名口令 GAP-07 外均已修复）：隐私页内容不足一屏时无法继续（PrivacyConsent）；core 初始化失败卡启动页（Launch）；MaterialCalc 页面不可达（路由未注册）；小组件更新瞬时失败删除卡片配置（Widget H1）；系统备份含明文凭据（Ability，DB-003）；角色详情解析失败显示空白（CharDetail ×3）；GeetestDialog 移除主窗口尺寸监听（Main H1）；返回手势关闭人机验证框后验证队列永久卡死（Main H2，2026-10-29 文档复核恢复）。
+**当时未修复的 High 缺陷**（单独提交，不混入结构迁移；截至 2026-11-14，下列均已修复；签名口令另作遗留项，2026-12-09 按用户要求不再跟踪）：隐私页内容不足一屏时无法继续（PrivacyConsent）；core 初始化失败卡启动页（Launch）；MaterialCalc 页面不可达（路由未注册）；小组件更新瞬时失败删除卡片配置（Widget H1）；系统备份含明文凭据（Ability，DB-003）；角色详情解析失败显示空白（CharDetail ×3）；GeetestDialog 移除主窗口尺寸监听（Main H1）；返回手势关闭人机验证框后验证队列永久卡死（Main H2，2026-10-29 文档复核恢复）。
 
 ## 状态总览
 
@@ -250,7 +250,7 @@ entry/src/main/ets/
 | S8 | `entry/hmrouter_config.json` 不存在 | ✅ 已完成 |
 | 测试拆分 | 12 个模块有 `src/test`（common/basic、common/widgetbase 与 10 个 feature）；`core` / `entry` 另有自有测试目录 | ✅ 一致 |
 | Local Test | 14 模块 **911 条全绿**（2026-12-09）；命中失败：0 | ✅ 原“Local Test 待用户”可关闭 |
-| 构建 | `uat` 通过；`default` 在 `SignHap` 失败（签名配置为旧机器绝对路径，属 GAP-07，与结构迁移无关） | ⚠️ 非结构问题 |
+| 构建 | `uat` 与 `default` 均通过（签名路径已从旧机器绝对路径改为相对工程根目录，2026-12-09） | ✅ 已完成 |
 
 未核对项：`scratchpad/` 备份目录已不在仓库，无法复核其内容；资源条数（S9 的 428 / 20 / 2）只抽查了归属，未逐条重算。
 

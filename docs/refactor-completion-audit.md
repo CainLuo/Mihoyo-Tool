@@ -4,7 +4,7 @@
 > **审计对象**：`bugfix/refactor-entry-module` 分支上的三层结构（`entry` / `common` / `features`）与 M0–M15 模块重构结果
 > **审计方式**：逐项跑构建 / codeLinter / Local Test，并回代码核对已登记缺陷是否仍然存在
 > **配套文档**：[`entry/Refactor_Spec.md`](../entry/Refactor_Spec.md)（执行台账）、[`structure-migration-plan.md`](./structure-migration-plan.md)（结构迁移）、[`project-structure.md`](./project-structure.md)（当前目录结构）
-> **结论**：代码重构已完成，编译与单元测试执行已通过（**911 条**）；**GAP-01 / 02 / 03 / 04 / 05 / 06 已修复**，模拟器主链路冒烟、设备端 ohosTest 与 UI 启动冒烟均已跑；但**真机冒烟仍未完整**，GAP-07 等缺陷与收尾债务仍在。
+> **结论**：代码重构已完成，编译与单元测试执行已通过（**911 条**）；**GAP-01 / 02 / 03 / 04 / 05 / 06 已修复**，模拟器主链路冒烟、设备端 ohosTest 与 UI 启动冒烟均已跑；但**真机冒烟仍未完整**，收尾债务仍在。
 
 ---
 
@@ -21,10 +21,10 @@
 | 设备端单测（ohosTest） | ✅ 已执行（2026-11-19） | `core/src/ohosTest` 12 个套件 / **154 条** DAO / Repository 用例，加 entry 侧 2 条，在 Mate 80 Pro Max 模拟器全部通过；见 §2.3.2 |
 | UI 测试 | ✅ 已执行（2026-11-19） | 2 条冒烟通过（启动冒烟 + hypium 模板）；9 个稳定控件 id；还差 3 条主链路，见 §2.3.3 |
 | 真机 / 模拟器冒烟 | 🔶 部分执行 | 2026-11-07 模拟器跑完主链路；隐私弹窗、真实登录、折叠屏、人机验证、卡片空态未覆盖，见 §2.4 |
-| 已知用户可见缺陷 | 🔶 部分修复 | GAP-01 / 02 / 03 / 04 / 05 / 06 已修；GAP-07 未修，见第 4 节 P0 |
+| 已知用户可见缺陷 | ✅ 已修 | GAP-01 / 02 / 03 / 04 / 05 / 06 已修，待真机回归 |
 | 重构收尾债务 | 🔶 部分清理 | 测试与 UI 基建已补；大 ViewModel、资源拆分、文档复核仍在，见第 4 节 P1 |
 
-**一句话**：现在可以认为“重构代码写完、能编译、单测覆盖全部 ViewModel 并通过，GAP-01/02/03/06 的行为修复也已落地，设备端测试与启动冒烟有执行结论”，但不能认为“功能已经回归验证”——UI 只覆盖启动冒烟，3 条主链路仍未补；P0 中的签名口令（GAP-07）仍未处理，GAP-04 的折叠屏 / 人机验证路径仍需真机回归。
+**一句话**：现在可以认为“重构代码写完、能编译、单测覆盖全部 ViewModel 并通过，GAP-01/02/03/06 的行为修复也已落地，设备端测试与启动冒烟有执行结论”，但不能认为“功能已经回归验证”——UI 只覆盖启动冒烟，3 条主链路仍未补；GAP-04 的折叠屏 / 人机验证路径仍需真机回归。
 
 ---
 
@@ -212,9 +212,10 @@ Local Test 首轮并非全绿：3 个模块的测试根本编译不过。修复�
 | GAP-04 | ✅ 已修（`f038d03`） | MainPage 窗口监听误注销；返回手势关闭人机验证后队列卡死 | `GeetestDialog` / `MainPage` 回调存字段后精确 `off('windowSizeChange', cb)`；`showGeetestDialog` 注册 `onWillDismiss` + `onDidDisappear` 收尾，`showCurrentGeetest` 补 `catch` | 需真机回归：折叠屏展开 / 折叠后单双栏切换、返回手势关闭验证框后队列能继续 |
 | GAP-05 | ✅ 已修（`a785ca6`） | 通知包名写死正式包 | `StaminaNotificationService` 新增 `private get bundleName()` 读 `context.abilityInfo.bundleName`，`publishTimerReminder` / `createNotificationWantAgentInfo` 改用该 getter，`BUNDLE_NAME` 常量删除 | uat / mock 包的提醒与通知点击不再跳到正式包；`context` 为 null 时返回空串，会在发布时被 catch 记录 |
 | GAP-06 | ✅ 已修 | 无数据时展示 Mock 账号与体力 | [`EntryFormAbility.ets:177`](../entry/src/main/ets/entryformability/EntryFormAbility.ets#L177) 不再返回 Mock，改为构建空 payload，卡片走 `isEmpty` 空态 | 需真机加一张空数据卡片确认空态文案 |
-| GAP-07 | Critical（SEC-001 / 待复核 DB-003） | 签名口令明文入库；系统备份是否含明文凭据未复核 | [`build-profile.json5`](../build-profile.json5) 的 `signingConfigs` | 轮换口令并迁移到 CI Secret；备份排除范围需单独确认 |
 
-> GAP-01 / 02 / 03 / 04 / 05 / 06 已修复并有单测 / 编译验证（GAP-04 于 2026-11-08 由 `f038d03` 修复，GAP-05 由 `a785ca6` 修复）；GAP-04 的折叠屏与人机验证路径、GAP-02 / 03 / 06 的入口与空态仍需真机回归；GAP-07（签名口令入库）仍存在且不在 `.ets` 范围内。
+> GAP-01 / 02 / 03 / 04 / 05 / 06 已修复并有单测 / 编译验证（GAP-04 于 2026-11-08 由 `f038d03` 修复，GAP-05 由 `a785ca6` 修复）；GAP-04 的折叠屏与人机验证路径、GAP-02 / 03 / 06 的入口与空态仍需真机回归。
+>
+> GAP-07（签名口令入库）已按用户要求（2026-12-09）**移出本清单，不再跟踪**；只修了构建阻断：签名路径从本机绝对路径改为相对工程根目录，`default` 构建恢复。密钥轮换与历史清理不在范围内。
 
 ### P1 · 重构收尾债务
 
@@ -241,8 +242,7 @@ Local Test 首轮并非全绿：3 个模块的测试根本编译不过。修复�
 ## 5. 建议执行顺序
 
 1. ~~GAP-01 / 02 / 03 / 05 / 06~~：已修复，待真机回归（入口、错误态、卡片空态、通知跳转）。
-2. **GAP-07（签名口令）**：唯一的 Critical，发版前必须轮换并迁移到 CI Secret。
-3. **GAP-04 真机回归**：折叠屏单双栏、返回手势关闭验证框需真机验证；GAP-05 已修，需在 uat 包上点一次通知确认跳转。
+2. **GAP-04 真机回归**：折叠屏单双栏、返回手势关闭验证框需真机验证；GAP-05 已修，需在 uat 包上点一次通知确认跳转。
 4. **UI 测试**：连设备后按 [`ui-test-plan.md`](./ui-test-plan.md) 补首页 → 角色详情、角色详情 → 材料计算、未登录 → 登录 3 条链路并实跑。
 5. ~~GAP-08 / GAP-09 / GAP-10~~：已完成（材料 VM 去重、S6 分层收口、资源按模块归属拆分）；GAP-11 待设备。
 6. ~~GAP-12~~：文档路径 / 计数 / CHANGELOG 已收尾；`docs/reviews` 评估为不建立（模块分析文档已覆盖）。

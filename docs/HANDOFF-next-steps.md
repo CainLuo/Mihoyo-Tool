@@ -23,7 +23,7 @@ git log -1 --oneline
 
 确认 HEAD 至少包含 `fe721e2`（L4 代码）与 `d568c02`（本交接文档的接手章节）。工作区应为干净；不要提交 submodule / 锁文件 / `mock-service-vapor`。
 
-需要：DevEco Studio、HarmonyOS SDK、真机（通知与代理提醒）、可用账号、签名凭据（GAP-07 未处理前不要外传）。没有 DevEco 时只能做文档核对与静态检查，不能声称 L4 已验证。
+需要：DevEco Studio、HarmonyOS SDK、真机（通知与代理提醒）、可用账号、签名凭据（`Certificates/` 已入库，勿外传）。没有 DevEco 时只能做文档核对与静态检查，不能声称 L4 已验证。
 
 ### 2. 把下面整段复制给下一个 Agent
 
@@ -36,12 +36,12 @@ git log -1 --oneline
 1. 确认 git status 干净、HEAD 包含 fe721e2 和 d568c02；检查 hvigorw / hdc / ohpm 是否存在。
 2. 如果工具链齐全：先做 P0-1（L4 编译 + notification 84 条 + 全量 911 条 + default/uat 构建 + 真机 §4.4 六步）。失败先修，不要继续 P1。
 3. 如果工具链不齐全：只做剩余 4 份文档的单线核对，明确说明 L4 未验证。
-4. P0-2（GAP-07）只做检测和方案，不要改签名配置、不要改写 git 历史，先问用户。
-5. 每完成一项：更新对应文档 + 单独提交；不要提交 submodule / 锁文件 / mock-service-vapor。
-6. 遇到真机、账号、签名凭据、产品决策时停下来问用户，不要猜。
-7. 最后汇报：HEAD、工作区状态、工具链、做了什么、改了哪些文件 / 提交、验证结果、阻塞项。
+4. 每完成一项：更新对应文档 + 单独提交；不要提交 submodule / 锁文件 / mock-service-vapor。
+5. 遇到真机、账号、产品决策时停下来问用户，不要猜。
+6. 最后汇报：HEAD、工作区状态、工具链、做了什么、改了哪些文件 / 提交、验证结果、阻塞项。
+7. 签名路径必须保持相对工程根目录（`./Certificates/...`），不要写本机绝对路径；换机器会失败。
 
-当前剩余：L4 验证、GAP-07、通知事件模型、真机回归 35 项、3 条 UI 主链路、codeLinter 重跑、剩余 4 份文档核对、合并 main / 改版本号 / 打 v2.1.1。
+当前剩余：L4 真机验证、通知事件模型、真机回归 35 项、3 条 UI 主链路、codeLinter 重跑、剩余 2 份文档核对、合并 main / 改版本号 / 打 v2.1.1。
 ```
 
 ### 3. 不同客户端的用法
@@ -72,9 +72,8 @@ git log -1 --oneline
 | 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`，编译 + 单测已验证（2026-12-09），真机待验** |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
 | 文档核对 | 本轮 8 份重点文档已完成 **6 份**（HANDOFF / ui-test-plan / refactor-completion-audit / project-structure / structure-migration-plan / structure-proposal），剩 `naming-conventions.md` / `naming-rename-map.md` |
-| **发版阻断** | **GAP-07**：release 签名口令写进 `build-profile.json5`；`issues/Request.md` 还含 Cookie 明文 |
 | **分支 / 发版** | 本分支比 `main` 领先 **130+** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
-| 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 处理 GAP-07；③ 通知事件模型；④ 真机回归 35 项 + 补 3 条主链路 UI 用例；⑤ 完成剩余 4 份文档核对 |
+| 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 通知事件模型；③ 真机回归 35 项 + 补 3 条主链路 UI 用例；④ 完成剩余 2 份文档核对 |
 
 ---
 
@@ -107,7 +106,7 @@ git pull
 - `main` 是当前 HEAD 的祖先：本分支 = `main` + **130+ 个提交**（以 `git rev-list --count main..HEAD` 为准），**尚未合并回 `main`**。
 - `main` 最新是 `d40d9d0 chore: release v2.0.1`；`AppScope/app.json5` 的 `versionName` 仍是 `2.0.1`。
 - `CHANGELOG.md` 的 `v2.1.1（未发布，2026-11-13）` 已写好，但版本号没改、没打 tag。
-- 所以「重构代码完成」≠「项目已发版」：还差合并、版本号、GAP-07、真机回归。
+- 所以「重构代码完成」≠「项目已发版」：还差合并、版本号、真机回归。
 
 ### 1.2 文档核对进度（单线循环）
 
@@ -158,10 +157,11 @@ $HV assembleHap -p product=uat -p buildMode=debug
 `uat` / `mock` 未配置签名时只有 `entry-<product>-unsigned.hap`（模拟器可装，真机需签名）。
 想一条命令完成「装依赖 → clean → 构建 → 安装 → 启动」，用 `bash run.sh uat`。
 
-> **2026-12-09 实测**：`-p product=uat` 构建成功；`-p product=default` 在 `entry:default@SignHap` 失败，
-> 报 `00303107 Invalid storeFile ... /Users/cain/DevEcoStudioProjects/Mihoyo-Tool/Certificates/Miyoyo.p12`。
-> `signingConfigs.release` 的 4 个路径都是旧机器绝对路径，本机证书在 `Certificates/`。
-> 改路径属于 GAP-07（会同时改签名配置），**先问用户**，不要顺手改。
+> **2026-12-09 实测**：`-p product=uat` 与 `-p product=default` 均构建成功，
+> 产物 `entry/build/default/outputs/default/entry-default-signed.hap`。
+> 之前 `default` 在 `SignHap` 失败，原因是 `signingConfigs.release` 的 `certpath` / `profile` / `storeFile`
+> 写了旧机器绝对路径 `/Users/cain/DevEcoStudioProjects/...`；现已改为相对工程根目录的 `./Certificates/...`。
+> **改签名相关路径时一律用相对路径**，否则换机器就编不过。
 
 ### 2.3 单元测试
 
@@ -282,22 +282,13 @@ Widget 侧各批修复已全部提交，债务清零。细节见
 
 ## 5. 下一步任务
 
-### P0 · 发版阻断与 L4 收尾
+### P0 · L4 收尾
 
 #### P0-1 通知 L4 验证（本文档 §4）
 
-完成编译、单测、真机验收。通过后把
+编译与单测已完成（§4.3）。剩余真机 6 步；通过后把
 [`notification-service-modules-analysis.md`](./notification-service-modules-analysis.md)
 的 L4 行标记为已修复、执行摘要 Low 4 → 3。
-
-#### P0-2 GAP-07 签名口令与凭据清理（唯一 Critical）
-
-- `build-profile.json5` 的 `signingConfigs.release` 里有 `keyPassword` / `storePassword`
-  （DevEco 加密串）和本机绝对路径，已入库。
-- `issues/Request.md` 里有 `stoken` / `cookie_token` / `ltoken` 明文（抓包记录），且该文件被 git 跟踪。
-- 处理：签名口令迁移到 CI Secret 或本地不入库并**轮换**；`issues/Request.md` 脱敏或移出仓库
-  （注意历史提交里的残留）；备份排除范围一并确认。
-- 依据：[`refactor-completion-audit.md`](./refactor-completion-audit.md) §4 P0 / GAP-07。
 
 ### P1 · 通知事件模型扩展（体力 → 派遣 / 参量质变仪）
 
@@ -426,7 +417,6 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 **还不能算「项目完成」**：
 
-- ❌ GAP-07（Critical）：签名口令 / Cookie 明文入库
 - ❌ GAP-13：材料清单关联角色未接通
 - ❌ 主链路 UI 用例（首页 → 角色详情 → 材料计算、未登录 → 登录）尚未补写
 - ❌ 35 项真机回归未跑
@@ -502,10 +492,9 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - [x] 有 DevEco Studio 与 HarmonyOS SDK，`DEVECO_SDK_HOME` / `JAVA_HOME` 已设置（2026-12-09）
 - [x] `notification@default` 单测 84 条通过（2026-12-09）
 - [x] 全量 14 模块 911 条通过（2026-12-09）
-- [ ] default / uat 构建通过（2026-12-09：uat 通过；default 卡 `SignHap` 签名路径，见 GAP-07）
+- [x] default / uat 构建通过（2026-12-09：签名路径改为相对路径后均通过）
 - [ ] 真机按 §4.4 验证 6 步
 - [ ] 更新 `notification-service-modules-analysis.md` 的 L4 与计数
-- [ ] 确认 GAP-07：`build-profile.json5` 签名口令、`issues/Request.md` 的 Cookie 是否仍入库
 - [ ] 剩余 2 份文档（`naming-conventions.md` / `naming-rename-map.md`）按单线规则逐份核对并加 `【已核对代码一致性】`
 - [ ] 再决定 P1（事件模型）、P2（验证）、P3（功能缺口 / 债务）的顺序
 - [ ] 全部完成后再合并回 `main`、改 `AppScope/app.json5` 版本号、打 `v2.1.1` tag
