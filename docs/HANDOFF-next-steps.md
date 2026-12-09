@@ -497,8 +497,8 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 新会话开始后按顺序确认：
 
-- [ ] `git branch --show-current` 是 `bugfix/refactor-entry-module`
-- [ ] `git log --oneline | grep fe721e2` 能找到 L4 提交；工作区干净，没有 submodule / 锁文件 / `mock-service-vapor/`
+- [x] `git branch --show-current` 是 `bugfix/refactor-entry-module`（2026-12-09 确认）
+- [ ] `git log --oneline | grep fe721e2` 能找到 L4 提交（已确认）；工作区干净（2026-12-09：仍有 2 个锁文件变动与未跟踪的 `mock-service-vapor/`，按约定不提交）
 - [x] 有 DevEco Studio 与 HarmonyOS SDK，`DEVECO_SDK_HOME` / `JAVA_HOME` 已设置（2026-12-09）
 - [x] `notification@default` 单测 84 条通过（2026-12-09）
 - [x] 全量 14 模块 911 条通过（2026-12-09）
@@ -506,7 +506,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - [ ] 真机按 §4.4 验证 6 步
 - [ ] 更新 `notification-service-modules-analysis.md` 的 L4 与计数
 - [ ] 确认 GAP-07：`build-profile.json5` 签名口令、`issues/Request.md` 的 Cookie 是否仍入库
-- [ ] 剩余 4 份文档按单线规则逐份核对并加 `【已核对代码一致性】`
+- [ ] 剩余 2 份文档（`naming-conventions.md` / `naming-rename-map.md`）按单线规则逐份核对并加 `【已核对代码一致性】`
 - [ ] 再决定 P1（事件模型）、P2（验证）、P3（功能缺口 / 债务）的顺序
 - [ ] 全部完成后再合并回 `main`、改 `AppScope/app.json5` 版本号、打 `v2.1.1` tag
 
