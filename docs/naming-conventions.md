@@ -1,6 +1,6 @@
 # ArkTS 命名规范
 
-> **适用范围**：`entry/src/main/ets/**`、`entry/src/test/**`、`features/*/src/main/ets/**`、`common/*/src/main/ets/**`
+> **适用范围**：`entry/src/main/ets/**`、`entry/src/test/**`、`entry/src/ohosTest/**`、`features/*/src/main/ets/**`、`features/*/src/test/**`、`common/*/src/main/ets/**`、`common/*/src/test/**`
 > **制定日期**：2026-10-28
 > **依据**（按优先级）：
 > 1. OpenHarmony《ArkTS 编程规范》命名章节（[arkts-coding-style-guide](https://gitee.com/openharmony/docs/blob/master/zh-cn/application-dev/quick-start/arkts-coding-style-guide.md)）——标识符命名的唯一官方成文规则
@@ -35,7 +35,8 @@
 | 页面 Builder 函数 | `XxxPageBuilder`（与页面 struct 对应） | `HomePageBuilder` | 本项目约定（routerMap `buildFunction`） |
 | ViewModel | `XxxViewModel.ets` | `HomeViewModel.ets` | 规范 3 |
 | 常量集合 | `XxxConstants.ets` | `LoginConstants.ets` | 规范 3（`CommonConstants` / `StyleConstants`） |
-| 模型集合 | `XxxModels.ets`；单一模型与类名同名 | `HomeModels.ets` | 规范 3（`DataModel`、`ClassifyModel`） |
+| 模型集合 | `XxxModels.ets`；单一模型与类名同名 | `HomeModels.ets`、`AccountRoleModels.ets`、`AccountOptionModel.ets` | 规范 3（`DataModel`、`ClassifyModel`） |
+| 枚举文件 | 与枚举同名，不加 `Enum` / `Type` 后缀 | `MaterialComputeResult.ets` 导出 `enum MaterialComputeResult` | 规范 3（枚举按类型命名） |
 | 函数集合（工具） | `XxxUtil.ets` | `GameIdUtil.ets` | 规范 3（`DateUtil` / `CommonUtils`）；本项目已有 `XxxUtil` 占多数，统一单数 |
 | 日志类 | `utils/XxxLogger.ets`，与类同名 | `WidgetLogger.ets` | 官方 codelabs 仓库 `utils/Logger.ets` 28 处（2026-10-29 统计 openharmony/codelabs） |
 | 数据 / 业务服务类（Store、Manager、Builder、Service、Calculator 等有状态或访问存储 / 网络的类） | `model/service/`，与类同名 | `WidgetConfigStore.ets`、`NotificationSettingsStore.ets` | 官方 MVVM：Model 层负责数据与业务；本项目各 feature 统一放 `model/service/` |
@@ -70,7 +71,37 @@
 
 - `@Monitor('vm.xxx')` / `@Monitor('signal.xxx')` 字面量必须随字段名同步修改（编译期不检查）。
 - `entry/src/test/**` 的 import 路径与引用的符号同步修改（2026-10-28 用户批准）。
-- `resources/base/profile/custom_router_map.json` 的 `pageSourceFile` / `buildFunction` 同步修改（2026-10-28 用户批准）；`name` 不变。
+- 路由表的 `pageSourceFile` / `buildFunction` 同步修改；`name` 不变。迁移后路由表按模块存放：各 feature 为 `features/<功能>/src/main/resources/base/profile/<功能>_router_map.json`（并在该模块 `module.json5` 声明 `routerMap`），entry 保留 `custom_router_map.json`（2026-10-28 用户批准）。
 - `docs/**` 与 `entry/Refactor_Spec.md` 中的文件名引用同步更新。
 
 完整改名映射与执行记录见 [`naming-rename-map.md`](./naming-rename-map.md)。
+
+---
+
+## 6. 2026-12-09 代码一致性核对
+
+按 §2 的规则对 `entry` / `common` / `features` 的全部 `.ets` 自动扫描（排除 `build`、`.test`、`oh_modules`、`src/ohosTest`），结果：
+
+| 规则 | 结果 |
+| --- | --- |
+| `pages/` 文件以 `Page.ets` 结尾（`Index.ets` 除外） | ✅ 0 违规 |
+| `viewmodel/` 为 `XxxViewModel` 或 `XxxDataSource` | ✅ 0 违规 |
+| `utils/` 为 `XxxUtil` 或 `XxxLogger` | ✅ 0 违规 |
+| `constants/` 为 `XxxConstants` / 枚举 / `ViewState` 类命名 | ✅ 0 违规 |
+| `model/service/` 为 Store / Manager / Service / Calculator 等 | ✅ 0 违规 |
+| 测试文件为 `<被测文件名>.test.ets` | ✅ 0 违规（89 个带 `.test` 的文件均合规） |
+| `widget/pages/` 卡片页面不加 `Page` 后缀 | ✅ 0 违规 |
+| `model/` 下的文件带 `Model` / `Models` 后缀 | ⚠️ 3 个例外，见下 |
+| 目录名全小写单词拼接 | ✅ 代码目录 0 违规（`zh_HK` 等为官方资源限定词目录，按 §3 处理） |
+
+`model/` 的 3 个例外：
+
+| 文件 | 性质 | 处理 |
+| --- | --- | --- |
+| `features/material/src/main/ets/model/MaterialComputeResult.ets` | 枚举文件，与枚举同名 | ✅ 合规（已在上表补充「枚举文件」规则） |
+| `features/widget/src/main/ets/model/WidgetSettingsAccountGroups.ets` | 纯函数集合（`buildAccountGroups`） | ⚠️ 按规则应归 `utils/XxxUtil.ets`；改名会影响 6 处 import，本轮不动，记为已知偏离 |
+| `features/widget/src/main/ets/model/WidgetSettingsSizeConfig.ets` | 纯函数集合（`getFormName` 等尺寸映射） | ⚠️ 同上 |
+
+未核对项：标识符层面的规则（§1）未做全量正则扫描（误报率高）；资源命名（§3）只抽查最近改动的模块。
+
+【已核对代码一致性】

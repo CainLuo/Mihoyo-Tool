@@ -1,6 +1,6 @@
 # entry 命名改名映射（2026-10-28）
 
-> 依据 [`naming-conventions.md`](./naming-conventions.md) 执行。代码已改、**待本地编译验证**（本环境无 DevEco 工具链）。
+> 依据 [`naming-conventions.md`](./naming-conventions.md) 执行。代码已改，**已编译验证**（2026-12-09：default / uat 构建通过，14 模块 911 条单测全绿）。
 > 校验：静态引用检查（相对 import 可解析、import 符号有导出、routerMap / form_config / module.json5 路径存在、`@Monitor` 字段有声明）0 问题；旧标识符在 `entry/src/main` 与 `entry/src/test` 的代码中（排除字符串与注释）0 残留。
 > 不改的名字见规范 §4。`docs/` 与 `entry/Refactor_Spec.md` 中的文件名已按本表替换；分析文档的 `file:line` 行号仍是基线 `105c8d3` 的行号。
 
@@ -25,7 +25,7 @@
 | `components/chardetail/starrail/StarRailCharDetailHeroInfo.ets` | `…/StarRailCharDetailHeroProfile.ets` |
 | `components/chardetail/zzz/ZZZCharDetailHeroInfo.ets` | `…/ZZZCharDetailHeroProfile.ets` |
 | `widget/utils/WidgetMockData.ets` | `widget/utils/WidgetMockPayload.ets`（2026-11-20 已删除） |
-| `resources/base/profile/custom_router_map.json` | 19 条 `pageSourceFile` 与 `buildFunction` 同步；`name`（路由名）不变 |
+| `resources/base/profile/custom_router_map.json` | 19 条 `pageSourceFile` 与 `buildFunction` 同步；`name`（路由名）不变（迁移后路由表已按模块拆分，共 21 条：feature 20 + entry 1） |
 
 ## 2. 类型名
 
@@ -67,7 +67,7 @@
 | 映射函数 → `get` | `gameIdToName/Color/Logo → getGameName/Color/Logo`；`gameIdStrToName/Color/Logo → getGameName/Color/LogoByStr`；`gameIdToWidgetName/Color → getWidgetGameName/Color`；`gameIdToBgColors → getWidgetBgColors`；`elementIcon/Color → getGenshinElementIcon/Color`；`genshinPropertyTypeToResource → getGenshinPropertyResource`；`starRailPropertyTypeToResource → getStarRailPropertyResource`；`dimensionToSize → getSizeByDimension`；`sizeToFormName/Dimension/PresetKey → getFormName/getDimension/getPresetKey`；`formNameToPresetKey → getPresetKeyByFormName`；`gameIdToString → getGameIdString`；`keyOf → getDedupKey`；`accountIdOf → getAccountId`；`msg → getErrorMessage`；`staminaColorType → getStaminaColorType`；`relicIdx → getRelicIndex` |
 | 解析 → `parse` | `gameIdFromApiUrl → parseGameIdFromApiUrl`、`gameIdFromFormName → parseGameIdFromFormName`、`stringToGameId → parseGameId`、`idToNumber → parseIdNumber`、`zzzRarityToInt → parseZZZRarity`、`starRailRankBonus → parseStarRailRankBonus`、`zzzSkillLevels → parseZZZSkillLevels` |
 | 格式化 → `format` | `starsText → formatStars`、`recoveryTimeText → formatRecoveryTime`、`recoveryDesc → formatRecoveryDesc`、`colorIntToHex → formatColorHex` |
-| 构造 / 计算 | `defaults → createDefault`、`genshinElementBgGradient → createGenshinElementBgGradient`、`widgetSingle/Two/MultiGameGradient → createSingle/Two/MultiGameGradient`、`widgetGradient → createWidgetGradient`、`genshin/starRail/zzzRowsToSummaries → buildGenshin/StarRail/ZZZSummaries`、`starRailPointTarget → calcStarRailPointTarget`、`starRailBaseLevel → calcStarRailBaseLevel`、`colorWithAlpha → applyAlpha`、`hashNotifId → hashNotificationId` |
+| 构造 / 计算 | `defaults → createDefault`、`genshinElementBgGradient → createGenshinElementBgGradient`、`widgetSingle/Two/MultiGameGradient → createSingle/Two/MultiGameGradient`、`widgetGradient → createWidgetGradient`、`genshin/starRail/zzzRowsToSummaries → buildGenshin/StarRail/ZZZSummaries`、`starRailPointTarget → calcStarRailPointTarget`、`starRailBaseLevel → calcStarRailBaseLevel`、`colorWithAlpha → applyAlpha`、`hashNotifId → hashNotificationId`（2026-12-09 核对：现已改为 `buildNotificationId`，见 `features/notification/src/main/ets/model/service/NotificationIds.ets`，发布与撤回共用同一个 ID） |
 | 其他动作 | `accountNameOf → loadAccountName`（异步读库）、`autoSyncCharacters → syncCharactersInBackground` |
 | 返回布尔 | `needsCharacterSync → shouldSyncCharacters`、`HomeViewModel.needsDailyNoteSync → shouldSyncDailyNote`（其内部调用的 core `GenshinRepository` / `StarRailRepository` / `ZZZRepository.needsDailyNoteSync` 不变）、`imageExists → hasImage`、`allImagesExist → hasAllImages` |
 | 单例访问 | 8 个 entry 类的 `instance()` → `getInstance()`（`NotificationSettingsStore`、`StaminaNotificationService`、`NotificationStateStore`、`GeetestSignal`、`CookieExpiredSignal`、`AccountSignal`、`DeviceFpInvalidSignal`、`SyncRetrySignal`）；core 类的 `instance()` 不变 |
@@ -80,6 +80,8 @@
 - `HomeViewModel` 中对 core 三个 Repository 的 `needsDailyNoteSync()` 调用被误改——已改回；全量比对旧方法名与 core 方法名，仅此一处与 `ZZZRecordRequest.accountIdOf`（entry 未调用）重名。
 
 ## 5.2 M0 方法命名遗漏修复（2026-10-30）
+
+> 2026-12-09 核对：该私有方法已在后续通知服务重构中删除（现由 `StaminaNoteReader` 提供快照，服务内用 `recoveryTimeSnapshot` 字段）。下面保留为当时的执行记录。
 
 私有方法 `loadRecoveryData` → `loadStaminaRecovery`（类 `RecoveryData` → `StaminaRecovery` 已改名，但方法名未同步）：
 - 文件：`features/notification/src/main/ets/model/service/StaminaNotificationService.ets`
@@ -102,3 +104,24 @@
 | `GenshinCharacterDetailViewModel.test` | `propertyTypeToResource` 改为测 `utils/GenshinPropertyUtil.getGenshinPropertyResource`；`init` 实参改字符串；删除 `KEYS` 断言 |
 | `GenshinDailyDetailViewModel.test` | 删除 9 个以字符串索引调用 VM 上已不存在的 `formatSeconds` / `formatTransformer` 的用例（已迁到 `TimeFormatUtil`，需要 `UIContext`，无法在 Local Test 运行）；`init` 实参改字符串 |
 | `AccountDetailViewModel` / `MyViewModel` / `LoginViewModel.test` | 删除路径常量断言 |
+
+---
+
+## 8. 2026-12-09 代码一致性核对
+
+回代码核对本表，结论：
+
+| 项 | 结果 |
+| --- | --- |
+| 旧文件 / 目录名已不存在 | ✅ `components/material-calc/`、`utils/CharacterSort`、`utils/MaterialRoutes`、`builders/MaterialCharacterSelectBuilder`、`constants/ViewStates`、`viewmodel/WidgetConfigViewModel` 均无残留 |
+| 新文件名存在 | ✅ `GenshinElementUtil.ets`、`PrimaryButtonModifier.ets`、`CharacterSortUtil.ets`、`MaterialRouteUtil.ets`、`ViewState.ets`、`WidgetSettingsViewModel.ets` 均存在 |
+| 旧标识符（整词匹配） | ✅ `SignalMonitorKey`、`WIDGET_GAME_ID`、`WidgetGameData`、`WidgetSlotData`、`RecoveryTimeData`、`PreviewStaminaData`、`WidgetMockData`、`hashNotifId`、`gameIdToName`、`gameIdToColor`、`MAX_GAMES_2x2`、`loadRecoveryData`、`ButtonModifier` 全部 0 命中 |
+| 新标识符 | ✅ `SignalStorageKey`、`WidgetGameId`、`WidgetGameSnapshot`、`RecoveryTime`、`FormSpec`、`PreviewStamina`、`getInstance`、`FONT_MEDIUM_17`、`MAX_GAMES_2X2` 均有命中 |
+| `font10` / `fontMedium17` 仍有命中 | ✅ 合规：命中位置是 `theme.font10`、`Theme` 接口字段与 `DefaultTheme` 默认值，属 §3 已声明的「对象属性保持小驼峰」 |
+| 第 5 节的方法改名 | ⚠️ `hashNotifId` 现为 `buildNotificationId`（L4 改名）；`loadStaminaRecovery` 已随重构删除；两项已加注 |
+| 文件头注释 | ✅ 顺手修正 2 处旧文件名残留注释（`MaterialRouteUtil.ets`、`ViewState.ets`） |
+| 编译与单测 | ✅ 2026-12-09：default / uat 构建通过，911 条单测全绿 |
+
+未核对项：第 4 节的布尔名（58 个）与第 5 节的方法名未逐个正则核对（依赖编译与单测担保）。
+
+【已核对代码一致性】

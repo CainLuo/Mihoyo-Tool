@@ -71,7 +71,7 @@ git log -1 --oneline
 | Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
 | 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`，编译 + 单测已验证（2026-12-09），真机待验** |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
-| 文档核对 | 本轮 8 份重点文档已完成 **6 份**（HANDOFF / ui-test-plan / refactor-completion-audit / project-structure / structure-migration-plan / structure-proposal），剩 `naming-conventions.md` / `naming-rename-map.md` |
+| 文档核对 | 本轮 8 份重点文档 **已全部完成**（2026-12-09） |
 | **分支 / 发版** | 本分支比 `main` 领先 **130+** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
 | 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 通知事件模型；③ 真机回归 35 项 + 补 3 条主链路 UI 用例；④ 完成剩余 2 份文档核对 |
 
@@ -118,8 +118,8 @@ git pull
 | `ui-test-plan.md` | ✅ `8aeb548` |
 | `refactor-completion-audit.md` | ✅ `2a672c7` |
 | `project-structure.md` | ✅ `a09ac1c` |
-| `naming-conventions.md` | ⬜ 待核对 |
-| `naming-rename-map.md` | ⬜ 待核对 |
+| `naming-conventions.md` | ✅ 2026-12-09 已核对（命名规则 0 违规；`model/` 3 个例外已记录） |
+| `naming-rename-map.md` | ✅ 2026-12-09 已核对（旧名 0 残留；`hashNotifId` 现为 `buildNotificationId`） |
 | `structure-migration-plan.md` | ✅ 2026-12-09 已核对（路由 20 / 21、entry 目录、Local Test 已跑通） |
 | `structure-proposal.md` | ✅ 2026-12-09 已核对（Ability 3 个、路由 21 条、core 为 HAR） |
 
@@ -495,7 +495,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - [x] default / uat 构建通过（2026-12-09：签名路径改为相对路径后均通过）
 - [ ] 真机按 §4.4 验证 6 步
 - [ ] 更新 `notification-service-modules-analysis.md` 的 L4 与计数
-- [ ] 剩余 2 份文档（`naming-conventions.md` / `naming-rename-map.md`）按单线规则逐份核对并加 `【已核对代码一致性】`
+- [x] 8 份重点文档按单线规则逐份核对并加 `【已核对代码一致性】`（2026-12-09 全部完成）
 - [ ] 再决定 P1（事件模型）、P2（验证）、P3（功能缺口 / 债务）的顺序
 - [ ] 全部完成后再合并回 `main`、改 `AppScope/app.json5` 版本号、打 `v2.1.1` tag
 
