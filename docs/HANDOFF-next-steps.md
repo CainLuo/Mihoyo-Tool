@@ -71,7 +71,7 @@ git log -1 --oneline
 | Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
 | 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`，编译 + 单测已验证（2026-12-09），真机待验** |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
-| 文档核对 | 本轮 8 份重点文档已完成 **4 份**（HANDOFF / ui-test-plan / refactor-completion-audit / project-structure），剩 4 份 |
+| 文档核对 | 本轮 8 份重点文档已完成 **6 份**（HANDOFF / ui-test-plan / refactor-completion-audit / project-structure / structure-migration-plan / structure-proposal），剩 `naming-conventions.md` / `naming-rename-map.md` |
 | **发版阻断** | **GAP-07**：release 签名口令写进 `build-profile.json5`；`issues/Request.md` 还含 Cookie 明文 |
 | **分支 / 发版** | 本分支比 `main` 领先 **130+** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
 | 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 处理 GAP-07；③ 通知事件模型；④ 真机回归 35 项 + 补 3 条主链路 UI 用例；⑤ 完成剩余 4 份文档核对 |
@@ -122,9 +122,9 @@ git pull
 | `naming-conventions.md` | ⬜ 待核对 |
 | `naming-rename-map.md` | ⬜ 待核对 |
 | `structure-migration-plan.md` | ✅ 2026-12-09 已核对（路由 20 / 21、entry 目录、Local Test 已跑通） |
-| `structure-proposal.md` | ⬜ 待核对 |
+| `structure-proposal.md` | ✅ 2026-12-09 已核对（Ability 3 个、路由 21 条、core 为 HAR） |
 
-下一份建议从 `structure-proposal.md` 开始。
+下一份建议从 `naming-conventions.md` 开始（最后两份之一）。
 
 ---
 

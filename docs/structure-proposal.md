@@ -54,7 +54,7 @@ Mihoyo-Tool/
 │   ├── verification/                人机验证、设备指纹
 │   ├── legal/                       隐私同意、协议 WebView
 │   └── settings/                    外观设置
-├── entry/             entry HAP     原位置、原模块名；phone / tablet / 2in1：4 个 Ability、Index / Launch / Main 框架页、服务卡片 UI
+├── entry/             entry HAP     原位置、原模块名；phone / tablet / 2in1：3 个 Ability、Index / Launch / Main / Test 框架页、服务卡片 UI（2026-12-09 核对：另有 MainPage 重构后新增的 `viewmodel/` 3 个与 `utils/` 4 个，见文末核对记录）
 └── products/                        （阶段 3 才建）
     └── wearable/      entry HAP     wearable：手表专属页面，复用 features 的 viewmodel / model（见 §6）
 ```
@@ -106,7 +106,7 @@ Mihoyo-Tool/
 | home → widget → home，notification → widget | `home/UserGameSection` 同时承担"首页展示"和"小组件选槽位"两种用途，import 了 widget 的 `WidgetDataStore` / `WidgetSlotOption`；widget 的设置页又 import 了 `UserGameSection` 与 `HomeModels`；`StaminaNotificationService` 直接调用 widget 的 `WidgetDataBuilder` / `WidgetDataStoreBuilder` / `WidgetFormIdStore` 推送卡片 | ① 把 `UserGameSection` 拆成"通用的账号角色列表（放 common/basic）+ widget 自己的选槽位包装"；② 账号角色模型 `MihoyoAccountVM` / `GameRoleCardVM` 移到 common/basic；③ 通知服务改为发信号（common/basic/signals），由 widget 订阅后推送卡片 | **需要改代码** |
 
 其它必须同步处理的事：
-- **路由表拆分**：`custom_router_map.json` 现在 20 条全在 entry；拆分后各 feature 的页面要在各自模块的 routerMap 注册，路由名（`AppRoutes` 的值）不变。
+- **路由表拆分**：迁移前 `custom_router_map.json` 20 条全在 entry；拆分后各 feature 的页面要在各自模块的 routerMap 注册，路由名（`AppRoutes` 的值）不变。迁移后为 feature 20 条 + entry 1 条（TestPage），共 21 条。
 - **资源拆分**：`$r('app.string.xxx')` 只能取本模块及其依赖模块的资源；`string.json` / `color.json` / 图片要按使用方分到各模块（共用的放 common/basic）。
 - **测试拆分**：`entry/src/test` 按被测文件所在模块拆到各模块的 `src/test`。
 - **core 的 `deviceTypes`**（改 core，超出本次 entry 重构范围，届时需用户单独批准）：现为 `["default", "tablet", "2in1"]`，要加 `"wearable"` 才能被手表入口依赖；core 里每个 API 在手表上是否可用需核实（见 §6）。
@@ -357,4 +357,25 @@ Mihoyo-Tool/
 | `widget/utils/` 下 16 个（`WidgetConfigStore`、`WidgetDataBuilder`、`WidgetDataHelper`、`WidgetDataStoreBuilder`、`WidgetDataStoreManager`、`WidgetExtraRowConfig`…） | `utils/`，文件名不变 |
 
 > 统计：`entry` 30、`common/basic` 35、`features/account` 38、`features/characters` 12、`features/chardetail` 69、`features/dailynote` 23、`features/home` 13、`features/legal` 7、`features/material` 40、`features/notification` 22、`features/settings` 4、`features/verification` 9、`features/widget` 48；合计 350。
+
+---
+
+## 9. 2026-12-09 代码一致性核对
+
+本文是 2026-10-28 的方案与迁移前映射，头部已写明「当前实际结构以 `project-structure.md` 为准」。本次按当前代码核对，结论如下：
+
+| 项 | 当前代码 | 结论 |
+| --- | --- | --- |
+| 设备分组 | `entry/src/main/module.json5`：`deviceTypes: ["phone", "tablet", "2in1"]`；无 `products/` | ✅ 与 §2 一致；阶段 3 未开始 |
+| 模块清单 | `common/basic`、`common/widgetbase`、`features/` 下 11 个（home / dailynote / characters / chardetail / material / account / notification / widget / verification / legal / settings） | ✅ 与 §3 一致 |
+| Ability 数量 | 3 个：`EntryAbility`、`EntryBackupAbility`、`EntryFormAbility` | ⚠️ §3 的目录树原写「4 个 Ability」，已改正（§3 正文「为什么留在 entry」本来就是 3 个） |
+| entry 附加目录 | `pages/` 5 个文件（含 `MainPageBuilders.ets`）、`views/test/`、`widget/`、`viewmodel/` 3 个、`utils/` 4 个 | ⚠️ `viewmodel/` / `utils/` 为 S6 与 MainPage 重构（11 月）新增，已补注 |
+| 模块内分层 | 抽查 `features/home`（pages / views / viewmodel）、`features/material`（+ model / utils）、`features/notification`（+ model）、`common/basic`（shares / theme / utils / constants / signals / config / model） | ✅ 与 §4 一致 |
+| 路由 | feature 20 条 + entry 1 条 = 21 条，各模块 `module.json5` 已声明 `routerMap` | ⚠️ §5 原写「现在 20 条全在 entry」，已标注为迁移前状态 |
+| core 类型与设备 | `core/src/main/module.json5`：`type: har`，`deviceTypes: ["default", "tablet", "2in1"]` | ✅ 与 §5 末条一致（确实不是 HSP） |
+| 附录逐文件归属 | 迁移前映射（350 个文件）；实际迁移时 332 个文件移动、部分已再改名（如 `WidgetPayloadUtil`） | ⚠️ 按头部声明**不更新**，仅供追溯；当前路径看 `project-structure.md` |
+
+未核对项：§6 手表能力矩阵仍标「未核实」（阶段 3 未开工，本次不核实）；附录文件数未重新逐个统计。
+
+【已核对代码一致性】
 
