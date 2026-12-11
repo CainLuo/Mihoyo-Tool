@@ -227,7 +227,7 @@ onDeviceFpPromptClosed: isFpPromptShowing = false；若 isGeetestPending → sho
 
 - **返回手势关闭验证框后永久挂起**（H2）：JS bridge 回调（`GeetestDialog.ets:53-55`，验证成功 / 取消的正常路径）、标题栏关闭按钮 `onClose → onResult(null)`（`features/verification/src/main/ets/views/GeetestDialog.ets:89-91`）、Web 加载失败 `onErrorReceive → onResult(null)`（同文件 `:119-122`）、弹窗打开失败 `resolve(null)`（`features/verification/src/main/ets/utils/GeetestDialogUtil.ets:106-110`）这四条路径都会结束；但返回手势 / 侧滑 / ESC 关闭弹窗时没有任何代码回调 `onResult`，Promise 永不 resolve，详见 H2。Cookie 过期弹框（`:155-192`）不受 `isGeetestShowing` 门控。
 - **无优先级抢占**：新事件到达时只能排队，不能取消低优先级事件。
-- **状态分散**：4 个 boolean 表达一个 3 状态机（Idle / Geetest / FpPrompt），非法组合（如两个 Showing 同时为 true）无法被类型系统排除（M5）。
+- ~~**状态分散**：4 个 boolean 表达一个 3 状态机（Idle / Geetest / FpPrompt），非法组合（如两个 Showing 同时为 true）无法被类型系统排除（M5）。~~ ✅ 已修（2026-12-11）：`MainDialogArbiter` 改用 `DialogState` 枚举（IDLE / GEETEST / FP_PROMPT），只保留两个「挂起」标志。
 
 **改进方向**：改为 `type DialogState = 'idle' | 'geetest' | 'fpPrompt'` 单一枚举 + 一个待处理队列，可消除 4 个 boolean 与非法状态。
 
@@ -299,10 +299,10 @@ action: () => {
 | 缺陷 ID | 规则 ID | 位置 | 问题 | 建议 |
 |----|----|------|------|------|
 | ~~M1~~ ✅ | — | `:456/466/476/486` | `status: (selectedTab === X && tabVersion >= 0)` —— `>= 0` 恒真，真实作用是"读一次 tabVersion 建立渲染依赖"，属于未注释的 hack。4 个 item 本来就都读 `@Local selectedTab`，`toolbarConfiguration` 作为一个属性整体重算；`tabVersion` 额外带来的只是「点击已选中的 Tab」时也重算 | 补注释说明用途，或确认不需要后删除。属性数组不能按 item 独立追踪，不要尝试改成 `@ObservedV2` item 对象 |
-| M2 | — | `:65-77` | 标题栏协议散落 10 个字段，新增 Tab 线性膨胀 | 抽成 `@ObservedV2 class TabMenuState`（状态字段加 `@Trace`：showRefresh / showSwitcher / isRefreshing / options / selectedIdx，另含 doRefresh / doSelect），MainPage 只存一个实例；用普通 `interface` 时 V2 `@Local` 只感知整体重新赋值，属性变化不会刷新（STATE-005） |
+| ~~M2~~ ✅ | — | `:65-77` | 标题栏协议散落 10 个字段，新增 Tab 线性膨胀 | 抽成 `@ObservedV2 class TabMenuState`（状态字段加 `@Trace`：showRefresh / showSwitcher / isRefreshing / options / selectedIdx，另含 doRefresh / doSelect），MainPage 只存一个实例；用普通 `interface` 时 V2 `@Local` 只感知整体重新赋值，属性变化不会刷新（STATE-005）。✅ 已修（2026-12-11）：新增 `utils/MainTabMenuState.ets`（`HomeTabMenuState` / `CharactersTabMenuState`），MainPage 只存两个 `@Local` 实例 |
 | ~~M3~~ ✅ | COMPAT-004 | `:136-143` | `currentWindowStatusType === 4` 魔数，且命中语义与注释相反：官方定义 `4 = FLOATING`（自由悬浮窗），`5 = SPLIT_SCREEN`（分屏）。另外横屏分支完全不看窗口宽度，方向取自屏幕（`display.getDefaultDisplaySync()` `:136`）而非窗口，于是分屏（5）等窄的横屏窗口也被强制分栏（最小需 240 + 320 = 560vp）；只把 4 换成 `SPLIT_SCREEN` 解决不了这一点 | 横竖屏都按窗口宽度阈值决定单双栏；状态判断改用 `window.WindowStatusType` 枚举，并核对实际行为 |
 | ~~M4~~ ✅ | COMPAT-004、ARKTS-013 | `:146/492-494` | 分栏宽度参数互相矛盾：① `navBarWidth(0.4 × width)` 被 `navBarWidthRange([240,400])` 两端 clamp（> 1000vp 压到 400、< 600vp 抬到 240，见官方 `arkui-ts/ts-basic-components-navigation.md` 表 1「navBarWidth 最终取值」）；② 竖屏 ≥ 520vp 即强制分栏，但 240 + `minContentWidth` 320 = 560vp，520-560vp 窗口内容区被压到 `minContentWidth` 以下；③ `:145` 注释称 520vp 是「Auto 模式阈值」，官方 Auto 阈值 API 10 起为 600vp（`.opencode/skills/harmonyos-development/SKILL.md:984`），API 9 及之前才是 520vp | 只保留 range 或把系数纳入 range 计算；分栏阈值与 range + minContentWidth 对齐（或直接用官方 600vp），并改注释。✅ 已修（2026-12-11）：`MainNavigationMode.resolveNavigationMode` 改用 `SPLIT_MIN_WIDTH_VP = 560` 阈值，横屏不再无条件分栏，分屏 / 悬浮窗一律堆叠；`0.4 × width` 系数与 `navBarWidthRange` 未动 |
-| M5 | — | `:60-63` | 4 个 boolean 表达 3 状态机，非法组合（两个 Showing 同时为 true）无法排除；交接也容易漏：`showCurrentGeetest` 在 `:285`（无当前项）、`:289`（`uiCtx` 为 null）提前返回时跳过 `:326-329` 的挂起检查，若 `isFpPromptPending` 为 true，指纹提示不再弹出且 `DeviceFpCenter` 的 `isShowing` 保持 true（`features/verification/.../model/service/DeviceFpCenter.ets:53/56`），本次启动内不再提示（边缘路径） | 改为单一枚举 `DialogState` + 待处理队列 |
+| ~~M5~~ ✅ | — | `:60-63` | 4 个 boolean 表达 3 状态机，非法组合（两个 Showing 同时为 true）无法排除；交接也容易漏：`showCurrentGeetest` 在 `:285`（无当前项）、`:289`（`uiCtx` 为 null）提前返回时跳过 `:326-329` 的挂起检查，若 `isFpPromptPending` 为 true，指纹提示不再弹出且 `DeviceFpCenter` 的 `isShowing` 保持 true（`features/verification/.../model/service/DeviceFpCenter.ets:53/56`），本次启动内不再提示（边缘路径） | 改为单一枚举 `DialogState` + 待处理队列。✅ 已修（2026-12-11）：`DialogState` 枚举 + `showPendingFpPrompt()`，`showCurrentGeetest` 提前返回时也会处理挂起的指纹提示 |
 | ~~M6~~ ✅ | — | `:450-489` | 4 个 toolbar item 结构完全重复（每个约 10 行），仅图标/文案/Tab 常量不同 | 用 Tab 配置数组 `map` 生成 `ToolbarItem[]` 传给 `toolbarConfiguration`（它接收普通数组；`ForEach` 是组件树语法，不能用在属性里）。✅ 已随 MainPage 拆分修复（`504d607`）：结构抽到 `utils/MainMenuItems.ets` 的 `createTabItem()`，`build()` 只剩 4 行调用；剩余差异只是「文案 / 图标 / Tab 常量」这组数据，再套一层配置数组收益不抵改动，不再处理 |
 | ~~M7~~ ✅ | STATE-013 | `:44-46` | `windowClass` 在字段初始化时从 AppStorage 一次性读取；写入方 `EntryAbility.ets:68-70` 在 `getMainWindow().then` 里异步写，与 `loadContent`（`EntryAbility.ets:94`）并行。正常路径靠启动页至少 1200ms（`entry/src/main/ets/pages/LaunchPage.ets:49-50`）或隐私页的用户操作把 MainPage 的构造推迟到写入之后，所以一般拿得到；但这是未声明的时序契约——`getMainWindow` 失败（`EntryAbility.ets:91-92` 只记日志）或超过 1.2s 时，`windowClass` 为 `undefined`，`:98` 与 `:112` 的可选链让两处监听静默跳过，MainPage 侧无任何日志；`windowWidthVp` 停在默认 360（`:42`），竖屏下始终单栏（平板也是）（原 H3，按"正常路径用户不可感知"降为 Medium） | `aboutToAppear` 中读取并在 `undefined` 时打日志；或由 EntryAbility 写入后再触发一次读取。不要改成 `@StorageLink`：它是 V1 装饰器，不能用在 `@ComponentV2` 中（STATE-001）。✅ 已修（2026-12-11）：`windowClass` 与 `currentWindowStatusType` 改为 `aboutToAppear` 首次读取，不再在字段初始化时取快照 |
 | ~~M8~~ ✅ | STATE-012 | `:155-192` | Cookie 过期弹框不排队：`:164` 在 `@Monitor('cookieExpiredSignal.queue')` 回调内重新赋值被监听的 `queue`，官方说明这会再次触发回调（`state-management/arkts-new-monitor.md`「避免在 @Monitor 中再次更改被监听的属性」），于是 N 个过期账号会让回调连续执行 N+1 次、一次性出队，N 个弹框同时叠加（`DialogDedup` 只按账号去重）；`:185-187`「若队列还有，继续弹下一个」的同引用赋值不会触发 `@Monitor`（严格相等比较），是无效代码。Cookie 弹框也不参与人机验证 / 指纹提示的仲裁，可与它们叠加。另：`:164` 先出队、`:167` 再判断 `ctx === null`，理论上会丢一项（`aboutToAppear` 后不可达） | 回调内不改 `queue`：弹框关闭后显式调用「处理下一项」的方法（出队 + 弹框）；纳入弹窗仲裁（见 M5）。✅ 已修（2026-12-10）：`isCookieDialogShowing` 串行化，弹框关闭后显式处理下一项；`DialogDedup` 挡住时 1 秒后放回队首（不丢提示）；出队仍在回调内，但重入已被标志挡住 |
@@ -314,7 +314,7 @@ action: () => {
 
 | 缺陷 ID | 规则 ID | 位置 | 问题 |
 |----|----|------|------|
-| L1 | ARKTS-013 | `:177-178/241-243/388`、`:42/146/493/494` | 颜色硬编码绕过 ThemeManager：`maskColor: '#80000000'`、按钮色 `'#999999'/'#E8534A'`；布局数值硬编码（ARKTS-013 ≥ 100 的常量）：`360`（`:42` 默认宽度）、~~`520`（`:146`）~~（已改为 `MainNavigationMode.SPLIT_MIN_WIDTH_VP = 560` 常量）、`240` / `400`（`:493`）、`320`（`:494`） |
+| ~~L1~~ ✅ | ARKTS-013 | `:177-178/241-243/388`、`:42/146/493/494` | 颜色硬编码绕过 ThemeManager：`maskColor: '#80000000'`、按钮色 `'#999999'/'#E8534A'`；布局数值硬编码（ARKTS-013 ≥ 100 的常量）：`360`（`:42` 默认宽度）、~~`520`（`:146`）~~（已改为 `MainNavigationMode.SPLIT_MIN_WIDTH_VP` 常量）、~~`240` / `400`（`:493`）、`320`（`:494`）~~（已改为 `NAV_BAR_MIN_VP` / `NAV_BAR_MAX_VP` / `MIN_CONTENT_WIDTH_VP` / `DEFAULT_WINDOW_WIDTH_VP` 常量）；✅ 已修（2026-12-11）：`maskColor` 改用 `colorMask` 主题色，弹框按钮色改用 `colorTextSecondary` / `colorPrimary` |
 | ~~L2~~ | ARKTS-016 | — | 2026-10-29 升为 **M11**：`scan-arkts.sh` 对该规则默认定为 Medium，原先「只少一条日志、不改变业务结果」的 Low 判级与工具口径不一致，按用户要求统一为工具默认级别。10 处位置与详情见 M11 |
 | ~~L3~~ | — | — | 2026-10-29 并入 M8（同引用赋值无效之外，`:164` 的出队赋值会让回调连续重触发、多个弹框同时叠加，影响升为 Medium） |
 | ~~L4~~ ✅ | — | `:55/292/318-320` | `isGeetestCancelAllRequested` 全文件只在 `:292` 被置为 `false`，没有任何位置置 `true`，`resolveCancelAll()`（`features/verification/src/main/ets/signals/GeetestSignal.ets:133`）在 MainPage 中不可达；"取消全部"是半成品死分支。要么删掉该字段与分支，要么在验证框标题栏补"全部取消"入口后再接上 |
@@ -379,17 +379,17 @@ action: () => {
 |------|------|
 | Critical | 0 —— 无安全漏洞、无数据丢失、无阻断上架问题 |
 | High | 0 —— H1（窗口尺寸监听被验证弹窗注销）与 H2（返回手势关闭验证框后队列永久卡死）已于 `f038d03` 修复：`MainPage.windowSizeCallback` 字段 + 精确 `off`，`GeetestDialogUtil` 的 `settled` + `onWillDismiss` + `onDidDisappear` 收尾 |
-| Medium | 3 —— M2、M5、M10（M1 / M3 / M6 / M9 / M11 已于 2026-11-15 修复；M4 / M7 于 2026-12-11 修复；M8 已修；M10 待真机确认） |
-| Low | 1 —— L1（L4–L7 已于 2026-11-15 修复；L2 升 M11；L3 并入 M8） |
+| Medium | 1 —— M10（M1 / M3 / M6 / M9 / M11 已于 2026-11-15 修复；M2 / M4 / M5 / M7 于 2026-12-11 修复；M8 已修；M10 待真机确认） |
+| Low | 0 —— L1 于 2026-12-11 修复（L4–L7 已于 2026-11-15 修复；L2 升 M11；L3 并入 M8） |
 
-按 skills 评级表：`0 Critical + 0 High` → **A**。债务点数 = 6×2 + 1×1 = **13**（2026-11-15 关闭 H1/H2 并修复 M1/M3/M6/M9/M11 与 L4–L7 后；修复前为 33）。
+按 skills 评级表：`0 Critical + 0 High` → **A**。债务点数 = 1×2 = **2**（2026-12-11 修复 M2/M4/M5/M7 与 L1 后；此前为 13）。
 
 > **关于旧版 85 分的差异**：旧文档给的是"架构 17/20 + ArkTS 18/20 + 复用 16/20 + 异常 13/20 + 性能 15/15 + 代码质量 **6/5**"，总分 85。其中 `代码质量 6/5` 是非法分值，且"异常处理 13/20"没有转化为可执行的 High 项。新版只把会导致可见故障的问题计为 High（2026-10-27 复核后为 1 项，2026-10-29 复核后为 2 项）。
 
 ### 7.1 整体观察（skills report-template 要求）
 
 - **代码质量**：命名（`TAB_HOME..TAB_MY` 常量、布尔 `is/should` 前缀）与模块级 `@Builder` 是本文件的两个亮点；扣分项是 `tabVersion >= 0`、`currentWindowStatusType === 4` 两处未注释的语义 hack（M1 / M3）。
-- **架构**：单容器 + 全局信号仲裁，符合「顶层统一调度全局弹窗」的思路；Model 访问已收进 `MainPageViewModel`（GAP-09），弹窗仲裁仍靠 4 个 boolean 手写状态机（M5），标题栏协议散落 10 个字段（M2）。
+- **架构**：单容器 + 全局信号仲裁，符合「顶层统一调度全局弹窗」的思路；Model 访问已收进 `MainPageViewModel`（GAP-09），弹窗仲裁已改为 `DialogState` 枚举（M5 已修），标题栏状态已收进 `MainTabMenuState`（M2 已修）。
 - **测试覆盖**：MainPage 无单测；`entry/src/test` 只有 `LocalUnit` / `Widget2x2ViewModel` 两套，M15 拆分只能靠真机回归（§9）。
 - **文档**：文件头注释准确描述了 Navigation 的职责；但 `:141` 的 `4`（M3）与 `:145` 的 520vp（M4）注释与官方语义不符，改代码时须同步。
 
