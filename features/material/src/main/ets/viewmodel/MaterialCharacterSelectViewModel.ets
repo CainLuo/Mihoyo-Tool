@@ -105,9 +105,12 @@ export class MaterialCharacterSelectViewModel {
   // ─── 公开方法 ────────────────────────────────────────────────
 
   /**
-   * 初始化：加载指定游戏的角色列表
+   * 初始化：加载指定游戏的角色列表。
+   *
+   * @param accountId 期望默认选中的账号（工具页传入有该游戏角色的账号）；
+   *   为空或找不到时保持当前选中下标（默认第一个账号）。
    */
-  async init(gameId: GameId): Promise<void> {
+  async init(gameId: GameId, accountId: string = ''): Promise<void> {
     this.gameId = gameId;
     this.viewState = ViewState.LOADING;
     this.selectedCount = 0;
@@ -133,6 +136,16 @@ export class MaterialCharacterSelectViewModel {
       // 构建账号选项列表
       this.accountOptions = this.buildAccountOptions(this.allAccounts);
       this.shouldShowAccountSwitcher = this.accountOptions.length > 1;
+
+      // 从工具页进入时优先落到指定账号：默认第一个账号可能没有该游戏角色，会显示空列表
+      if (accountId.length > 0) {
+        for (let i = 0; i < this.allAccounts.length; i++) {
+          if (this.allAccounts[i].uid === accountId) {
+            this.selectedAccountIdx = i;
+            break;
+          }
+        }
+      }
 
       // 确保 selectedAccountIdx 在有效范围内
       this.selectedAccountIdx = Math.min(this.selectedAccountIdx, this.allAccounts.length - 1);

@@ -78,7 +78,9 @@ export class ToolsViewModel {
     const roleCounts: Map<GameId, number> = new Map();
     const configuredCounts: Map<GameId, number> = new Map();
     const firstRoleUids: Map<GameId, string> = new Map();
-    // 首个账号 UID（用于填充 entry.accountId）
+    // 该游戏第一个角色所属账号：角色选择页默认落到这个账号，而不是第一个账号
+    const firstRoleAccountUids: Map<GameId, string> = new Map();
+    // 首个账号 UID（没有任何角色时的兜底）
     let firstAccountUid: string = '';
 
     for (const account of accounts) {
@@ -93,6 +95,7 @@ export class ToolsViewModel {
 
         if (!firstRoleUids.has(gameId)) {
           firstRoleUids.set(gameId, role.roleId);
+          firstRoleAccountUids.set(gameId, account.uid);
         }
 
         if (await this.hasTargetConfig(gameId, account.uid, role.roleId)) {
@@ -105,7 +108,7 @@ export class ToolsViewModel {
     for (const gameId of SUPPORTED_GAMES) {
       const characterCount = roleCounts.get(gameId) ?? 0;
       const entry = new GameEntryVM();
-      entry.accountId = firstAccountUid;
+      entry.accountId = firstRoleAccountUids.get(gameId) ?? firstAccountUid;
       entry.roleUid = firstRoleUids.get(gameId) ?? '';
       entry.gameId = gameId;
       entry.gameName = getGameName(gameId);

@@ -44,7 +44,8 @@ export struct MaterialCharacterSelectPage {
 
   aboutToAppear(): void {
     if (this.param !== null) {
-      this.vm.init(this.param.gameId)
+      // accountId 决定默认选中的账号（工具页传入有该游戏角色的账号）
+      this.vm.init(this.param.gameId, this.param.accountId)
     }
   }
 
