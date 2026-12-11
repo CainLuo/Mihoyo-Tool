@@ -14,7 +14,6 @@ import { formatCurrencyAmount } from '../utils/MaterialAmountUtil';
 export struct MaterialGridCard {
   @Param data: MaterialSummaryVM = new MaterialSummaryVM();
   @Param isCurrency: boolean = false;
-  @Param onTap: () => void = () => {};
 
   @Local private tm: ThemeManager = themeManager;
 
@@ -60,9 +59,6 @@ export struct MaterialGridCard {
     .padding(this.tm.current.value4)
     .backgroundColor(this.tm.current.colorSurfaceCard)
     .borderRadius(this.tm.current.radius8)
-    .onClick(() => {
-      this.onTap();
-    })
   }
 
   /**
@@ -133,13 +129,13 @@ export struct MaterialGridCardPreview {
   build() {
     Column({ space: 16 }) {
       Row({ space: 12 }) {
-        MaterialGridCard({ data: this.data1, onTap: () => {} })
-        MaterialGridCard({ data: this.data2, onTap: () => {} })
+        MaterialGridCard({ data: this.data1 })
+        MaterialGridCard({ data: this.data2 })
       }
 
       Row({ space: 12 }) {
-        MaterialGridCard({ data: this.data3, isCurrency: true, onTap: () => {} })
-        MaterialGridCard({ data: this.data4, isCurrency: true, onTap: () => {} })
+        MaterialGridCard({ data: this.data3, isCurrency: true })
+        MaterialGridCard({ data: this.data4, isCurrency: true })
       }
     }
     .width('100%')

@@ -12,7 +12,6 @@ import { MaterialGridCard } from './MaterialGridCard';
 @ComponentV2
 export struct MaterialSectionView {
   @Param section: MaterialSummarySectionVM = new MaterialSummarySectionVM();
-  @Param onMaterialTap: (material: MaterialSummaryVM) => void = (_: MaterialSummaryVM) => {};
 
   @Local private tm: ThemeManager = themeManager;
 
@@ -32,10 +31,7 @@ export struct MaterialSectionView {
           GridCol() {
             MaterialGridCard({
               data: mat,
-              isCurrency: this.section.type === MaterialSectionType.CURRENCY,
-              onTap: () => {
-                this.onMaterialTap(mat);
-              }
+              isCurrency: this.section.type === MaterialSectionType.CURRENCY
             })
           }
         }, (mat: MaterialSummaryVM) => mat.materialId)

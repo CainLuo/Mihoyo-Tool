@@ -12,7 +12,7 @@
  */
 
 import { themeManager, ThemeManager } from 'basic'
-import { MaterialListViewMode, CharacterMaterialVM, MaterialSummaryVM, MaterialSummarySectionVM } from '../model/MaterialListModels'
+import { MaterialListViewMode, CharacterMaterialVM, MaterialSummarySectionVM } from '../model/MaterialListModels'
 import { CharacterMaterialCard } from './CharacterMaterialCard'
 import { MaterialSectionView } from './MaterialSectionView'
 
@@ -62,10 +62,7 @@ export struct MaterialListContentView {
           ForEach(this.materialSections, (section: MaterialSummarySectionVM) => {
             ListItem() {
               MaterialSectionView({
-                section: section,
-                onMaterialTap: (mat: MaterialSummaryVM) => {
-                  // TODO: 显示关联角色详情
-                }
+                section: section
               })
             }
           }, (section: MaterialSummarySectionVM) => section.renderKey.length > 0 ? section.renderKey : `${section.type}`)
