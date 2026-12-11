@@ -98,6 +98,8 @@ export class HomeViewModel {
   @Trace refreshResult: string = '';
 
   private autoRefreshTimer: number = -1;
+  /** loadData 是否在执行中（防止两轮重叠把状态在 DATA / LOADING 之间来回推） */
+  private isLoading: boolean = false;
 
   // ─── 公开方法 ────────────────────────────────────────────────
 
@@ -115,8 +117,26 @@ export class HomeViewModel {
    * 同时启动 30 分钟自动刷新定时器。
    */
   async loadData(): Promise<void> {
+    // HomePage.aboutToAppear 与 @Monitor('signal.version') 都会调用；
+    // 两轮重叠时后一轮会把已渲染的数据推回 LOADING，列表闪一次骨架屏。此时直接丢弃本轮，
+    // 进行中的那一轮会读到最新 DB，不需要补跑。
+    if (this.isLoading) {
+      return;
+    }
+    this.isLoading = true;
+    try {
+      await this.loadDataInternal();
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  private async loadDataInternal(): Promise<void> {
     await CoreInitializer.waitForReady();
-    this.viewState = ViewState.LOADING;
+    // 已有数据时不回到 LOADING（账号切换触发的重载保持列表可见）
+    if (this.accounts.length === 0) {
+      this.viewState = ViewState.LOADING;
+    }
     try {
       await this.reloadFromLocal();
     } catch (error) {
