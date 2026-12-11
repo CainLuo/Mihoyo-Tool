@@ -137,7 +137,13 @@ export struct AccountDetailPage {
             onRefreshCookie: () => { this.vm.refreshCookie(this.account.username) },
             isRegeneratingFp: this.vm.isRegeneratingFp,
             onRegenerateFp: () => {
-              this.vm.regenerateDeviceFp(this.getUIContext().getHostContext() as common.UIAbilityContext)
+              const abilityCtx = this.getAbilityContext()
+              if (abilityCtx === null) {
+                Logger.error(TAG, 'regenerate device fp failed: host context is null')
+                showFeedback(this.getUIContext(), FeedbackType.ERROR, $r('app.string.device_fp_regenerate_failed'))
+                return
+              }
+              this.vm.regenerateDeviceFp(abilityCtx)
             },
             onDelete: () => { this.confirmDelete() }
           })
