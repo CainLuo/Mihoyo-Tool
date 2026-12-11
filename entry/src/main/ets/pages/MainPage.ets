@@ -36,8 +36,9 @@ export struct MainPage {
   /** 当前窗口宽度（vp），用于动态计算 navBarWidth */
   @Local private windowWidthVp: number = 360
 
-  private windowClass: window.Window | undefined = AppStorage.get<window.Window>('windowClass')
-  private currentWindowStatusType: window.WindowStatusType | undefined = this.readWindowStatus()
+  /** 主窗口；EntryAbility 在 onWindowStageCreate 异步写入 AppStorage，所以不在字段初始化时读取 */
+  private windowClass: window.Window | undefined = undefined
+  private currentWindowStatusType: window.WindowStatusType | undefined = undefined
 
   /** 读取窗口状态；部分设备 / 分屏场景会抛 801 / 1300002，失败时按未定义处理 */
   private readWindowStatus(): window.WindowStatusType | undefined {
@@ -143,6 +144,9 @@ export struct MainPage {
 
   aboutToAppear(): void {
     this.uiCtx = this.getUIContext()
+    // 字段初始化时 windowClass 可能还没写入 AppStorage，此时读取得到 undefined，监听会全部失效
+    this.windowClass = AppStorage.get<window.Window>('windowClass')
+    this.currentWindowStatusType = this.readWindowStatus()
     this.dialogArbiter.attach(this.uiCtx, this.stack, this.geetestSignal, this.deviceFpInvalidSignal, this.viewModel)
     // 人机验证（1034 / 10035）与设备指纹无效（5003 / 10041）统一处理：
     // 任何接口遇到都推入信号，由本页弹框；中心服务初始化收敛在 ViewModel
