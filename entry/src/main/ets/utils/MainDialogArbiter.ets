@@ -27,6 +27,8 @@ export class MainDialogArbiter {
   private isGeetestPending: boolean = false
   private isFpPromptShowing: boolean = false
   private isFpPromptPending: boolean = false
+  /** Cookie 过期弹框是否正在显示：队列串行处理，避免多个弹框叠加 */
+  private isCookieDialogShowing: boolean = false
 
   /** 组件挂载时注入 UI 上下文、共享路由栈、两个全局信号与 ViewModel */
   attach(uiCtx: UIContext | null, stack: NavPathStack,
@@ -39,24 +41,36 @@ export class MainDialogArbiter {
     this.viewModel = viewModel
   }
 
-  /** Cookie 过期队列变化：逐个弹框提示重新登录 */
+  /**
+   * Cookie 过期队列变化：逐个弹框提示重新登录。
+   *
+   * 串行处理：已有弹框在显示时不弹下一个，关闭后再弹（@Monitor 同步触发，否则两个账号
+   * 同时过期会连弹两个框叠在一起）。同一账号的提示被 DialogDedup 挡住时，1 秒后放回队首重试，
+   * 不直接改 queue——那会同步触发 @Monitor 形成递归。
+   */
   onCookieExpiredQueueChanged(signal: CookieExpiredSignal): void {
-    if (signal.queue.length === 0) {
+    if (this.isCookieDialogShowing || signal.queue.length === 0) {
       return
     }
     const info: FailedAccountInfo = signal.queue[0]
-    // 从队列移除
-    signal.queue = signal.queue.slice(1)
 
     const ctx = this.uiCtx
     if (ctx === null) {
       return
     }
-    // 同一账号的登录过期弹框正在显示时，忽略重复触发
     const dedupKey = `cookie_expired:${info.username}`
     if (!DialogDedup.tryAcquire(dedupKey)) {
+      // 队列内容不变，只换一个数组引用重新触发 @Monitor；不能 concat(info)，那会让同一账号重复入队
+      setTimeout(() => {
+        signal.queue = signal.queue.slice()
+      }, 1000)
       return
     }
+
+    // 先置标志再改 queue：queue 变化会同步触发 @Monitor，重入时被上面挡掉
+    this.isCookieDialogShowing = true
+    signal.queue = signal.queue.slice(1)
+
     ctx.getPromptAction().showDialog({
       title: $r('app.string.cookie_expired_dialog_title'),
       message: $r('app.string.cookie_expired_dialog_msg', info.nickname),
@@ -69,13 +83,32 @@ export class MainDialogArbiter {
       if (result.index === 1) {
         this.stack?.pushPathByName(AppRoutes.LOGIN, null)
       }
-      // 若队列还有，继续弹下一个（同引用赋值不会触发 @Monitor，保留原行为）
-      if (signal.queue.length > 0) {
-        signal.queue = signal.queue
-      }
+      this.onCookieDialogClosed(signal)
     }).catch((_: Error | object) => {
       DialogDedup.release(dedupKey)
+      this.onCookieDialogClosed(signal)
     })
+  }
+
+  /** 取 UIAbilityContext；上下文缺失时返回 null，不做无判空强转 */
+  private getAbilityContext(): common.UIAbilityContext | null {
+    const ctx = this.uiCtx
+    if (ctx === null) {
+      return null
+    }
+    const hostCtx = ctx.getHostContext()
+    if (hostCtx === undefined) {
+      return null
+    }
+    return hostCtx as common.UIAbilityContext
+  }
+
+  /** Cookie 过期弹框关闭：继续处理队列里的下一个 */
+  private onCookieDialogClosed(signal: CookieExpiredSignal): void {
+    this.isCookieDialogShowing = false
+    if (signal.queue.length > 0) {
+      this.onCookieExpiredQueueChanged(signal)
+    }
   }
 
   /** 设备指纹无效（5003 / 10041）：人机验证优先，队列清空后再提示 */
@@ -132,7 +165,13 @@ export class MainDialogArbiter {
       if (vm === null) {
         return
       }
-      vm.regenerateDeviceFp(ctx.getHostContext() as common.UIAbilityContext).then(() => {
+      const abilityCtx = this.getAbilityContext()
+      if (abilityCtx === null) {
+        Logger.error('Main', 'regenerate device fp failed: host context is null')
+        showFeedback(ctx, FeedbackType.ERROR, $r('app.string.device_fp_regenerate_failed'))
+        return
+      }
+      vm.regenerateDeviceFp(abilityCtx).then(() => {
         showFeedback(ctx, FeedbackType.SUCCESS, $r('app.string.device_fp_regenerate_success'))
       }).catch((e: Error | object) => {
         Logger.error('Main', `regenerate device fp failed: ${e instanceof Error ? e.message : String(e)}`)
