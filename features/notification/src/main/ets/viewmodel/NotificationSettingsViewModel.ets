@@ -57,6 +57,8 @@ export class NotificationSettingsViewModel {
     this.style = newStyle;
     this.isPermissionDenied = newPermDenied;
     this.reminderUsed = newReminderUsed;
+    // 槽位已满：打开设置页时提示，否则用户只知道部分角色没提醒却不知道原因（配额命中时调度侧只记日志）
+    this.shouldShowLimitDialog = newReminderUsed >= this.reminderLimit;
     this.accounts = newAccounts;
   }
 
@@ -154,8 +156,9 @@ export class NotificationSettingsViewModel {
 
     await this.saveGameSetting(accountId, gameId, isEnabled, clamped);
 
-    // 阈值变化：取消旧提醒，下次同步时重新调度
+    // 阈值变化：取消旧提醒后立即重建，不留到下次同步（否则离开 App 前一直收不到通知）
     await StaminaNotificationService.getInstance().cancelByAccountGame(accountId, gameId);
+    await StaminaNotificationService.getInstance().onDailyNotesSynced();
   }
 
   async onFullValueShortcut(accountId: string): Promise<void> {
@@ -173,6 +176,8 @@ export class NotificationSettingsViewModel {
     }
     acct.games = newGames;
     this.notifyAccountsChanged();
+    // 一键满值同样只取消了提醒，立即按新阈值重建
+    await StaminaNotificationService.getInstance().onDailyNotesSynced();
   }
 
   onToggleAccountExpanded(accountId: string): void {
