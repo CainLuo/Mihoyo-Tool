@@ -2,7 +2,7 @@
  * AccountDetailViewModel.ets — 账号详情页 ViewModel
  */
 import { CoreInitializer, Logger } from 'core';
-import { CookieExpiredSignal, AccountSignal } from 'basic';
+import { CookieExpiredSignal, AccountSignal, AccountCleanupHook } from 'basic';
 import { DeviceFpCenter } from 'verification';
 import { common } from '@kit.AbilityKit';
 
@@ -29,6 +29,8 @@ export class AccountDetailViewModel {
   @Trace isRegeneratingFp: boolean = false;
   /** 重新生成设备指纹结果信号（复用 RefreshCookieResult 的取值），View 层监听后提示 */
   @Trace regenerateFpResult: RefreshCookieResult = RefreshCookieResult.NONE;
+  /** 是否正在删除（防止连点并发删除） */
+  @Trace isDeleting: boolean = false;
 
   /**
    * 重新生成设备指纹（与 PizzaHelperUnited「重新生成设备指纹」一致），用于 5003 / 10041。
@@ -80,15 +82,36 @@ export class AccountDetailViewModel {
     }
   }
 
-  async deleteAccount(accountId: string): Promise<void> {
+  /**
+   * 删除账号：先删 DB，再清该账号的代理提醒与卡片配置（由 entry 注册的 Hook 实现）。
+   * 清理失败只记日志，不影响删除结果；删除过程中忽略重复点击。
+   *
+   * @param username 用于清掉 Cookie 过期标记。账号删除后若仍留在过期名单里，
+   *   MainPage 的过期弹框会对一个不存在的账号再弹一次，点「重新登录」后也进不去。
+   */
+  async deleteAccount(
+    accountId: string,
+    context: common.UIAbilityContext,
+    username: string = '',
+  ): Promise<void> {
+    if (this.isDeleting) {
+      return;
+    }
+    this.isDeleting = true;
     try {
       await CoreInitializer.bbsRepository.deleteAccount(accountId);
       Logger.info(TAG, `account deleted: ${accountId}`);
+      if (username.length > 0) {
+        CookieExpiredSignal.getInstance().clearExpired(username);
+      }
+      await AccountCleanupHook.onAccountDeleted(context, accountId);
       this.isDeleted = true;
     } catch (error) {
       const msg = error instanceof Error ? error.message : `${error}`;
       Logger.error(TAG, `deleteAccount failed: ${msg}`);
       this.errorMsg = msg;
+    } finally {
+      this.isDeleting = false;
     }
   }
 }

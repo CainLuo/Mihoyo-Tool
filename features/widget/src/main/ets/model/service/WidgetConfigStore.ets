@@ -9,6 +9,7 @@ import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { WidgetLogger } from 'widgetbase';
 import { WidgetConfig } from '../WidgetConfigModels';
+import { WidgetSlotRef } from '../WidgetDataStoreModels';
 
 const TAG = 'WIDGET';
 const PREFS_NAME = 'widget_configs';
@@ -35,6 +36,27 @@ export function decodeWidgetConfig(json: string): WidgetConfig | null {
   }
   const config = WidgetConfig.fromJson(json);
   return config.formId.length > 0 ? config : null;
+}
+
+/**
+ * 删除配置里指向该账号的 slot（原地修改）。
+ * 抽成纯函数，便于不依赖 Preferences 直接测。
+ * @returns 被移除的 slot 数量
+ */
+export function removeSlotsForAccount(config: WidgetConfig, accountId: string): number {
+  if (accountId.length === 0) {
+    return 0;
+  }
+  const kept: WidgetSlotRef[] = [];
+  for (let i = 0; i < config.slots.length; i++) {
+    const slot = config.slots[i];
+    if (slot.accountId !== accountId) {
+      kept.push(slot);
+    }
+  }
+  const removed = config.slots.length - kept.length;
+  config.slots = kept;
+  return removed;
 }
 
 export class WidgetConfigStore {
@@ -113,6 +135,28 @@ export class WidgetConfigStore {
       // 静默处理错误
       return false;
     }
+  }
+
+  /**
+   * 删除某个账号在所有卡片配置里的 slot。
+   * @returns 被修改的卡片数量
+   */
+  static async removeSlotsByAccount(accountId: string): Promise<number> {
+    if (WidgetConfigStore.prefs === null || accountId.length === 0) {
+      return 0;
+    }
+    const configs = await WidgetConfigStore.getAllConfigs();
+    let changed = 0;
+    for (let i = 0; i < configs.length; i++) {
+      const config = configs[i];
+      if (removeSlotsForAccount(config, accountId) > 0) {
+        const ok = await WidgetConfigStore.saveConfig(config);
+        if (ok) {
+          changed++;
+        }
+      }
+    }
+    return changed;
   }
 
   /**

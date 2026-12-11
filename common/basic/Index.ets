@@ -30,6 +30,7 @@ export { UserGameSection } from './src/main/ets/shares/UserGameSection';
 export { UserGameSectionHeader } from './src/main/ets/shares/UserGameSectionHeader';
 
 // signals
+export { AccountCleanupHandler, AccountCleanupHook } from './src/main/ets/signals/AccountCleanupHook';
 export { AccountSignal } from './src/main/ets/signals/AccountSignal';
 export { CookieExpiredSignal } from './src/main/ets/signals/CookieExpiredSignal';
 export { SyncRetrySignal } from './src/main/ets/signals/SyncRetrySignal';

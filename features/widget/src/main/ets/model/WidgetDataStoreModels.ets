@@ -413,6 +413,36 @@ export class WidgetDataStore {
   }
 
   /**
+   * 删除所有预配置里指向该账号的 slot（key 形如 "{accountId}/{roleId}"）。
+   * 删账号后不清会让卡片一直拿到死 key，固定显示空态。
+   * @returns 被移除的 slot 总数
+   */
+  removePresetSlotsByAccount(accountId: string): number {
+    if (accountId.length === 0) {
+      return 0;
+    }
+    const prefix = `${accountId}/`;
+    const names = Object.keys(this.widgets);
+    let removed = 0;
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i];
+      const slots = this.widgets[name];
+      const kept: string[] = [];
+      for (let j = 0; j < slots.length; j++) {
+        if (slots[j].startsWith(prefix)) {
+          removed++;
+        } else {
+          kept.push(slots[j]);
+        }
+      }
+      if (kept.length !== slots.length) {
+        this.widgets[name] = kept;
+      }
+    }
+    return removed;
+  }
+
+  /**
    * 获取预配置的 slots（如 widget12、widget22）
    */
   getPresetSlots(widgetName: string): string[] {

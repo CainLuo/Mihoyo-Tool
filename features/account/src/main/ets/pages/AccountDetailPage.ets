@@ -61,6 +61,15 @@ export struct AccountDetailPage {
     }
   }
 
+  /** 取 UIAbilityContext；上下文缺失时返回 null，不做无判空强转 */
+  private getAbilityContext(): common.UIAbilityContext | null {
+    const hostCtx = this.getUIContext().getHostContext()
+    if (hostCtx === undefined) {
+      return null
+    }
+    return hostCtx as common.UIAbilityContext
+  }
+
   /** 该账号是否已过期 */
   private isExpired(): boolean {
     return this.expiredSignal.expiredUsernames.includes(this.account.username)
@@ -88,7 +97,17 @@ export struct AccountDetailPage {
         value: '删除',
         fontColor: this.tm.current.colorDanger,
         action: () => {
-          this.vm.deleteAccount(this.account.accountId)
+          const abilityCtx = this.getAbilityContext()
+          if (abilityCtx === null) {
+            Logger.error(TAG, 'deleteAccount failed: host context is null')
+            showFeedback(this.getUIContext(), FeedbackType.ERROR, '删除账号失败，请重试')
+            return
+          }
+          this.vm.deleteAccount(
+            this.account.accountId,
+            abilityCtx,
+            this.account.username,
+          )
         }
       }
     })

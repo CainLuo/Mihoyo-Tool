@@ -359,6 +359,32 @@ export class StaminaNotificationService {
     }
   }
 
+  /**
+   * 删除账号后调用：取消该账号所有角色的提醒与已发布通知，并清空状态表里的残留 key。
+   *
+   * 不依赖 DB：调用时账号行可能已删除，key 从状态表按账号前缀反查。
+   */
+  async cancelByAccount(accountId: string): Promise<void> {
+    if (accountId.length === 0) {
+      return;
+    }
+    try {
+      const keys = await NotificationStateStore.getInstance().getKeysForAccount(accountId);
+      for (const key of keys) {
+        await this.cancelPublishedNotification(key);
+        await this.cancelExistingReminder(key);
+        // removeEntry 清 _rid/_rt/_th/_at/_nth/_nat；再调一次兜住只有标记没有提醒的残留
+        await NotificationStateStore.getInstance().removeEntry(key);
+      }
+      // 合并通知可能含该账号角色，一并撤回；其余游戏在下一次阈值跨越时重建
+      await this.cancelMergedNotification();
+      Logger.info(TAG, `cancelByAccount done: ${accountId}, keys=${keys.length}`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : `${e}`;
+      Logger.warn(TAG, `cancelByAccount failed for ${accountId}: ${msg}`);
+    }
+  }
+
   /** 撤回单个 key 已发布到通知栏的即时通知 */
   private async cancelPublishedNotification(key: string): Promise<void> {
     try {

@@ -19,6 +19,11 @@ export default function accountDetailViewModelTest() {
       expect(vm.errorMsg).assertEqual('');
     });
 
+    it('初始不在删除中', 0, () => {
+      const vm = new AccountDetailViewModel();
+      expect(vm.isDeleting).assertFalse();
+    });
+
 
 
   });

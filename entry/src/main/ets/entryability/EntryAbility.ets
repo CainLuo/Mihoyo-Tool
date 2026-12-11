@@ -1,7 +1,8 @@
 import { UIAbility, Want, AbilityConstant, Configuration, common } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { CoreInitializer, Logger, SyncQueueRunner } from 'core';
-import { APP_ENV, TransparentColorCache, WidgetSyncHook } from 'basic';
+import { APP_ENV, AccountCleanupHook, TransparentColorCache, WidgetSyncHook } from 'basic';
+import { AccountCleanupHandlerImpl } from '../account/AccountCleanupHandlerImpl';
 import { AppearanceManager } from 'settings';
 import { StaminaNotificationService } from 'notification';
 import { WidgetDataStoreBuilder, WidgetDataStoreManager, WidgetSyncHandlerImpl } from 'widget';
@@ -77,6 +78,8 @@ export default class EntryAbility extends UIAbility {
 
     // 注册卡片推送实现（须早于 StaminaNotificationService.init）
     WidgetSyncHook.register(new WidgetSyncHandlerImpl());
+    // 注册删账号后的清理实现（取消通知 + 清卡片配置）
+    AccountCleanupHook.register(new AccountCleanupHandlerImpl());
 
     // 尽早恢复用户选择的颜色模式，避免启动时闪烁
     AppearanceManager.restoreOnLaunch(this.context).catch((error: Error | object) => {
