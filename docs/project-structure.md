@@ -835,7 +835,7 @@ features/verification/src/main/ets/
 
 | 问题 | 位置 | 处理时机 |
 | --- | --- | --- |
-| 删除账号后，`widget_configs` 里指向该账号的 slot 无人清理（卡片仍显示已删账号的角色） | features/account / widget | 待排期（需给 `deleteAccount` 传 context，属行为变更） |
+| ~~删除账号后，`widget_configs` 里指向该账号的 slot 无人清理~~ | features/account / widget | ✅ 已修复（2026-12-10）：`deleteAccount` 传入 context，经 `AccountCleanupHook` 清表单配置与各尺寸预配置的 slot，再重建推送卡片 |
 
 > 2026-11-15：三个游戏的养成目标配置页已改用 `material_target_config_level_suffix` 资源（`getStringSync` 带占位参数），不再写死「级」。
 

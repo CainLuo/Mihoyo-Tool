@@ -145,10 +145,10 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 | # | 规则 ID | 问题 | 位置 | 说明 |
 | --- | --- | --- | --- | --- |
 | ~~M1~~ ✅ | — | 每次同步都**取消并重建**已有提醒，`shouldReschedule` 跳过的逻辑被注释掉 | STYLE_A：`:423-426`（`shouldReschedule` 判断整段被 `//` 注释）、`:427-432`（直接 `cancelReminder` + `removeEntry`）；STYLE_B：`:229-237`（同样是先取消再重建） | 便签每次刷新（Home 进前台 / 手动刷新 / 设置页改动）都会让所有提醒重建一次：系统通知列表抖动，"再过 2 分钟回满"的提醒可能因重建而推迟。`StaminaThresholdCalculator.shouldReschedule` 专为此写了纯函数且有 3 条单测（`StaminaThresholdCalculator.test.ets:124-139`），却没被任何生产代码调用。建议恢复注入这条判断（单独提交，行为变更） ✅ 已修（2026-11-17）：`resolveSchedule()` 先算延迟，再用 `StaminaThresholdCalculator.canReuseReminder()` 判断「系统提醒仍在（`isReminderAlive()` 走 `getAllValidReminders()`）+ 未达标 + Recovery_Time 未变 + 阈值未变」，满足则直接返回 null 复用；不满足才 `cancelExistingReminder()` + 重建。新增 5 条单测 |
-| M2 | — | 30 条上限命中后**静默跳过** | `:343-347`（STYLE_B）与 `:515-519`（STYLE_A），均只打一行 `reminder limit reached (...), skip` 后 `return` | 用户有 3 账号 × 多角色时很容易超过 30 条；超出的角色收不到提醒，游戏开关仍显示"已开启"。设置页已有槽位用量（`NotificationSettingsViewModel.ets:27-28` 的 `reminderUsed / reminderLimit`，`:31-37` 按比例变色）与开启前的上限弹窗（`:112-118`），但后台同步中被跳过的**是哪些角色**无从得知。建议服务层返回被跳过的 key 列表供设置页标注，或在超限时降级为 STYLE_B 合并 |
+| M2 | ✅ 已缓解（2026-12-10） | 30 条上限命中后**静默跳过** | `:343-347`（STYLE_B）与 `:515-519`（STYLE_A），均只打一行 `reminder limit reached (...), skip` 后 `return` | 用户有 3 账号 × 多角色时很容易超过 30 条；超出的角色收不到提醒，游戏开关仍显示"已开启"。设置页已有槽位用量（`NotificationSettingsViewModel.ets:27-28` 的 `reminderUsed / reminderLimit`，`:31-37` 按比例变色）与开启前的上限弹窗（`:112-118`），但后台同步中被跳过的**是哪些角色**无从得知。建议服务层返回被跳过的 key 列表供设置页标注，或在超限时降级为 STYLE_B 合并。**2026-12-10 已缓解**：设置页 `loadSettings` 发现用量达上限就弹提示，用户可知道部分角色未提醒；被跳过的具体角色仍不可见 |
 | ~~M4~~ ✅ | — | `onDailyNotesSynced()` 被 Home 触发 3 次，且服务无并发保护 | `features/home/src/main/ets/viewmodel/HomeViewModel.ets:174 / :367 / :384`（均为 `catch((_: Error \| object) => {})` 静默）；服务 `onDailyNotesSynced`（`:94-161`）无 in-flight 标记 | 首页冷启动、下拉刷新、强制刷新、自动刷新定时器都会触发一轮 O(账号×角色) 的遍历 + 全量提醒重建（即 M1）。冷启动时 `HomeViewModel.ets:162` 的 `syncIfNeeded()` 未 await，`:174` 的冷启动推送与 `syncIfNeeded` 末尾的 `:367` 两次调用可能重叠：两轮各自"读旧条目 → 取消 → 发布"，状态表只留后写的 `reminderId`，先发布的那条成为孤儿提醒（重复弹出且占用 30 条槽位）。建议服务层加 in-flight 合并 + "最小间隔"（如 60s）。✅ 已修（`1479f29`）：新增 `CoalescingRunner`，并发触发共享同一轮 Promise 并登记一次尾随重跑，孤儿提醒不再产生；**未加时间节流**——按时间丢弃重跑会把「同步完成后的新一轮」数据一起丢掉，与 M4 要解决的问题相悖 |
 | ~~M5~~ ✅ | — | `wantAgent` 目标写死 bundle 与 ability 名 | `:20-21`（`BUNDLE_NAME` / `ABILITY_NAME`），用于 `:289 / :351 / :468 / :523` | uat / mock product 的 bundle 分别是 `com.cainluo.miyoyo.tools.uat` / `.mock`（`build-profile.json5:64 / 83`），这两个包点击通知会去拉起正式包或失败；建议从 `context.abilityInfo` 读取。✅ 已修（`a785ca6`）：新增 `private get bundleName()` 读 `this.context.abilityInfo.bundleName`，`publishTimerReminder` 与 `createNotificationWantAgentInfo` 改用该 getter；`context` 为 null 时返回空串（该路径本就需要 context，会在发布时抛错并被 catch 记录） |
-| M6 | — | 状态表与系统提醒**没有对账** | `NotificationStateStore.ets:35-56`（只按 key 读，`reminderId < 0` 视为不存在）；全文件无"校验系统中是否仍存在该 reminderId"的逻辑 | 系统清理、用户手动关闭通知、卸载重装后，`notification_state` 里会留下失效 reminderId；`getReminderCount()`（`:83-92`）只用 `getValidReminders().length` 取总数，不逐条核对。建议启动时用 `getValidReminders()` 与状态表做一次差集清理 |
+| ~~M6~~ ✅ 已修（2026-12-10） | 状态表与系统提醒**没有对账** | `NotificationStateStore.ets:35-56`（只按 key 读，`reminderId < 0` 视为不存在）；全文件无"校验系统中是否仍存在该 reminderId"的逻辑 | 系统清理、用户手动关闭通知、卸载重装后，`notification_state` 里会留下失效 reminderId；`getReminderCount()`（`:83-92`）只用 `getValidReminders().length` 取总数，不逐条核对。建议启动时用 `getValidReminders()` 与状态表做一次差集清理。**2026-12-10 已修**：删账号时用 `getKeysForAccount` 按账号前缀清掉状态表全部 key 与提醒（`cancelByAccount`）；同一提交补全量对账——`ValidReminderCache.load()` 每轮同步取一次 `getAllValidReminders()` 快照，`NotificationStateStore.pruneStaleEntries(aliveIds)` 删掉 `_rid` 已不在快照里的条目（只有 `_nth/_nat` 标记的条目不动） |
 | ~~M7~~ ✅ | — | 已达阈值的角色**每次同步都重发即时通知** | 即时通知写入的状态是 `reminderId = -1`（`:493-498`、`:321-326`），而 `NotificationStateStore.getEntry()` 对 `reminderId < 0` 直接返回 `null`（`NotificationStateStore.ets:42-44`）；STYLE_A `:447-448`、STYLE_B `:136-138 → :154-156` 因此每轮都会重新 `publish` | "已经通知过"的事实写进了状态表却永远读不回来，只要体力仍高于阈值，每次首页同步（M4 的各触发点）都会以同一 ID 重新发布并再次提醒。注意：仅恢复 M1 的 `shouldReschedule` 也拦不住这条（`getEntry` 先返回了 `null`）。建议 `getEntry` 区分"无条目"与"已即时通知"，与 M1 一并修（行为变更，单独提交）。✅ 已修（`e2fa9c6`）：新增独立 `NotifyMarker`（`{key}_nth` 已通知阈值 / `{key}_nat` 通知时间）与纯函数 `StaminaThresholdCalculator.shouldNotifyImmediate`；体力仍在阈值上且阈值未变时跳过发布，回落到阈值以下、用户改阈值或重新开启通知时清除标记；STYLE_B 合并列表仍包含全部达标角色，但有新跨越才发布 |
 | ~~M8~~ ✅ | — | 延迟按**缓存快照的相对秒数**计算，未扣除已流逝时间 | `:574 / :587 / :600` 直接取 DB `rawJson` 里的"距满值剩余秒数"，`:239-241`、`:434-436` 用它算延迟；全文件未读取 row 上的 `updateTime`（`core/src/main/ets/GenshinKit/db/GenshinDao.ets:227` 已映射，`GenshinRows.ets:92` 单位秒；星铁 / 绝区零同构） | `onDailyNotesSynced` 经常在**没有重新拉取**的数据上运行：冷启动 `HomeViewModel.ets:174` 直接用库存数据，`syncIfNeeded` 对 30 分钟内同步过的角色跳过拉取（`HomeViewModel.ets:355-362`）。此时算出的延迟比真实值多出"距上次拉取的时长"，提醒按这个偏差**推迟弹出**；叠加 M1 的取消重建，每轮都会把原本正确的提醒替换成更晚的那条；即时通知正文的体力值也是旧值。建议 `delay -= now - row.updateTime`（单独提交，行为变更） |
 | ~~M9~~ ✅ | `ARKTS-016` | 3 处 `catch (_) {}` 静默吞掉 `cancelReminder` 失败 | `:189`（`cancelByAccountGame`）、`:235`（`buildMergedEntry`）、`:430`（`checkAndSchedule`） | 取消失败时状态条目仍被 `removeEntry` 删掉，系统中可能残留一条无人管理的提醒；由于没有日志，排查时只能看到"提醒没消失"的结果。`scan-arkts.sh` 对该规则默认 Medium（文件含 `await` 时触发），本文件含大量 `await`，按工具口径计 Medium。建议补一行 `Logger.warn`（含 `BusinessError.code`），或在确认是 cleanup 容错处加 `// scan-ignore: ARKTS-016` 并注明原因 |
@@ -193,7 +193,7 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 - ~~**M4 是稳定性修复**：服务层 in-flight 合并 + 最小间隔，不改 UI~~ ✅ 已修（`1479f29`）：`CoalescingRunner` 做 in-flight 合并 + 尾随重跑；时间节流有意不加（会丢弃同步完成后的新一轮）。
 - **M8 是时间基准修复**：扣除 `now - updateTime` 会让提醒提前到正确时刻，属行为变更，单独提交并冒烟"30 分钟内二次进首页，提醒时间不后移"。
 - ~~**M7 与 M1 同一提交**~~ ✅ 已单独修复（`e2fa9c6`）：不复用 `getEntry`，改用独立 `NotifyMarker`（`_nth` / `_nat`），由 `shouldNotifyImmediate` 判定阈值跨越；仍需真机冒烟「体力高于阈值时多次刷新首页只提醒一次」。
-- **M2 / M6 需要产品与存储设计**：被跳过角色的展示、状态对账都涉及新增 UI 或迁移逻辑，记录不执行。
+- **M2 / M6 需要产品与存储设计**：被跳过角色的展示、状态对账都涉及新增 UI 或迁移逻辑。2026-12-10 已做两步：M2 在设置页打开时提示配额已满；M6 在删账号时按账号前缀清状态表。全量差集对账仍不执行。
 - **缺陷 M5 属构建配置**：从 `context.abilityInfo` 读取 bundle / ability，随 uat / mock 打包验证。
 - **M9 是清理项**：3 处空 catch 补日志或加 `scan-ignore`，可随本模块重构一并提交。
 - **不要拆 `StaminaNotificationService`**：606 行仍然偏大，但它与 reminderAgent 的调用序列紧耦合，拆分收益低于回归风险；M5 已把 daily_note 读取抽到 `StaminaNoteReader`，本轮不再拆调度类。
@@ -209,7 +209,7 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 
 ### 已知问题归属
 
-- Medium 2 项：M2 / M6 需产品与存储设计（M1 / M4 / M5 / M7 / M8 / M9 已修复）。
+- M2（✅ 已缓解 2026-12-10：设置页配额提示）/ M6（🔶 部分修复 2026-12-10：删账号清 key），全量对账需产品与存储设计。其余 Medium（M1 / M4 / M5 / M7 / M8 / M9）已修复。
 - Low 4 项：L1 / L2 / L3 / L4 记录。
 - 覆盖情况：服务层有 **82 条单测**（`StaminaNotificationService` 26 · `StaminaThresholdCalculator` 37 · `NotificationStateStore` 6 · `NotificationSettingsStore` 5 · `NotificationSettingsViewModel` 5 · `CoalescingRunner` 3）。`StaminaNotificationService.test.ets` 只 import `NotificationModels`（+ `GameId`），**没有 import 服务本体**；`hashNotificationId` 的 6 条用例测的是测试文件内 `:18-24` 的本地副本，服务实现改动不会被发现。真实被测的是 `StaminaThresholdCalculator` 纯函数（32 条，真实 import）与 `NotificationStateStore` 的两个解码函数（6 条）。`onDailyNotesSynced` / `publishMergedNotification` / 状态对账**无测试**。
 
@@ -218,13 +218,13 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 - **代码质量**：两个 preferences store 与 calculator 职责单一，命名一致；`StaminaSchedule` 统一了 STYLE_A / STYLE_B 的调度数据，daily_note 读取抽到 `StaminaNoteReader`，服务本体从 670 行降到 606 行（含 M1 复用判断、M4 串行化、M7 阈值跨越去重）。扣分项是写死的 bundle / ability（M5）与仍存在的 30 条上限静默跳过（M2）。
 - **架构**：服务 → 两个 preferences store → 纯函数 calculator 的单向依赖清晰；widget 通过 `WidgetSyncHook` 依赖倒置，不再形成 notification ↔ widget 循环。`onDailyNotesSynced` 已用 `CoalescingRunner` 串行化（M4）；缺口是状态表与系统提醒没有对账（M6）。
 - **安全**：权限声明完整，日志不含凭据；`cancelAll` 的"清空本应用全部代理提醒"是未来扩展时的误伤点（§5）。
-- **性能**：每轮同步 O(账号×角色)，且 `getReminderCount()` 在每个角色调度前都调一次 `getValidReminders()`（`:343`、`:515`），角色多时是 O(N) 次系统 IPC；可改为本轮只取一次、发布后本地自增。该点暂未单列缺陷；M4 只做并发合并、未引入时间节流，因此该优化仍待排期。
+- **性能**：每轮同步 O(账号×角色)，且 `getReminderCount()` 在每个角色调度前都调一次 `getValidReminders()`（`:343`、`:515`），角色多时是 O(N) 次系统 IPC；可改为本轮只取一次、发布后本地自增。✅ 已修（2026-12-10）：新增 `ValidReminderCache`，每轮只查一次系统，配额按发布 / 取消本地增减，复用判断也读同一份快照。
 
 ### 7.2 复审建议
 
 1. ~~**先修行为正确性**：M1 + M7 一个提交，M8 一个提交~~ ✅ M7（`e2fa9c6`）、M8（`189d01b`）、M1（2026-11-17）已修；M7 仍需真机冒烟「体力高于阈值时多次刷新首页只提醒一次」，M1 需冒烟「多次进首页后提醒时间不后移、系统通知列表不抖动」。
 2. ~~**再修稳定性**：M4 的 in-flight 合并与最小间隔~~ ✅ 已修（`1479f29`）：`CoalescingRunner` 合并并发触发并尾随重跑，冷启动两条链路不再互相覆盖状态。
-3. **产品决策项**：M2（被跳过角色可见性）与 M6（状态对账）需要设置页 / 存储迁移配合，单独排期。
+3. **产品决策项**：M2（被跳过角色可见性）仍待拍板——目前命中 30 条上限只汇总记一条 warn，设置页只在打开时提示配额已满；M6（状态对账）已于 2026-12-10 完成，无需迁移。
 4. **收尾**：M9 + L3 + L4 可合并为一个"错误处理与通知撤回"清理提交。
 5. **真机回归**：30 条上限、uat / mock 通知点击、关闭总开关后通知栏清空（L4）、重启后设置保持。
 
@@ -337,7 +337,7 @@ grep -rn "notificationManager.cancel" --include="*.ets" features/notification
 ### 未执行（保留记录）
 
 - ~~M1（每次同步取消重建）~~ ✅ 已修（2026-11-17）。（M4 / M7 / M8 已于 2026-11-15 修复）
-- M2（30 条上限静默跳过）、M6（状态表对账）：需产品 / 存储设计，保留。
+- M2（30 条上限静默跳过）：✅ 已缓解（2026-12-10，设置页配额提示）；M6（状态表对账）：🔶 部分修复（2026-12-10，删账号清 key），全量差集保留。
 - M5（bundle / ability 硬编码）：构建配置修复，单独提交。
 - L1–L4：保留记录。
 

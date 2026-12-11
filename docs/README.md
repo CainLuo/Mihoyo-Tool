@@ -73,7 +73,7 @@
 | **Widget 子系统 (M14)** | `WidgetProvider/Service + Widget1x2/2x2/4x4`（6 页） | [widget-subsystem-modules-analysis.md](./widget-subsystem-modules-analysis.md) | **A** | 0 | 0 | 0 | 0 | 9439 | 0 | 0 |
 | **通知服务层 (M5)** | `features/notification/.../model/`（8 文件） | [notification-service-modules-analysis.md](./notification-service-modules-analysis.md) | **A** | 0 | 0 | 2 | 4 | 1456 | 8 | 0.55 |
 | 首页 | `HomePage.ets` | [home-module-analysis.md](./home-module-analysis.md) | **A** | 0 | 0 | 0 | 5 | 208 | 5 | 2.4 |
-| 工具页 | `ToolsPage.ets` | [tools-module-analysis.md](./tools-module-analysis.md) | **B** | 0 | 0 | 6 | 2 | 132 | 14 | 10.6 |
+| 工具页 | `ToolsPage.ets` | [tools-module-analysis.md](./tools-module-analysis.md) | **B** | 0 | 0 | 5 | 2 | 132 | 14 | 10.6 |
 | **Ability (M15)** | `EntryAbility.ets / EntryBackupAbility.ets` | [ability-and-startup-modules-analysis.md](./ability-and-startup-modules-analysis.md) | **A** | 0 | 0 | 5 | 4 | — | 14 | — |
 | 登录 | `LoginPage.ets` | [login-module-analysis.md](./login-module-analysis.md) | **A** | 0 | 0 | 5 | 3 | 127 | 13 | 10.2 |
 | 角色详情·星铁 | `StarRailCharacterDetailPage.ets` | [starrail-character-detail-module-analysis.md](./starrail-character-detail-module-analysis.md) | **A** | 0 | 0 | 1 | 6 | 116 | 8 | 6.9 |
@@ -174,7 +174,7 @@
 1. **深度不完全一致**。早期文档（Home / Characters）用 12 章节模板，中期为控制生成长度压缩到 7 章节，导致部分文档偏薄。**2026-10-26 复核已统一章节骨架与计数口径**：27 份模块文档（20 单页 + 3 家族 + 4 系统层）均含「执行摘要（C/H/M/L）→ 文件/组件清单 → 结构或调用链 → 合规检查 → 风险清单 → 重构执行备注」，并逐份重算了行数、计数与 `file:line` 锚点；Login / Tools / My / Main 四份补齐了缺失的「合规检查」章节，Home 补齐后新增 1 条 Medium（首页组件反向依赖 widget；2026-10-29 结构迁移把 `UserGameSection` 迁入 `common/basic` 并改为 `roleBuilder` 插槽，该 Medium 已解除）。
 2. **证据锚点已机器化核对**：全部文档引用的 `*.ets:行号` 均落在真实文件与行数范围内，引用的文件路径全部存在；表格里的「文件名 → 行数」逐行与 `wc -l` 对过（30/30 一致）。复核方法见文末《7. 全目录复核记录》。
 3. **债务点数为人工分类**，不是 `codeLinter` 或静态工具输出。同一问题在不同文档中可能被判为 High 或 Medium（例如"异步失败后仍照常推进"在 `AppearanceSettingsPage` 记为 High——用户会被 `pop()` 带走且无任何提示；在 `PrivacyConsentPage` 记为 Medium——用户看到的是正常进入主界面），判断依据是**用户是否能感知到故障**。跨文档横向比较时请以评级为准，不要逐一对比点数值。
-4. **评级不代表有测试保护**。Local Test 已扩展到 14 个模块 / 909 条用例（`0d71bf1` 基线；L4 后为 911，待实跑确认），29 个 ViewModel 全部有测试（含 AppearanceSettings、NotificationSettings、WidgetSettings、三个游戏的 MaterialList / MaterialTargetConfig / CharDetail / DailyDetail 与 4 个 Widget VM）；widget / notification 的 4 个 Store 也已改为可注入并补测。设备端 `ohosTest` 于 2026-11-19 首次跑通（`core` 154 条 + `entry` 2 条，模拟器全绿），但组件层与部分服务层仍无自动化执行结果，A 级只说明代码问题少，不代表重构后能被测试接住。完整测试资产与剩余缺口见 [refactor-completion-audit.md](./refactor-completion-audit.md)。
+4. **评级不代表有测试保护**。Local Test 已扩展到 14 个模块 / 921 条用例（2026-12-10：920 + 本轮 basic 新增 1 条，全量待重跑确认），29 个 ViewModel 全部有测试（含 AppearanceSettings、NotificationSettings、WidgetSettings、三个游戏的 MaterialList / MaterialTargetConfig / CharDetail / DailyDetail 与 4 个 Widget VM）；widget / notification 的 4 个 Store 也已改为可注入并补测。设备端 `ohosTest` 于 2026-11-19 首次跑通（`core` 154 条 + `entry` 2 条，模拟器全绿），但组件层与部分服务层仍无自动化执行结果，A 级只说明代码问题少，不代表重构后能被测试接住。完整测试资产与剩余缺口见 [refactor-completion-audit.md](./refactor-completion-audit.md)。
 
 ---
 

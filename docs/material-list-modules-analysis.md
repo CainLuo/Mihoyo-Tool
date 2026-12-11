@@ -179,6 +179,7 @@
 |--------|------|------|------|
 | **中** | M-LIST-1 | 三页骨架复制（约 96% / 180 行） | ✅ 已关闭（M7）：抽 `MaterialListScaffold`，三页各 55 行，仅保留 VM / 路由 / 标题差异。 |
 | **中** | M-LIST-2 | 重新计算失败对用户静默 | 三个 VM 的 `syncComputeData()` 把 `no_selection` / `compute_failed` / `no_config` 写进 `@Trace syncErrorMsg`，但页面仍不读取该字段；失败后照旧 `loadData()` 展示旧数据。属行为变更，单独提交。 |
+| ~~中~~ ✅ | M-LIST-7 | 本地 DB 读取失败被当成空态：三个 VM 的 `loadData()` catch 置 `ViewState.EMPTY`，用户看到“没有材料”且没有重试入口 | ✅ 已修（2026-12-10）：catch 改置 `ViewState.ERROR`；`MaterialListScaffold` 新增错误分支 + `onRetry`（重跑 `vm.init(param)`），文案用 `common_load_failed_*`。同类修复：`ToolsViewModel` / `MaterialCharacterSelectViewModel` |
 | **低** | M-LIST-3 | 三页日志文案重复且偏调试 | ✅ 已关闭（M7）：页面不再打日志，`sync` / `config` / 空态回调集中到 `MaterialListScaffold`。 |
 | **低** | M-LIST-4 | 死导入 / 死代码 | ✅ 已关闭（M7）：删除星铁 / ZZZ 的 `GameId` 死导入、三页 `Logger` 死导入、三个 VM 的 `refresh()` / `isRefreshing`、`GenshinMaterialListViewModel.formatCurrencyAmount`。 |
 | **低** | M-LIST-5 | 星铁 VM 调试残留 | ✅ 已关闭（M7）：删除 `avatarId === '1510'` 分段循环与空 `if` 体。 |

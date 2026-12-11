@@ -291,7 +291,7 @@ entryformability/EntryFormAbility.ets      卡片生命周期入口
 - **不要合并 1×2 三页文件**：`src` 冻结，只能抽内部共享 struct。
 - **M4 已修复**（2026-11-23）：`onAddForm` 只对 2×4 / 4×4 读派遣头像 fd，图片读取带 3 秒时间预算，并补充分段耗时日志；Preferences 与 payload 构建保持同步（卡片最多 2 个 slot，成本有界）。M5 随 `WidgetSyncAbility` 删除关闭。
 - **M6 / M7 是行为修复**：M6 用「源 URL + 文件」双记录判断缓存是否过期，URL 变化即重下；M7 把 `isSyncing = true` 提前到返回前并在 `initCore` 失败时释放。两项已于 2026-11-12 单独提交。
-- **M8 已按「删除遗留链路」执行**（2026-11-13）：删 `WidgetFormIdStore` / `WidgetDataBuilder` 与对应测试，`WidgetSyncHandlerImpl` 只保留 `refreshAndSave`，`WidgetSyncHook` 去掉只为它存在的 `init` 接口，`AccountDetailViewModel` 去掉恒 no-op 的清理；行为零变更，单独提交。**遗留缺陷另立**：「删除账号后 `widget_configs` 里指向该账号的 slots 无人清理」需要 `deleteAccount` 拿到 context 后按 `slot.accountId` 过滤，属行为变更，未随本次提交。
+- **M8 已按「删除遗留链路」执行**（2026-11-13）：删 `WidgetFormIdStore` / `WidgetDataBuilder` 与对应测试，`WidgetSyncHandlerImpl` 只保留 `refreshAndSave`，`WidgetSyncHook` 去掉只为它存在的 `init` 接口，`AccountDetailViewModel` 去掉恒 no-op 的清理；行为零变更，单独提交。**遗留缺陷于 2026-12-10 修复**：`deleteAccount` 传入 context，经 `basic` 的 `AccountCleanupHook` 清掉 `widget_configs` 与各尺寸预配置里指向该账号的 slot，再重建并推送卡片（条目不再固定显示空态）。
 
 ### 验收
 
@@ -471,7 +471,7 @@ entryformability/EntryFormAbility.ets      卡片生命周期入口
 | 验证 | `assembleHap`（uat/debug）成功；`widget@default`（76 条）/ `account@default` / `notification@default` / `basic@default` / `entry@default` 单测全绿 |
 | 计数 | 0 Critical / 1 High（H3）/ 4 Medium（M2 / M3 / M4 / M5）/ 2 Low，评级 B；债务 13（L2 于 2026-11-15 修复） |
 | 体量实测 | `features/widget/src/main/ets/` 43 文件 **6,006 行**（两轮删除前 6,428）、`entry/src/main/ets/widget/` 28 文件 2,703 行、`EntryFormAbility` 270 行、`WidgetSyncAbility` 263 行；旧记录的 7,506 行基线自 M14 预览去重后未再校准，本轮以实测为准 |
-| 遗留 | 「删除账号后 `widget_configs` 里指向该账号的 slots 无人清理」是真实缺陷（原 M8 的后果之一），修法需给 `deleteAccount` 传 context 并按 `slot.accountId` 过滤，属行为变更，未随本次提交 |
+| 遗留 | ✅ 已修复（2026-12-10）：「删除账号后 `widget_configs` 里指向该账号的 slots 无人清理」经 `AccountCleanupHook` 处理，表单配置与预配置一起清，清完重建推送 |
 
 ### 复核记录（2026-11-13 第 9 轮，L1 / S7 日志类清理）
 

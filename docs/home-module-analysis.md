@@ -184,7 +184,7 @@ loadData()（:121-182）
 
 | # | 规则 ID | 问题 | 位置 | 说明 |
 | --- | --- | --- | --- | --- |
-| L1 | — | **`loadData()` 无重入保护，且所有 `AccountSignal` 都触发完整冷启动流程** | `HomePage.ets:38-41`；`HomeViewModel.ets:121-182`（`:123` 置 LOADING、`:171` 重启定时器、`:177-181` 跑冷启动 Cookie 检查） | `AccountSignal.notify()` 除登录 / 账号详情外，还由三个材料目标配置 VM 在保存时发出（`GenshinMaterialTargetConfigViewModel.ets:187`、`StarRailMaterialTargetConfigViewModel.ets:196`、`ZZZMaterialTargetConfigViewModel.ets:217`）。每次都会把 `viewState` 重置为 LOADING（首页可见时骨架屏闪一下）、重启定时器、再跑一遍 `ColdStartCookieChecker`（受 7 天阈值约束，多数为空转）；`loadData` 无 in-flight 标记，与 `aboutToAppear` 的首次调用重叠时两轮各自写 `accounts` / `viewState`。`onDailyNotesSynced` 的重复触发已在 notification 文档 M4 记录，此处不重复计数 |
+| ~~L1~~ ✅ | — | **`loadData()` 无重入保护（2026-12-10 已修）**，且所有 `AccountSignal` 都触发完整冷启动流程** | `HomePage.ets:38-41`；`HomeViewModel.ets:121-182`（`:123` 置 LOADING、`:171` 重启定时器、`:177-181` 跑冷启动 Cookie 检查） | `AccountSignal.notify()` 除登录 / 账号详情外，还由三个材料目标配置 VM 在保存时发出（`GenshinMaterialTargetConfigViewModel.ets:187`、`StarRailMaterialTargetConfigViewModel.ets:196`、`ZZZMaterialTargetConfigViewModel.ets:217`）。每次都会把 `viewState` 重置为 LOADING（首页可见时骨架屏闪一下）、重启定时器、再跑一遍 `ColdStartCookieChecker`（受 7 天阈值约束，多数为空转）；`loadData` 无 in-flight 标记，与 `aboutToAppear` 的首次调用重叠时两轮各自写 `accounts` / `viewState`。✅ 已修（2026-12-10）：`loadData` 加 `isLoading` 标记，重叠调用直接丢弃；已有数据时不再置回 `LOADING`。AccountSignal 仍会跑完整流程，未拆轻量重载。`onDailyNotesSynced` 的重复触发已在 notification 文档 M4 记录，此处不重复计数 |
 | L2 | — | **卡片无障碍文本读出的是 gameId** | `HomeViewModel.ets:448-458`（构造 `GameRoleCardVM` 时把 `role.gameId` 同时传给 `gameId` 与 `gameName`）；`GameToolCard.ets:59`（`a11y_game_card` 用 `card.gameName`） | 读屏会读出 `genshin` / `starrail` / `zzz`；标题文字本身走 `getGameName(card.gameId)`（`GameToolCardHeader.ets:38`），不受影响。建议 `gameName` 改填 `getGameName(role.gameId)`，或 a11y 直接用 `getGameName(card.gameId)` |
 | L3 | LIFE-001 | **`SkeletonBlock` 的 `animateTo(iterations: -1)` 无限动画无显式停止** | `SkeletonBlock.ets:17-20`（`aboutToAppear` 调 `startShimmer`）、`:22-36`（`iterations: -1` 在 `:29`） | 无 `aboutToDisappear` / stop。动画绑定在该节点上，骨架屏随 `viewState` 离开 LOADING 被销毁时动画随之结束，泄漏无证据（需真机确认）；按骨架屏无限动画统一口径记 Low（与 `CharactersSkeleton` 一致）。可在 `aboutToDisappear` 以 `duration: 0` 的 `animateTo` 复位 `shimmerOpacity` 作保险 |
 | L4 | — | **结构迁移残留**：未使用的类型别名、空废弃方法、过期文件头注释 | `HomeViewModel.ets:45`（`export type HomeViewState = ViewState;` 全仓无引用）、`:272`（`showNextCookieExpiredDialog()` 已 `@deprecated` 且无调用方）、`AccountRoleModels.ets:2`（文件头仍写 `HomeModels`） | 不影响运行；建议随 M8 拆分一并删除 / 改名，避免后来者误用 |
@@ -211,7 +211,7 @@ loadData()（:121-182）
 
 - **`@Monitor` 内清空触发字段**（`HomePage.ets:53-61` / `:91-103`）：有界双触发，第二次因空串直接 return，不会无限循环；M8 拆分时改为 `consume` 语义即可。
 - **`loadData` 失败落 EMPTY 而非 ERROR**（`HomeViewModel.ets:128-132`）：DB 读失败时用户看到「无账号」占位，而不是错误页；属产品语义选择，暂不计数。
-- **`loadDailyNoteSnapshot` 的 `>= 0` 恒真判断**（`HomeViewModel.ets:493 / :504 / :515` 等）：解析器对缺失字段默认 0，导致派遣 / 洞天 / 委托行总是显示；当前不影响正确性，若要做「字段存在才显示」需解析器返回 `-1` 或 `null`，属行为变更。
+- ~~**`loadDailyNoteSnapshot` 的 `>= 0` 恒真判断**~~ ✅ 已修（2026-12-10）：原神派遣 / 洞天宝钱 / 委托三行改为按 `maxExpeditionNum` / `maxHomeCoin` / `totalTaskNum` > 0 决定是否展示（解析器默认 0 即视为字段缺失）；同一方法里 `getDailyNoteLastSyncTime` 的空 `catch (_) {}` 已补 `Logger.warn`。
 - **`refresh` / `forceRefresh` 约 25 行重复**（`:187-213` / `:218-238`）：M3 拆分时收敛为一个私有方法即可，不单独计数。
 
 ---

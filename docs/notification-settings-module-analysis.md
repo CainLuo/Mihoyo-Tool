@@ -84,7 +84,7 @@ NotificationSettings (@ComponentV2)
 
 ## 6. 风险清单
 
-- [x] **中优先级**：修改阈值 / 一键满值后**只取消提醒、不重新调度**。`onThresholdChange()` 保存后调用 `cancelByAccountGame()`，注释写明"下次同步时重新调度"（`viewmodel/NotificationSettingsViewModel.ets:168-169`）；`onFullValueShortcut()` 对该账号每个游戏同样只取消（`:185-186`）。而 `onGameToggle()` 开启时会立即 `onDailyNotesSynced()`（`:143`）。结果是用户改完阈值离开 App，该游戏所有角色的提醒都已被删，直到下次首页同步（冷启动 / 刷新 / 自动刷新定时器）才会重建；期间体力达到新阈值也不会收到通知，页面上的槽位用量也随之下降而无说明。建议改完后与 `onGameToggle` 一样触发一次 `onDailyNotesSynced()`（行为变更，单独提交）
+- [x] **中优先级**：修改阈值 / 一键满值后**只取消提醒、不重新调度**。`onThresholdChange()` 保存后调用 `cancelByAccountGame()`，注释写明"下次同步时重新调度"（`viewmodel/NotificationSettingsViewModel.ets:168-169`）；`onFullValueShortcut()` 对该账号每个游戏同样只取消（`:185-186`）。而 `onGameToggle()` 开启时会立即 `onDailyNotesSynced()`（`:143`）。结果是用户改完阈值离开 App，该游戏所有角色的提醒都已被删，直到下次首页同步（冷启动 / 刷新 / 自动刷新定时器）才会重建；期间体力达到新阈值也不会收到通知，页面上的槽位用量也随之下降而无说明。建议改完后与 `onGameToggle` 一样触发一次 `onDailyNotesSynced()`（行为变更，单独提交）——✅ **已修复（2026-12-10）**：`onThresholdChange` 与 `onFullValueShortcut` 取消后立即调用 `onDailyNotesSynced()` 重建提醒
 - [x] **低优先级**（原 Medium，降级）：`abilityContext` 可能为 null——`NotificationMasterToggle` 已做空值保护（不崩溃），但会静默吞掉点击；实际只在 `getHostContext()` 返回 `undefined` 时发生。建议拿不到 context 时禁用开关并提示
 - [x] **低优先级**：`NotificationSection.ets:27` 的 `@Monitor('vm.showLimitDialog')` 写死路径字符串，而 VM 已导出同值常量 `NOTIFICATION_SETTINGS_VM_SHOW_LIMIT_DIALOG`（`viewmodel/NotificationSettingsViewModel.ets:21`，另一常量 `:22` 同样无人使用），与 Tools 的 `@Monitor` 路径问题同类
 - [ ] **信息（不计入 Low）**：此页面只有 40 行空壳，业务逻辑集中在 `NotificationSection`；这是设计选择（薄壳 + 组件承接），**不是缺陷**，保持现状、不拆
@@ -130,7 +130,7 @@ NotificationSettings (@ComponentV2)
 
 ### 已知问题归属
 
-- Medium（改阈值 / 一键满值只取消不重排）：**未修**（行为变更），保留到 Refactor_Spec §11 / 服务层 M1+M7 一起处理。
+- Medium（改阈值 / 一键满值只取消不重排）：✅ **已修（2026-12-10）**。`onThresholdChange` 保存后先 `cancelByAccountGame` 再 `onDailyNotesSynced()`；`onFullValueShortcut` 循环内逐个 `cancelByAccountGame`，最后统一 `onDailyNotesSynced()`。改完立刻按新阈值重建提醒，不再等下次同步。
 - Low（`abilityContext` 为 null 时开关静默无响应，不崩溃）：**未修**，保留。
 - Low（`@Monitor` 路径未用常量）：**未修**，`NotificationSection` 仍在用字面量路径。
 - 结构提示（页面仅 40 行空壳）：保持现状，不拆。
@@ -140,7 +140,7 @@ NotificationSettings (@ComponentV2)
 | 校验轮次 | 范围 | 结论 |
 |---------|------|------|
 | 第 1 轮（2026-10-30 命名核查） | Service 层 4 文件 + Views 层 16 文件逐标识符核对：类名 PascalCase / 方法·变量 camelCase / 常量 UPPER_SNAKE_CASE；编译验证 `bash run.sh uat` → BUILD SUCCESSFUL in 15s 719ms | 🔶 命名零违规；本项为初步核查，M5 真重构（服务去重、行为等价验证、冒烟）待执行 |
-| 第 2 轮（2026-11-02 M5 页面层真重构） | VM 399 → 318 行；`loadMaxStamina` 改用 `StaminaNoteReader`；`getGameName` 改用 `basic`；`getStaminaName` 改用 `GameStaminaResources`；`getSecondsPerUnit` 改用 `GameStaminaConstants`；游戏去重改 `Set`；数组复制改 `slice()`；`find` / `findGameConfig` / `cloneGameConfig` / `saveGameSetting` 去重；编译 `bash run.sh uat` → BUILD SUCCESSFUL in 15s 80ms | ✅ 纯重构完成；Medium（阈值改动不重排）与 2 个 Low 保留 |
+| 第 2 轮（2026-11-02 M5 页面层真重构） | VM 399 → 318 行；`loadMaxStamina` 改用 `StaminaNoteReader`；`getGameName` 改用 `basic`；`getStaminaName` 改用 `GameStaminaResources`；`getSecondsPerUnit` 改用 `GameStaminaConstants`；游戏去重改 `Set`；数组复制改 `slice()`；`find` / `findGameConfig` / `cloneGameConfig` / `saveGameSetting` 去重；编译 `bash run.sh uat` → BUILD SUCCESSFUL in 15s 80ms | ✅ 纯重构完成；Medium（阈值改动不重排）与 2 个 Low 保留（Medium 已于 2026-12-10 修复，见「已知问题归属」） |
 
 ---
 
@@ -173,6 +173,6 @@ NotificationSettings (@ComponentV2)
 
 ### 未执行（保留记录）
 
-- Medium（改阈值 / 一键满值只取消不重排）：行为变更，保留到服务层 M1 + M7 一起修。
+- ~~Medium（改阈值 / 一键满值只取消不重排）：行为变更，保留到服务层 M1 + M7 一起修。~~ ✅ 已修（2026-12-10）：改完立即 `onDailyNotesSynced()` 重建提醒。
 - Low（`abilityContext` 为 null 静默）：保留。
 - Low（`@Monitor` 路径未用常量）：保留。

@@ -4,8 +4,11 @@
 > **最后更新**：2026-12-07
 > **工作分支**：`bugfix/refactor-entry-module`（不要直接在 `main` 上改）
 > **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `fe721e2`（L4）。
-> **2026-12-09 更新**：本机有 DevEco Studio。L4 已通过编译、`notification@default` **84 条**与全量 14 模块 **911 条**单测；`uat` 构建通过。`default` 构建在 `SignHap` 失败（签名配置指向旧机器绝对路径，属 P0-2）。**真机 6 步仍未验证**（`hdc list targets` 为空，无设备）。
+> **2026-12-10 更新**：L4 已通过编译、`notification@default` **88 条**与全量 14 模块 **920 条**单测；`uat` 与 `default` 构建均通过（`default` 曾因签名绝对路径在 `SignHap` 失败，已在 `a816a5b` 改为相对路径，2026-12-10 复测通过）。GAP-13 已关闭（材料卡片只做展示，非需求）。删账号现在会取消该账号的通知并清掉卡片配置里的 slot（`AccountCleanupHook`），改阈值 / 一键满值后会立即重建提醒。**真机 6 步仍未验证**（`hdc list targets` 为空，无设备）。
+> **2026-12-10 第二轮代码修复**：Cookie 过期弹框改为串行（M8 关闭）；本地 DB 读失败改置 `ViewState.ERROR` + 重试（工具页 / 角色选择页 / 三游戏材料页）；工具页多账号默认落到有该游戏角色的账号；元素背景色取色大小写回归已修。`basic` 35 条、`material` 119 条单测通过，`assembleHap` 通过。
+> **2026-12-10 第三轮代码修复**：首页 `HomeDataLoader` 原神派遣 / 洞天宝钱 / 委托三行的恒真判断改为按字段是否存在展示；`getDailyNoteLastSyncTime` 空 catch 补日志；`MainDialogArbiter` 的 `getHostContext()` 强转改为判空取 `UIAbilityContext`。`home` 53 条单测 + `assembleHap` 通过，仍未在设备查看。
 > 真机验证失败时直接在 `fe721e2` 上修或 revert，不要带着红灯继续 P1。
+> **测试口径**：除必须依赖设备的项（代理提醒真实到点 / 响铃、通知栏表现、桌面卡片渲染与增删），所有测试一律在**模拟器**完成——单测、`ohosTest`、UI 用例、安装启动、即时通知。不要因为没真机就跳过模拟器能跑的验证。
 
 ---
 
@@ -34,14 +37,15 @@ git log -1 --oneline
 
 然后按顺序做：
 1. 确认 git status 干净、HEAD 包含 fe721e2 和 d568c02；检查 hvigorw / hdc / ohpm 是否存在。
-2. 如果工具链齐全：先做 P0-1（L4 编译 + notification 84 条 + 全量 911 条 + default/uat 构建 + 真机 §4.4 六步）。失败先修，不要继续 P1。
+2. 如果工具链齐全：先做 P0-1（L4 编译 + notification 88 条 + 全量 920 条 + default/uat 构建 + 真机 §4.4 六步）。失败先修，不要继续 P1。
 3. 如果工具链不齐全：只做剩余 4 份文档的单线核对，明确说明 L4 未验证。
 4. 每完成一项：更新对应文档 + 单独提交；不要提交 submodule / 锁文件 / mock-service-vapor。
 5. 遇到真机、账号、产品决策时停下来问用户，不要猜。
 6. 最后汇报：HEAD、工作区状态、工具链、做了什么、改了哪些文件 / 提交、验证结果、阻塞项。
 7. 签名路径必须保持相对工程根目录（`./Certificates/...`），不要写本机绝对路径；换机器会失败。
 
-当前剩余：L4 真机验证、通知事件模型、真机回归 35 项、3 条 UI 主链路、codeLinter 重跑、剩余 2 份文档核对、合并 main / 改版本号 / 打 v2.1.1。
+当前剩余：L4 真机验证、真机回归 35 项、3 条 UI 主链路用例、codeLinter 重跑、合并 main / 改版本号 / 打 v2.1.1。
+新功能（通知事件类型、自动签到）本轮不做，见 docs/new-features.md。除真机专项外，测试一律在模拟器完成。
 ```
 
 ### 3. 不同客户端的用法
@@ -69,11 +73,11 @@ git log -1 --oneline
 | 项 | 状态 |
 | --- | --- |
 | Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
-| 通知服务层 | Medium 2（M2 配额静默跳过、M6 状态表不对账）；Low 4，其中 **L4 已提交 `fe721e2`，编译 + 单测已验证（2026-12-09），真机待验** |
+| 通知服务层 | M2（配额静默跳过）已缓解：设置页打开时用量达上限会弹提示；M6（状态表不对账）已部分修复：删账号时按账号前缀清 key，全量差集仍未做；Low 4，其中 **L4 已提交 `fe721e2`，编译 + 单测已验证，真机待验** |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
 | 文档核对 | 本轮 8 份重点文档 **已全部完成**（2026-12-09） |
 | **分支 / 发版** | 本分支比 `main` 领先 **130+** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
-| 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 通知事件模型；③ 真机回归 35 项 + 补 3 条主链路 UI 用例；④ 完成剩余 2 份文档核对 |
+| 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 真机回归 35 项；③ 补 3 条主链路 UI 用例并在模拟器执行；④ 新功能按 [`new-features.md`](./new-features.md) 接力（本轮不做） |
 
 ---
 
@@ -251,10 +255,10 @@ Widget 侧各批修复已全部提交，债务清零。细节见
 
 | # | 项 | 结果 |
 | --- | --- | --- |
-| 1 | `notification@default` 单测 | ✅ **84 条全绿**（`test_result.txt`：Tests run 84, Pass 84） |
-| 2 | 全量 14 模块单测 | ✅ **911 条全绿**：basic 34 · widgetbase 102 · account 28 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 84 · settings 9 · widget 77 · core 250 · entry 49 |
+| 1 | `notification@default` 单测 | ✅ **88 条全绿**（`test_result.txt`：Tests run 88, Pass 88） |
+| 2 | 全量 14 模块单测 | ✅ **920 条全绿**：basic 34 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 88 · settings 9 · widget 81 · core 250 · entry 49 |
 | 3 | `uat` 构建 | ✅ 通过（unsigned） |
-| 3 | `default` 构建 | ❌ `SignHap` 失败，原因见 §2.2（签名绝对路径，非代码问题） |
+| 3 | `default` 构建 | ✅ 通过（2026-12-10 复测，产出 `entry-default-signed.hap`；签名路径已在 `a816a5b` 改为相对路径） |
 | 4 | 设备实测（§4.4） | ⬜ 未做：`hdc list targets` 返回空，无设备连接 |
 | 5 | 文档计数 | ⏳ 等真机验证通过后再把 L4 标为已修复、执行摘要 Low 4 → 3 |
 
@@ -291,6 +295,8 @@ Widget 侧各批修复已全部提交，债务清零。细节见
 的 L4 行标记为已修复、执行摘要 Low 4 → 3。
 
 ### P1 · 通知事件模型扩展（体力 → 派遣 / 参量质变仪）
+
+> 本轮不做。已转入 [`new-features.md`](./new-features.md) §2.1（NF-01），后续在那里接力。
 
 **产品口径（用户已确认）**：通知粒度是 **账号 × 角色 × 事件类型**。
 哪个角色的哪个事件好了就发哪条，不合并不同角色 / 不同事件。
@@ -379,9 +385,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 #### 明确功能缺口
 
-- **GAP-13**：材料清单「关联角色详情」未接通
-  （`features/material/src/main/ets/views/MaterialListContentView.ets:67` 仍是 `TODO`）。
-  属于功能缺口，不是重构遗留，需产品确认是否本轮补。
+- ~~**GAP-13**：材料清单「关联角色详情」未接通~~ → **已关闭（2026-12-10）**：材料卡片只做展示，没有点击需求；空回调、`onTap` 参数与 `TODO` 已移除。不再跟踪。
 - **删除账号后 `widget_configs` 的 slot 清理**：删账号 / 解绑角色后，卡片配置里的 slot 可能残留，
   需确认是否在同步时清理。
 - **GAP-15**：生产路径保留 `TestPage` / `views/test`；已决定**保留**
@@ -395,15 +399,15 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 | 模块 | 评级 | Medium | Low | 主要项 |
 | --- | --- | --- | --- | --- |
-| Tools / 材料入口 | **B** | 6 | 2 | 唯一 B；DAO 重复查询、`@Param` 默认 `new`、加载失败当空态 |
-| `MainPage` | A | 6 | 1 | M10 返回键白屏待真机、M8 Cookie 弹框叠加、M2 标题栏协议 |
+| Tools / 材料入口 | **B** | 5 | 2 | 唯一 B；DAO 重复查询、`@Param` 默认 `new`（加载失败当空态 2026-12-10 已修） |
+| `MainPage` | A | 5 | 1 | M10 返回键白屏待真机、M2 标题栏协议（M8 Cookie 弹框叠加 2026-12-10 已修） |
 | 共享层 `common/basic` | A | 5 | 0（Low 已全修） | M1 已修；M2–M5 多为记录 / 规则；M6 部分已修，M7 / M8 已移出共享层 |
 | Ability | A | 5 | 4 | M1 初始化失败不可见、M3 `loadContent` 兜底、L1 窗口监听 |
 | Login | A | 5 | 3 | 安全加固 / 错误提示 |
 | Characters | A | 3 | 4 | |
 | 材料选角色 | A | 3 | 3 | |
 | 通知服务层 | A | 2 | 3（L4 修完后） | M2 配额静默跳过、M6 状态表不对账 |
-| Home | A | 0 | 5 | L1 `loadData` 重入、L2 无障碍读 `gameId`、L5 未使用依赖 |
+| Home | A | 0 | 4 | ~~L1 `loadData` 重入~~（2026-12-10 已修）、L2 无障碍读 `gameId`、L5 未使用依赖 |
 | 其余（详情 / 材料 / 我的 / 设置 / WebView 等） | A | 1–2 | 1–6 | 见 `docs/README.md` §2 |
 
 ### 「重构完成」到底完成到什么程度
@@ -412,12 +416,11 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 - ✅ 结构迁移：`entry` / `common` / `features` 三层 + 11 个 feature HAR
 - ✅ M0–M15 模块重构、主要 High / Medium 修复（GAP-01/02/03/04/05/06/08/09/10/12/14/17）
-- ✅ 14 模块单测（`0d71bf1` 基线 909 条，L4 后预期 911）
+- ✅ 14 模块单测（`0d71bf1` 基线 909 条，L4 后 911，缺陷修复后 **920**）
 - ✅ Widget 子系统债务清零（0/0/0/0）
 
 **还不能算「项目完成」**：
 
-- ❌ GAP-13：材料清单关联角色未接通
 - ❌ 主链路 UI 用例（首页 → 角色详情 → 材料计算、未登录 → 登录）尚未补写
 - ❌ 35 项真机回归未跑
 - ❌ 分支未合并回 `main`，版本号仍是 `2.0.1`，`v2.1.1` 未发布
@@ -434,7 +437,6 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 | 1 | **STYLE_B（所有角色合并成一条）是否删除** | 用户明确要「按角色 × 事件」发通知，合并样式与该模型冲突。删除会动设置页、字符串、`NotificationStyleAPreview/BPreview`，属于独立产品改动；L4 已按「两种样式都能正确撤回」实现，不阻塞 |
 | 2 | 第一批要接的事件类型 | 见 P1 |
 | 3 | 通知设置页是否按事件类型拆分开关 | 见 P1 |
-| 4 | GAP-13 是否本轮补 | 见 P3 |
 
 ---
 
@@ -474,7 +476,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - **卡片宿主 10 秒窗口**：`onAddForm` 里不要做无界同步 IO；图片 fd 读取已有 3 秒预算保护，小尺寸直接跳过。
 - **`dimension` 语义**：1 = 1×2、2 = 2×2、3 = 2×4、4 = 4×4；不要按「宽高比」猜。
 - **只有 2×4 / 4×4 有派遣头像**：改小尺寸时不要顺手加图片读取。
-- **代理提醒上限 30**：`GameStaminaConstants.REMINDER_LIMIT`；命中后当前实现只打日志（M2），扩展事件类型时必须按 §5 P1 收敛槽位。
+- **代理提醒上限 30**：`GameStaminaConstants.REMINDER_LIMIT`；命中后本轮汇总记一条 warn（含跳过的角色 key），设置页只在打开时提示配额已满（M2 的 UI 展示仍待拍板）。扩展事件类型时必须按 §5 P1 收敛槽位。
 - **通知 ID ≠ 提醒槽位**：同一 ID 重复 `publish` 是覆盖更新；不要为了「复用」把不同角色的通知塞进同一个 ID。
 - **模拟器限制**：代理提醒配额 0，定时提醒只能真机验证；即时通知可在模拟器验证。
 - **锁文件漂移**：`entry/oh-package-lock.json5` 与 `features/account/oh-package-lock.json5` 可能显示依赖被删，与 `oh-package.json5` 不一致；不是本轮改动，别提交。
@@ -490,8 +492,8 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - [x] `git branch --show-current` 是 `bugfix/refactor-entry-module`（2026-12-09 确认）
 - [ ] `git log --oneline | grep fe721e2` 能找到 L4 提交（已确认）；工作区干净（2026-12-09：仍有 2 个锁文件变动与未跟踪的 `mock-service-vapor/`，按约定不提交）
 - [x] 有 DevEco Studio 与 HarmonyOS SDK，`DEVECO_SDK_HOME` / `JAVA_HOME` 已设置（2026-12-09）
-- [x] `notification@default` 单测 84 条通过（2026-12-09）
-- [x] 全量 14 模块 911 条通过（2026-12-09）
+- [x] `notification@default` 单测 88 条通过（2026-12-10）
+- [x] 全量 14 模块 920 条通过（2026-12-10）
 - [x] default / uat 构建通过（2026-12-09：签名路径改为相对路径后均通过）
 - [ ] 真机按 §4.4 验证 6 步
 - [ ] 更新 `notification-service-modules-analysis.md` 的 L4 与计数
