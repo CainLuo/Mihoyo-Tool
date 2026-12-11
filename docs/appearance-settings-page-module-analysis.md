@@ -104,7 +104,7 @@ AppearanceSettingsPage (@ComponentV2)
 - [x] ~~**High**：主题应用失败时页面照常 `onThemeChange` + `pop()`，用户无任何提示。~~ ✅ **已修（2026-11-16）**：`AppearanceManager.applyColorMode()` 改为 `Promise<boolean>`——`setColorMode` 失败直接 `return false`（`model/service/AppearanceManager.ets:76-83`），持久化失败只记日志不影响返回值（`:86-95`）；页面 `selectTheme()` 拿到 `false` 时调用 `notifyApplyFailed()`（`showFeedback(ERROR, appearance_apply_failed)`）并**不 pop**，`hostCtx` 为空与 Promise 抛异常走同一条失败路径（`AppearanceSettingsPage.ets:42-83`）。
 - [ ] **Medium**：param 为 null 时 onThemeChange 为空函数静默失败——应添加 fallback 逻辑或 Alert（`AppearanceSettingsPage.ets:23 / 31` 空函数默认值、`:41-44` 只在 param 非空时赋值）。`:128` Builder 不转发 `_param` 不影响取参（`onReady` 读 `ctx.pathInfo.param`）；当前唯一入口 `MyPage.ets:83-90` 始终传参，属防御性问题
 - [x] ~~**低优先级**：`selectTheme()` 无重复点击保护~~ ✅ **已修（2026-11-16）**：`isApplying` 在切换开始时置 `true`，`then` / `catch` 两条路径都复位，重复点击在 `:43` 直接 return。
-- [ ] **低优先级**：`selectTheme` 里的 `vm.init(mode)`（`:60`）紧接着就 `pop()`，选中态更新在离开前不可见，属冗余调用；可收敛到 ViewModel 的 `select(mode)` 一并处理
+- [x] **低优先级**：`selectTheme` 里的 `vm.init(mode)`（`:60`）紧接着就 `pop()`，选中态更新在离开前不可见，属冗余调用——✅ 已删（2026-12-11），选中态由调用方按 `onThemeChange` 重读
 
 *§6 为重构前基线；重构执行记录见下文。*
 

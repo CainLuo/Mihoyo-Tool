@@ -60,8 +60,7 @@ export struct AppearanceSettingsPage {
           this.notifyApplyFailed()
           return
         }
-        // 更新 ViewModel 状态
-        this.vm.init(mode)
+        // 不再更新 vm 选中态：马上 pop()，选中态由调用方按 onThemeChange 重读
         // 通知调用方
         this.onThemeChange(mode)
         // 返回上一页
