@@ -20,6 +20,7 @@ import BuildProfile from 'BuildProfile'
 import { MainPageViewModel } from '../viewmodel/MainPageViewModel'
 import { isLandscapeOrientation, resolveNavigationMode } from '../utils/MainNavigationMode'
 import { MainDialogArbiter } from '../utils/MainDialogArbiter'
+import { HomeTabMenuState, CharactersTabMenuState } from '../utils/MainTabMenuState'
 import { TAB_HOME, TAB_CHARACTERS, TAB_TOOLS, TAB_MY, resolveTabTitle, buildHomeMenuItems,
   buildCharMenuItems, buildMyMenuItems, createTabItem } from '../utils/MainMenuItems'
 import { accountSwitchDialogBuilder } from './MainPageBuilders'
@@ -80,19 +81,9 @@ export struct MainPage {
   private dialogArbiter: MainDialogArbiter = new MainDialogArbiter()
   private viewModel: MainPageViewModel = new MainPageViewModel()
 
-  // ── HomePage 标题栏状态（由 HomePage 页通过 @Param 回调上报）──────────
-  @Local private shouldShowHomeRefresh: boolean = false
-  @Local private isHomeRefreshing: boolean = false
-  private homeDoRefresh: () => void = () => {}
-
-  // ── CharactersPage 标题栏状态（由 CharactersPage 页通过 @Param 回调上报）
-  @Local private shouldShowCharRefresh: boolean = false
-  @Local private shouldShowCharSwitcher: boolean = false
-  @Local private isCharRefreshing: boolean = false
-  @Local private charAccountOptions: AccountOption[] = []
-  @Local private charSelectedIdx: number = 0
-  private charDoRefresh: () => void = () => {}
-  private charDoSelectAccount: (idx: number) => void = (_idx: number) => {}
+  // ── Tab 页标题栏状态（由各页通过 @Param 回调上报）────────────────────
+  @Local private homeMenu: HomeTabMenuState = new HomeTabMenuState()
+  @Local private charMenu: CharactersTabMenuState = new CharactersTabMenuState()
 
   // ── 卡片点击直达详情页 ──────────────────────────────────────────
   /** 热启动（EntryAbility.onNewWant）通过 EventHub 发来的路由 */
@@ -226,12 +217,14 @@ export struct MainPage {
 
 
   private get homeMenuItems(): NavigationMenuItem[] {
-    return buildHomeMenuItems(this.shouldShowHomeRefresh, this.isHomeRefreshing, this.homeDoRefresh)
+    return buildHomeMenuItems(this.homeMenu.shouldShowRefresh, this.homeMenu.isRefreshing,
+      () => { this.homeMenu.doRefresh() })
   }
 
   private get charMenuItems(): NavigationMenuItem[] {
-    return buildCharMenuItems(this.shouldShowCharSwitcher, this.shouldShowCharRefresh,
-      this.isCharRefreshing, this.charDoRefresh, () => { this.showAccountSwitchSheet() })
+    return buildCharMenuItems(this.charMenu.shouldShowSwitcher, this.charMenu.shouldShowRefresh,
+      this.charMenu.isRefreshing, () => { this.charMenu.doRefresh() },
+      () => { this.showAccountSwitchSheet() })
   }
 
   private get currentMenuItems(): NavigationMenuItem[] {
@@ -245,11 +238,11 @@ export struct MainPage {
 
   private showAccountSwitchSheet(): void {
     const ctx = this.uiCtx;
-    if (ctx === null || this.charAccountOptions.length === 0) { return; }
+    if (ctx === null || this.charMenu.accountOptions.length === 0) { return; }
     const params = new AccountSwitchDialogParams();
-    params.options = this.charAccountOptions;
-    params.selectedIdx = this.charSelectedIdx;
-    params.onSelect = (idx: number) => { this.charDoSelectAccount(idx); };
+    params.options = this.charMenu.accountOptions;
+    params.selectedIdx = this.charMenu.selectedIdx;
+    params.onSelect = (idx: number) => { this.charMenu.doSelectAccount(idx); };
     const content = new ComponentContent(ctx, wrapBuilder(accountSwitchDialogBuilder), params);
     params.onClose = () => {
       ctx.getPromptAction().closeCustomDialog(content).catch((e: Error) => {
@@ -290,11 +283,11 @@ export struct MainPage {
             detailStack: this.stack,
             isSplit: this.isSplit,
             onReady: (doRefresh: () => void) => {
-              this.homeDoRefresh = doRefresh
+              this.homeMenu.doRefresh = doRefresh
             },
             onMenuStateChange: (shouldShowRefresh: boolean, isRefreshing: boolean) => {
-              this.shouldShowHomeRefresh = shouldShowRefresh
-              this.isHomeRefreshing = isRefreshing
+              this.homeMenu.shouldShowRefresh = shouldShowRefresh
+              this.homeMenu.isRefreshing = isRefreshing
             }
           })
           .visibility(this.selectedTab === TAB_HOME ? Visibility.Visible : Visibility.None)
@@ -302,8 +295,8 @@ export struct MainPage {
             detailStack: this.stack,
             isSplit: this.isSplit,
             onReady: (doRefresh: () => void, doSelectAccount: (idx: number) => void) => {
-              this.charDoRefresh = doRefresh
-              this.charDoSelectAccount = doSelectAccount
+              this.charMenu.doRefresh = doRefresh
+              this.charMenu.doSelectAccount = doSelectAccount
             },
             onMenuStateChange: (
               shouldShowRefresh: boolean,
@@ -312,11 +305,11 @@ export struct MainPage {
               accountOptions: AccountOption[],
               selectedIdx: number
             ) => {
-              this.shouldShowCharRefresh = shouldShowRefresh
-              this.shouldShowCharSwitcher = shouldShowSwitcher
-              this.isCharRefreshing = isRefreshing
-              this.charAccountOptions = accountOptions
-              this.charSelectedIdx = selectedIdx
+              this.charMenu.shouldShowRefresh = shouldShowRefresh
+              this.charMenu.shouldShowSwitcher = shouldShowSwitcher
+              this.charMenu.isRefreshing = isRefreshing
+              this.charMenu.accountOptions = accountOptions
+              this.charMenu.selectedIdx = selectedIdx
             }
           })
           .visibility(this.selectedTab === TAB_CHARACTERS ? Visibility.Visible : Visibility.None)
