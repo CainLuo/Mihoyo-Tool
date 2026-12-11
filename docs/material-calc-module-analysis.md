@@ -129,7 +129,7 @@ MaterialCalcPage (@ComponentV2)
 - [x] **中优先级 ✅ 已修复（2026-11-16，`7255959`）**：原神材料行回退到其他角色——`loadGenshinData` 原用 `computeRows.find(...) ?? computeRows[0]`，当前角色无计算行时会静默展示**另一个角色**的材料缺口。现只取本角色行，缺失时两个 Section 保持空并显示 `material_calc_no_compute_hint`（引导去配置页计算）。
 - [x] **低优先级 ✅ 已消除（`7255959`）**：`onSkillTap: () => {}` 空实现已随技能项只读化删除。
 - [x] **低优先级 ✅ 已消除（`7255959`）**：内容区底部「下拉刷新」提示在页面里没有 `Refresh` 容器、`vm.refresh()` 也无调用方，属假提示。现已删除该提示，改为 `NavDestination.onShown` 从配置页返回时调用 `vm.refresh()`（同时重读目标等级）。
-- [ ] **低优先级**：`MaterialCalcSection.ets:43-44` 硬编码中文文案 `缺少 ${deficitCount} 个材料` / `材料已足够`，未走 `$r('app.string.*')`，英文/繁中环境下仍显示简体中文。
+- [x] **低优先级**：✅ 已修（2026-12-11）：改为 `$r('app.string.material_calc_deficit', n)` / `material_calc_sufficient`，补简中 / 繁中 / 英文三种文案。原问题：`MaterialCalcSection.ets:43-44` 硬编码中文文案 `缺少 ${deficitCount} 个材料` / `材料已足够`，未走 `$r('app.string.*')`，英文/繁中环境下仍显示简体中文。
 - [ ] **信息**：`MaterialCalcModels.ets` 中 `MaterialCalcSectionVM.iconUrl`、`SkillTargetVM.iconUrl`、`MaterialCalcCharacterVM.maxLevel`、`MaterialCalcWeaponVM.maxLevel` 无读取方；属模型层死字段，待后续统一清理。
 
 *§6 为重构前基线分析；重构执行记录见下文。*

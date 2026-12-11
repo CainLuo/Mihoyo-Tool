@@ -40,8 +40,8 @@ export struct MaterialCalcSection {
       // 缺少数量提示
       if (this.section.hasData) {
         Text(this.section.deficitCount > 0
-          ? `缺少 ${this.section.deficitCount} 个材料`
-          : '材料已足够')
+          ? $r('app.string.material_calc_deficit', this.section.deficitCount)
+          : $r('app.string.material_calc_sufficient'))
           .fontSize(this.tm.current.font12)
           .fontColor(this.section.deficitCount > 0 ? this.tm.current.colorDanger : this.tm.current.colorPrimary)
           .width('100%')

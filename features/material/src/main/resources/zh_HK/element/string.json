@@ -295,6 +295,14 @@
     {
       "name": "material_character_select_no_needs",
       "value": "所選角色已全部滿級，無需培養材料"
+    },
+    {
+      "name": "material_calc_deficit",
+      "value": "缺少 %d 個材料"
+    },
+    {
+      "name": "material_calc_sufficient",
+      "value": "材料已足夠"
     }
   ]
 }

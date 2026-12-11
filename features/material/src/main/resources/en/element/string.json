@@ -295,6 +295,14 @@
     {
       "name": "material_character_select_no_needs",
       "value": "Selected characters are already maxed out"
+    },
+    {
+      "name": "material_calc_deficit",
+      "value": "Missing %d materials"
+    },
+    {
+      "name": "material_calc_sufficient",
+      "value": "Materials are enough"
     }
   ]
 }
