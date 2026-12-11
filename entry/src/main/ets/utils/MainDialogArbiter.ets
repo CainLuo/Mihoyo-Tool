@@ -10,7 +10,7 @@
  */
 import { promptAction } from '@kit.ArkUI'
 import { common } from '@kit.AbilityKit'
-import { AppRoutes, CookieExpiredSignal, DialogDedup, FeedbackType, showFeedback } from 'basic'
+import { AppRoutes, CookieExpiredSignal, DialogDedup, FeedbackType, showFeedback, themeManager } from 'basic'
 import { DeviceFpInvalidSignal, GeetestQueueItem, GeetestSignal, showGeetestDialog } from 'verification'
 import { FailedAccountInfo, GeetestVerifyInput, Logger } from 'core'
 import { MainPageViewModel } from '../viewmodel/MainPageViewModel'
@@ -84,8 +84,8 @@ export class MainDialogArbiter {
       title: $r('app.string.cookie_expired_dialog_title'),
       message: $r('app.string.cookie_expired_dialog_msg', info.nickname),
       buttons: [
-        { text: $r('app.string.dialog_cancel'), color: '#999999' },
-        { text: $r('app.string.cookie_expired_go_login'), color: '#E8534A' },
+        { text: $r('app.string.dialog_cancel'), color: themeManager.current.colorTextSecondary },
+        { text: $r('app.string.cookie_expired_go_login'), color: themeManager.current.colorPrimary },
       ],
     }).then((result: promptAction.ShowDialogSuccessResponse) => {
       DialogDedup.release(dedupKey)
@@ -160,9 +160,9 @@ export class MainDialogArbiter {
       title: $r('app.string.device_fp_invalid_title'),
       message: $r('app.string.device_fp_invalid_msg', label, signal.retcode),
       buttons: [
-        { text: $r('app.string.dialog_cancel'), color: '#999999' },
+        { text: $r('app.string.dialog_cancel'), color: themeManager.current.colorTextSecondary },
         // 弹框按钮宽度有限，用短文案（完整文案"重新生成设备指纹"会被截断）
-        { text: $r('app.string.device_fp_regenerate_short'), color: '#E8534A' },
+        { text: $r('app.string.device_fp_regenerate_short'), color: themeManager.current.colorPrimary },
       ],
     }).then((result: promptAction.ShowDialogSuccessResponse) => {
       this.onDeviceFpPromptClosed()

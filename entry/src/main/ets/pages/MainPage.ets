@@ -18,7 +18,8 @@ import { ToolsPage } from 'material'
 import { GeetestSignal, DeviceFpInvalidSignal } from 'verification'
 import BuildProfile from 'BuildProfile'
 import { MainPageViewModel } from '../viewmodel/MainPageViewModel'
-import { isLandscapeOrientation, resolveNavigationMode } from '../utils/MainNavigationMode'
+import { isLandscapeOrientation, resolveNavigationMode, DEFAULT_WINDOW_WIDTH_VP,
+  NAV_BAR_WIDTH_RATIO, NAV_BAR_MIN_VP, NAV_BAR_MAX_VP, MIN_CONTENT_WIDTH_VP } from '../utils/MainNavigationMode'
 import { MainDialogArbiter } from '../utils/MainDialogArbiter'
 import { HomeTabMenuState, CharactersTabMenuState } from '../utils/MainTabMenuState'
 import { TAB_HOME, TAB_CHARACTERS, TAB_TOOLS, TAB_MY, resolveTabTitle, buildHomeMenuItems,
@@ -35,7 +36,7 @@ export struct MainPage {
   /** 当前 Navigation 显示模式，由 setCurrentMode() 综合屏幕方向和窗口状态计算 */
   @Local private navMode: NavigationMode = NavigationMode.Stack
   /** 当前窗口宽度（vp），用于动态计算 navBarWidth */
-  @Local private windowWidthVp: number = 360
+  @Local private windowWidthVp: number = DEFAULT_WINDOW_WIDTH_VP
 
   /** 主窗口；EntryAbility 在 onWindowStageCreate 异步写入 AppStorage，所以不在字段初始化时读取 */
   private windowClass: window.Window | undefined = undefined
@@ -252,7 +253,7 @@ export struct MainPage {
     ctx.getPromptAction().openCustomDialog(content, {
       alignment: DialogAlignment.Bottom,
       offset: { dx: 0, dy: 0 },
-      maskColor: '#80000000',
+      maskColor: this.tm.current.colorMask,
       isModal: true,
       autoCancel: true,
       // 任何关闭路径（点选 / 点遮罩 / 返回手势）都释放节点，避免 ComponentContent 泄漏
@@ -331,9 +332,9 @@ export struct MainPage {
         this.tabItem($r('app.string.main_tab_my'), $r('sys.symbol.gearshape'), TAB_MY),
       ])
       .mode(this.navMode)
-      .navBarWidth(0.4 * this.windowWidthVp)
-      .navBarWidthRange([240, 400])
-      .minContentWidth(320)
+      .navBarWidth(NAV_BAR_WIDTH_RATIO * this.windowWidthVp)
+      .navBarWidthRange([NAV_BAR_MIN_VP, NAV_BAR_MAX_VP])
+      .minContentWidth(MIN_CONTENT_WIDTH_VP)
       .splitPlaceholder(this.placeholder!)
       .onNavigationModeChange((mode: NavigationMode) => {
         this.isSplit = mode === NavigationMode.Split

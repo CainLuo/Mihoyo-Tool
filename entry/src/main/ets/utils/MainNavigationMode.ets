@@ -5,8 +5,17 @@
  */
 import { display, window } from '@kit.ArkUI';
 
-/** 分栏最小窗口宽度（vp）：navBarWidthRange 下限 240 + minContentWidth 320 */
-export const SPLIT_MIN_WIDTH_VP: number = 560;
+/** 导航栏宽度占窗口宽度的比例 */
+export const NAV_BAR_WIDTH_RATIO: number = 0.4;
+/** 导航栏宽度上下限（vp） */
+export const NAV_BAR_MIN_VP: number = 240;
+export const NAV_BAR_MAX_VP: number = 400;
+/** 内容区最小宽度（vp） */
+export const MIN_CONTENT_WIDTH_VP: number = 320;
+/** 分栏最小窗口宽度（vp）：NAV_BAR_MIN_VP + MIN_CONTENT_WIDTH_VP */
+export const SPLIT_MIN_WIDTH_VP: number = NAV_BAR_MIN_VP + MIN_CONTENT_WIDTH_VP;
+/** 窗口宽度读取失败时的默认值（vp） */
+export const DEFAULT_WINDOW_WIDTH_VP: number = 360;
 
 /** 是否横屏（含反向横屏） */
 export function isLandscapeOrientation(orientation: display.Orientation): boolean {
