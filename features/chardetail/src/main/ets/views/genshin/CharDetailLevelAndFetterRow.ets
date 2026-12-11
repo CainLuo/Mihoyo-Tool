@@ -3,7 +3,7 @@
  *
  * 用于角色详情英雄区的等级和好感度显示，支持 Portrait 和 Landscape 两种模式。
  */
-import { themeManager, ThemeManager, getGenshinElementColor, GenshinElement, HeroPanelMode, TransparentColorCache } from 'basic';
+import { themeManager, ThemeManager, getGenshinElementColor, HeroPanelMode, TransparentColorCache } from 'basic';
 import { GenshinCharacterDetailViewModel } from '../../viewmodel/GenshinCharacterDetailViewModel';
 
 @ComponentV2
@@ -12,17 +12,9 @@ export struct CharDetailLevelAndFetterRow {
   @Param mode: HeroPanelMode = HeroPanelMode.PORTRAIT;
   @Local private tm: ThemeManager = themeManager;
 
+  /** 元素标签背景色：由 color.json 的元素色 + 15% 透明度生成（随深浅色模式重算） */
   private getElementBgColor(): string {
-    // TODO: 元素背景色应该从 color.json 的元素色动态计算透明度
-    // 当前暂时保留硬编码，等待后续统一处理
-    if (this.vm.charElement === GenshinElement.PYRO) { return '#26EF7A35'; }
-    if (this.vm.charElement === GenshinElement.HYDRO) { return '#264BC3F1'; }
-    if (this.vm.charElement === GenshinElement.ANEMO) { return '#2674C2A8'; }
-    if (this.vm.charElement === GenshinElement.ELECTRO) { return '#26B08FC2'; }
-    if (this.vm.charElement === GenshinElement.DENDRO) { return '#26A5C83B'; }
-    if (this.vm.charElement === GenshinElement.CRYO) { return '#2698D5E4'; }
-    if (this.vm.charElement === GenshinElement.GEO) { return '#26CFA726'; }
-    return '#26666666';
+    return TransparentColorCache.elementBackground(this.vm.charElement);
   }
 
   build() {

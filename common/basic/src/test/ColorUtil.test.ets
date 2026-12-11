@@ -18,6 +18,14 @@ export default function colorUtilTest() {
       expect(applyAlpha('#000000', 1)).assertEqual('#FF000000');
     });
 
+    it('elementBackground 大小写不敏感', 0, () => {
+      // GenshinElement 枚举值是 'Pyro'，缓存 key 是小写 'pyro'，两种写法必须得到同一结果
+      expect(TransparentColorCache.elementBackground('Pyro'))
+        .assertEqual(TransparentColorCache.elementBackground('pyro'));
+      // 未知元素（含空字符串）走兜底色
+      expect(TransparentColorCache.elementBackground('')).assertEqual(TransparentColorCache.elementBgFallback);
+    });
+
     it('TransparentColorCache 默认值', 0, () => {
       expect(TransparentColorCache.blackWith80).assertEqual('#CC000000');
       expect(TransparentColorCache.blackWith60).assertEqual('#99000000');

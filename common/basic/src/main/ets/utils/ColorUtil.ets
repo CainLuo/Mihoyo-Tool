@@ -57,11 +57,18 @@ export function applyAlpha(hex: string, alpha: number): string {
   return `#${alphaHex}${cleanHex}`;
 }
 
+/** color.json 里定义的七种元素色（名字拼接为 `element_<name>`） */
+const ELEMENT_COLOR_NAMES: string[] = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'];
+
 /**
  * 透明色缓存
  * 在应用启动时调用 init() 初始化
  */
 export class TransparentColorCache {
+  /** 元素标签背景色（元素色 + 15% 透明度），key 为元素名 pyro / hydro ... */
+  private static elementBg: Map<string, string> = new Map();
+  /** 元素背景色兜底值：未 init 或取色失败时使用（15% 灰） */
+  static readonly elementBgFallback: string = '#26666666';
   // Black with alpha
   static blackWith80: string = '#CC000000';
   static blackWith60: string = '#99000000';
@@ -81,6 +88,15 @@ export class TransparentColorCache {
    * 初始化透明色缓存（从 color.json 读取基础颜色并计算）
    * 在 EntryAbility.onCreate() 中调用；颜色模式变化时由 EntryAbility.onConfigurationUpdate() 重新调用
    */
+  /**
+   * 按元素名取带 15% 透明度的元素色。
+   * 大小写不敏感：GenshinElement 枚举值是 'Pyro'，缓存 key 是小写 'pyro'。
+   */
+  static elementBackground(element: string): string {
+    return TransparentColorCache.elementBg.get(element.toLowerCase())
+      ?? TransparentColorCache.elementBgFallback;
+  }
+
   static init(context: common.UIAbilityContext): void {
     const resMgr = context.resourceManager;
 
@@ -105,6 +121,18 @@ export class TransparentColorCache {
       TransparentColorCache.whiteWith60 = applyAlpha(white, Alpha.P60);
       TransparentColorCache.blue500With15 = applyAlpha(blue500, Alpha.P15);
       TransparentColorCache.blue500With60 = applyAlpha(blue500, Alpha.P60);
+
+      // 元素标签背景色：原来在角色详情里按元素硬编码 7 个色值，深色模式下不跟随主题
+      for (let i = 0; i < ELEMENT_COLOR_NAMES.length; i++) {
+        const name = ELEMENT_COLOR_NAMES[i];
+        try {
+          const elementHex = formatColorHex(resMgr.getColorByNameSync(`element_${name}`));
+          TransparentColorCache.elementBg.set(name, applyAlpha(elementHex, Alpha.P15));
+        } catch (e) {
+          // 单个元素色缺失时退回兜底色，不影响其余元素
+          TransparentColorCache.elementBg.delete(name);
+        }
+      }
     } catch (error) {
       // 失败时回退到静态字段里预设的默认值；但要留日志——全部退回默认值意味着透明色不再跟随深浅色，
       // 切换颜色模式后卡片/遮罩的对比度会不对，静默失败会让这个问题无法定位。
