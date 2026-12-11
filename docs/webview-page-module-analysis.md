@@ -12,14 +12,14 @@
 | --- | --- |
 | Critical | 0 |
 | High | 0 |
-| Medium | 1 |
+| Medium | 0 |
 | Low | 2 |
 
 **整体评级：A**
 
 > 口径：skills `harmonyos-review` 官方 A-F 评级（0 Critical + 0 High，Medium 1 ≤ 5）。旧百分制已废弃，原分 90/100 仅作历史参考。
 >
-> 源行数 101；债务点数 = 0×3 + 1×2 + 2×1 = **4**；密度 = 4 ÷ 1.01 ≈ **4.0**/百行。
+> 源行数 101；债务点数 = 0×3 + 0×2 + 2×1 = **2**；密度 = 2 ÷ 1.01 ≈ **2.0**/百行。M1 于 2026-12-11 修复。
 
 ---
 
@@ -89,7 +89,7 @@ WebViewPage (@ComponentV2)
 
 ## 6. 风险清单
 
-- [ ] **M1 · 中优先级**：`@Monitor('tm')`（`WebViewPage.ets:62-65`）监听的是 `tm` 引用本身，而 `tm` 是从不重新赋值的单例、`themeManager.current` 也无任何赋值点，回调永远不触发。实际效果：页面打开期间切换系统深浅色，ArkTS 部分（`$r` 资源色）随之切换，HTML 仍保持打开时注入的配色，直到重新进入页面。属用户可见的显示错配，不影响阅读功能 → Medium。修复方向：改为监听真实变化源（如 `onConfigurationUpdate` / 环境变量 colorMode），与 `PrivacyConsentWebView.ets:86` 同源问题一并处理
+- [x] **M1 · 中优先级**：✅ 已修（2026-12-11）：移除失效的 `@Monitor('tm')`，改用 `basic/theme/AppearanceChangeListener` 注册 `ApplicationContext` 的 `'environment'` 回调，配置变化时重新注入；`PrivacyConsentWebView` 同步修复。原问题：`@Monitor('tm')`（`WebViewPage.ets:62-65`）监听的是 `tm` 引用本身，而 `tm` 是从不重新赋值的单例、`themeManager.current` 也无任何赋值点，回调永远不触发。实际效果：页面打开期间切换系统深浅色，ArkTS 部分（`$r` 资源色）随之切换，HTML 仍保持打开时注入的配色，直到重新进入页面。属用户可见的显示错配，不影响阅读功能 → Medium。修复方向：改为监听真实变化源（如 `onConfigurationUpdate` / 环境变量 colorMode），与 `PrivacyConsentWebView.ets:86` 同源问题一并处理
 - [ ] **L1 · 低优先级**：深色模式 CSS 色值硬编码在 JS 字符串中（`:27-30`、`:36`），若 UI 主题色变更需同时维护 ArkTS 主题资源 + JS 硬编码两处，且与 `PrivacyConsentWebView.ets:30` 的副本重复；建议提取为常量或 JSON 配置
 - [ ] **L2 · 低优先级**：`isDark()` 中 `getHostContext() as common.UIAbilityContext` 强转（`:50`）后再判空，类型断言掩盖了 `undefined` / 非 UIAbility 宿主的情况（与 launch / account-detail 文档同类 Low 口径一致）
 
@@ -118,7 +118,7 @@ WebViewPage (@ComponentV2)
 
 - 页面结构简单，**没有必须的移动**；N-1 不适用（路由冻结）。
 - 主题 CSS 硬编码可提取为常量/JSON，属于可选清理；若与 `PrivacyConsentWebView` 共用，必须避免改变注入时序。
-- M1（主题重注入失效）的修复是行为变更，单独提交；建议与 `PrivacyConsentWebView` 同步修。
+- ~~M1（主题重注入失效）的修复是行为变更，单独提交；建议与 `PrivacyConsentWebView` 同步修。~~ ✅ 2026-12-11 已与 `PrivacyConsentWebView` 同步修复（`AppearanceChangeListener`）。
 
 ### 验收
 

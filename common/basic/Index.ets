@@ -37,6 +37,7 @@ export { SyncRetrySignal } from './src/main/ets/signals/SyncRetrySignal';
 export { WidgetSyncHandler, WidgetSyncHook } from './src/main/ets/signals/WidgetSyncHook';
 
 // theme
+export { AppearanceChangeListener } from './src/main/ets/theme/AppearanceChangeListener';
 export { PrimaryButtonModifier } from './src/main/ets/theme/PrimaryButtonModifier';
 export { ThemeFonts } from './src/main/ets/theme/ThemeFonts';
 export { themeManager, ThemeManager } from './src/main/ets/theme/ThemeManager';

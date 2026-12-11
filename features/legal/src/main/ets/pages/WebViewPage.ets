@@ -8,7 +8,7 @@
 import { webview } from '@kit.ArkWeb'
 import { BusinessError } from '@kit.BasicServicesKit'
 import { ConfigurationConstant, common } from '@kit.AbilityKit'
-import { themeManager, ThemeManager } from 'basic'
+import { AppearanceChangeListener, themeManager, ThemeManager } from 'basic'
 import { Logger } from 'core'
 
 const TAG: string = 'WebViewPage'
@@ -45,6 +45,24 @@ export struct WebViewPage {
   private controller: webview.WebviewController = new webview.WebviewController()
   private localStack: NavPathStack | null = null
   private isPageLoaded: boolean = false
+  /** 监听系统深浅色切换：配置变化后重新注入 HTML 主题（themeManager 不会重新赋值） */
+  private appearanceListener: AppearanceChangeListener | null = null
+
+  aboutToAppear(): void {
+    const ctx = this.getUIContext().getHostContext()
+    if (ctx === undefined || ctx === null) {
+      return
+    }
+    this.appearanceListener = new AppearanceChangeListener(() => {
+      if (this.isPageLoaded) { this.injectTheme() }
+    })
+    this.appearanceListener.start(ctx as common.UIAbilityContext)
+  }
+
+  aboutToDisappear(): void {
+    this.appearanceListener?.stop()
+    this.appearanceListener = null
+  }
 
   private isDark(): boolean {
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext
@@ -57,11 +75,6 @@ export struct WebViewPage {
     this.controller.runJavaScript(script, (err: BusinessError) => {
       if (err) { Logger.warn(TAG, `inject failed: ${err.message}`) }
     })
-  }
-
-  @Monitor('tm')
-  onThemeChanged(_m: IMonitor): void {
-    if (this.isPageLoaded) { this.injectTheme() }
   }
 
   build() {
