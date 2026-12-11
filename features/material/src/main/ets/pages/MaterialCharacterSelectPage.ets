@@ -208,7 +208,9 @@ export struct MaterialCharacterSelectPage {
     params.options = this.vm.accountOptions
     params.selectedIdx = this.vm.selectedAccountIdx
     params.onSelect = (idx: number) => {
-      this.vm.selectAccount(idx)
+      this.vm.selectAccount(idx).catch((e: Error) => {
+        Logger.error('MaterialSelect', `selectAccount failed: ${e.message}`)
+      })
     }
     const content = new ComponentContent(ctx, wrapBuilder(accountSwitchDialogBuilder), params)
     params.onClose = () => {

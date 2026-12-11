@@ -109,7 +109,7 @@ MaterialCharacterSelectRouteParam (interface) — accountId / roleUid / gameId
 
 - [x] **中优先级**：`CharacterSelectCard` 内嵌在 493 行文件里——✅ 已提取为 `views/CharacterSelectCard.ets`（M7）
 - [x] **中优先级**：路由参数 `MaterialCharacterSelectRouteParam` 使用 interface 而非 class——与项目其他路由参数风格不一致（如 AppearanceSettingsParam）；保留（改 class 属契约变更）
-- [ ] **中优先级**：切换账号失败会卡在 LOADING——`selectAccount()`（VM L168-179）先设 `viewState = LOADING`、清空列表，再 `await loadCurrentAccount()`；后者经 `loadCharacters` 调用的 `getAvatarList`（L346 / L362 / L379）不在任何 try-catch 内（`loadHistory` 自带 catch；只有 `init()` 的 L133-162 包了 try）。页面 `showAccountMenu` 的 `onSelect`（L212-214）既不 await 也不 catch，异常变成 unhandled rejection，页面永久转圈。属行为变更，单独提交。
+- [x] **中优先级**：切换账号失败会卡在 LOADING——✅ 已修（2026-12-11）：`selectAccount()` 包 try/catch，失败置 `ViewState.ERROR` 走错误态重试；页面 `onSelect` 补 `.catch`。原问题：`selectAccount()`（VM L168-179）先设 `viewState = LOADING`、清空列表，再 `await loadCurrentAccount()`；后者经 `loadCharacters` 调用的 `getAvatarList`（L346 / L362 / L379）不在任何 try-catch 内（`loadHistory` 自带 catch；只有 `init()` 的 L133-162 包了 try）。页面 `showAccountMenu` 的 `onSelect`（L212-214）既不 await 也不 catch，异常变成 unhandled rejection，页面永久转圈。属行为变更，单独提交。
 - [x] **低优先级**：@Monitor('vm.canStart') 仅触发 UI 刷新无逻辑——✅ 已删除（M7），Button.enabled 已绑定 vm.canStart
 - [x] **低优先级**：`this.localStack ?? this.detailStack` 回退模式——✅ 已删除 `@Param detailStack` 与三处回退（M7），只保留 `localStack`
 - [x] **低优先级**：死导入 / 死代码——✅ 已删除页面 `MaterialCharacterSelectParam` / `AppRoutes` / `getGameColor` / 未使用图标函数导入、`uiContext` 死字段，以及 VM 的 `getGameColor` / `getGameLogo` / `getGameName` 导入

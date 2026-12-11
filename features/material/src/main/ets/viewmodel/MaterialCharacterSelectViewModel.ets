@@ -174,7 +174,14 @@ export class MaterialCharacterSelectViewModel {
     this.canStart = false;
     this.characters = [];
     this.historyAvatarIds = [];
-    await this.loadCurrentAccount();
+    try {
+      await this.loadCurrentAccount();
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : `${error}`;
+      Logger.error(TAG, `selectAccount failed: ${msg}`);
+      // 读取失败时置 ERROR，让页面显示错误态和重试按钮，而不是一直停在 LOADING
+      this.viewState = ViewState.ERROR;
+    }
   }
 
   /**
