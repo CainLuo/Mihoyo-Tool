@@ -54,7 +54,10 @@ export class HomeDataLoader {
       let lastSyncTime = 0;
       try {
         lastSyncTime = await HomeDataLoader.getDailyNoteLastSyncTime(account.uid, role.roleId, role.gameId);
-      } catch (_) {}
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : `${error}`;
+        Logger.warn(TAG, `getDailyNoteLastSyncTime failed for ${role.gameId}/${role.roleId}: ${msg}`);
+      }
       cards[cards.length] = new GameRoleCardVM(
         role.gameId,
         role.gameId,
@@ -92,7 +95,8 @@ export class HomeDataLoader {
         );
         // 数据行：由 VM 决定显示哪些行及颜色，View 层直接 ForEach
         const rows: GameDataRowVM[] = [];
-        if (data.expeditions.length >= 0) {
+        // 派生自接口字段是否存在：max_expedition_num 缺失（0）时不展示派遣行
+        if (data.maxExpeditionNum > 0) {
           const expeditionCurrent = data.expeditions.length;
           const expeditionMax = data.maxExpeditionNum;
           rows[rows.length] = new GameDataRowVM(
@@ -103,7 +107,8 @@ export class HomeDataLoader {
               : $r('app.color.color_warning')
           );
         }
-        if (data.currentHomeCoin >= 0) {
+        // 派生自接口字段是否存在：max_home_coin 缺失（0）时不展示洞天宝钱行
+        if (data.maxHomeCoin > 0) {
           const homeCoinCurrent = data.currentHomeCoin;
           const homeCoinMax = data.maxHomeCoin;
           rows[rows.length] = new GameDataRowVM(
@@ -114,7 +119,8 @@ export class HomeDataLoader {
               : $r('app.color.color_primary')
           );
         }
-        if (data.finishedTaskNum >= 0) {
+        // 派生自接口字段是否存在：total_task_num 缺失（0）时不展示委托行
+        if (data.totalTaskNum > 0) {
           rows[rows.length] = new GameDataRowVM(
             $r('app.string.daily_note_daily_task_title'),
             data.isExtraTaskRewardReceived
