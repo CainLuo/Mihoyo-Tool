@@ -44,8 +44,8 @@ export struct MaterialCharacterSelectPage {
 
   aboutToAppear(): void {
     if (this.param !== null) {
-      // accountId 决定默认选中的账号（工具页传入有该游戏角色的账号）
-      this.vm.init(this.param.gameId, this.param.accountId)
+      // accountId / roleUid 决定默认选中的账号与角色（工具页传入有该游戏角色的账号）
+      this.vm.init(this.param.gameId, this.param.accountId, this.param.roleUid)
     }
   }
 
@@ -73,7 +73,8 @@ export struct MaterialCharacterSelectPage {
               buttonText: $r('app.string.common_load_failed_retry'),
               isButtonEnabled: true,
               onButtonTap: () => {
-                this.vm.init(this.gameId, this.param !== null ? this.param.accountId : '')
+                this.vm.init(this.gameId, this.param !== null ? this.param.accountId : '',
+                  this.param !== null ? this.param.roleUid : '')
               }
             } as PlaceholderState
           })

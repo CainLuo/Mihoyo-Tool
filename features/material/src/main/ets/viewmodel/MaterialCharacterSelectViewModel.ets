@@ -102,6 +102,9 @@ export class MaterialCharacterSelectViewModel {
   /** 原始角色数据（按账号下标分组） */
   private allRoles: GameRoleRow[][] = [];
 
+  /** 期望选中的角色 UID（工具页传入）；为空或匹配不到时取该游戏第一个角色 */
+  private preferredRoleUid: string = '';
+
   // ─── 公开方法 ────────────────────────────────────────────────
 
   /**
@@ -109,9 +112,11 @@ export class MaterialCharacterSelectViewModel {
    *
    * @param accountId 期望默认选中的账号（工具页传入有该游戏角色的账号）；
    *   为空或找不到时保持当前选中下标（默认第一个账号）。
+   * @param roleUid 期望默认选中的角色；为空或匹配不到时取该游戏第一个角色。
    */
-  async init(gameId: GameId, accountId: string = ''): Promise<void> {
+  async init(gameId: GameId, accountId: string = '', roleUid: string = ''): Promise<void> {
     this.gameId = gameId;
+    this.preferredRoleUid = roleUid;
     this.viewState = ViewState.LOADING;
     this.selectedCount = 0;
     this.canStart = false;
@@ -333,11 +338,18 @@ export class MaterialCharacterSelectViewModel {
       return;
     }
 
-    // 取第一个角色的 UID
-    this.roleUid = gameRoles[0].roleId;
+    // 优先用调用方指定的角色，匹配不到时取第一个
+    let selectedRole: GameRoleRow = gameRoles[0];
+    for (let i = 0; i < gameRoles.length; i++) {
+      if (gameRoles[i].roleId === this.preferredRoleUid) {
+        selectedRole = gameRoles[i];
+        break;
+      }
+    }
+    this.roleUid = selectedRole.roleId;
 
     // 加载角色详情 + 历史记录
-    await this.loadCharacters(account, gameRoles[0]);
+    await this.loadCharacters(account, selectedRole);
     await this.loadHistory();
     this.viewState = ViewState.DATA;
   }

@@ -175,7 +175,7 @@ Text($r('app.string.tools_arrow_forward'))
 
 | 规则 ID | 文件 | 问题 | 建议 |
 | --- | --- | --- | --- |
-| DEAD-PARAM（自定义） | `ToolsViewModel.ets:91-98 / 129-130`、`ToolsPage.ets:117-122` | 组装并传给选角页的 `accountId` / `roleUid` 下游不使用：`MaterialCharacterSelectPage.ets:56` 只调 `vm.init(this.param.gameId)`，选角页自己从账号下标 0 取角色。且两者可能不配对（`accountId` 取全局第一个账号，`roleUid` 取该游戏第一个出现的角色，可能属于另一个账号） | 要么删去这两个字段的组装（`MaterialCharacterSelectParam` 同时被 `builders/MaterialCharacterSelectPageBuilder.ets:12-13` 与 `pages/MaterialCharacterSelectPage.ets:31-32` 声明，字段保留、传空即可），要么让选角页真正按它们定位；原 L1（`''` sentinel，ARKTS-013 实为 ≥100 魔法数字）撤回并入此条 |
+| ~~DEAD-PARAM（自定义）~~ ✅ | `ToolsViewModel.ets:91-98 / 129-130`、`ToolsPage.ets:117-122` | 组装并传给选角页的 `accountId` / `roleUid` 下游不使用：`MaterialCharacterSelectPage.ets:56` 只调 `vm.init(this.param.gameId)`，选角页自己从账号下标 0 取角色。且两者可能不配对（`accountId` 取全局第一个账号，`roleUid` 取该游戏第一个出现的角色，可能属于另一个账号） | 要么删去这两个字段的组装（`MaterialCharacterSelectParam` 同时被 `builders/MaterialCharacterSelectPageBuilder.ets:12-13` 与 `pages/MaterialCharacterSelectPage.ets:31-32` 声明，字段保留、传空即可），要么让选角页真正按它们定位；原 L1（`''` sentinel，ARKTS-013 实为 ≥100 魔法数字）撤回并入此条。✅ 已修（2026-12-11）：`accountId` 已改为取该游戏第一个角色所属账号（成对）；选角页 `init(gameId, accountId, roleUid)` 现在按 `roleUid` 定位角色，匹配不到时仍取第一个 |
 | MONITOR-PATH（自定义） | `ToolsPage.ets:37` | `@Monitor('signal.version')` 路径硬编码字符串——监听的是 AccountSignal.instance().version（L23 signal），非 ToolsViewModel 自身字段；ToolsViewModelKeys 已存在（L33-40）但当前无需监听，故维持现状 |
 
 ---
@@ -280,7 +280,7 @@ grep -rEn "'›'" --include='*.ets' features/material/src/main/ets/
 | N+1（自定义） | Medium | N+1 数据库查询模式；checklist 无对应条目 |
 | PARAM-DEFAULT（自定义） | Medium | `@Param` 默认值在组件实例化时构造对象（GameEntryCard entry）；checklist 无对应条目 |
 | STRING-001（自定义） | Medium | 硬编码字符未走资源文件；skills checklist **无对应条目**，编号仅在本目录内使用 |
-| DEAD-PARAM（自定义） | Low | 传给选角页的 `accountId` / `roleUid` 未被使用且可能不配对 |
+| ~~DEAD-PARAM（自定义）~~ ✅ | Low | 传给选角页的 `accountId` / `roleUid` 未被使用且可能不配对——已修（2026-12-11） |
 | MONITOR-PATH（自定义） | Low | `@Monitor` 路径硬编码字符串 |
 
 > 完整规则表见 `.opencode/skills/harmonyos-review/references/checklist.md`
@@ -322,7 +322,8 @@ grep -rEn "'›'" --include='*.ets' features/material/src/main/ets/
 - `N+1`（每个角色一次 `findOne`）：M1 已复用 DAO 实例、去掉每角色 new；批量查询需 core 增加 DAO 方法，留给 core / M7。
 - `STRING-001` / `PARAM-DEFAULT`：M1 已修复（资源化箭头、`@Require`）。
 - `MaterialCharacterSelectParam` 定义在 ViewModel、由 ToolsPage 直接 import：分层问题，随 M7 角色选择页重构迁移到 model。
-- `DEAD-PARAM` / `MONITOR-PATH`：M1 未修，保留记录。
+- `DEAD-PARAM`：✅ 已修（2026-12-11），见 §5 后的 Low 表。
+- `MONITOR-PATH`：维持现状（监听的是 `AccountSignal.instance().version`，不是 VM 自身字段）。
 
 ### 文档修正记录（2026-10-24）
 
