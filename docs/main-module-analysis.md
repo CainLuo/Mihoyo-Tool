@@ -239,8 +239,8 @@ onDeviceFpPromptClosed: isFpPromptShowing = false；若 isGeetestPending → sho
 
 ```typescript
 // setCurrentMode() — :134-153
-横屏 → windowStatusType === 4 ? Stack : Split
-竖屏 → windowWidthVp < 520 ? Stack : Split
+分屏 / 悬浮窗 → Stack
+其余（横竖屏统一） → windowWidthVp < SPLIT_MIN_WIDTH_VP(560) ? Stack : Split
 ```
 
 **设计依据**：官方 FAQ 推荐"横屏分栏、竖屏按断点"，与折叠屏展开态（宽屏竖持）兼容。
@@ -248,7 +248,7 @@ onDeviceFpPromptClosed: isFpPromptShowing = false；若 isGeetestPending → sho
 **三处瑕疵**：
 
 1. ~~**魔数 4**（M3）~~ ✅ 已修复（2026-11-15，改用 `window.WindowStatusType.FLOATING / SPLIT_SCREEN` 枚举）：原注释写"分屏（WindowStatusType=4）"，但官方 API 参考（`apis-arkui/arkts-apis-window-e.md`「WindowStatusType」）定义为 `UNDEFINED=0 / FULL_SCREEN=1 / MAXIMIZE=2 / MINIMIZE=3 / FLOATING=4 / SPLIT_SCREEN=5`，`4` 命中的是**自由悬浮窗**，分屏是 `5`。项目自身文档（`Documents/Navigation-Split-Guide.md:336`）与 `entry/src/main/ets/entryability/EntryAbility.ets:87` 的注释沿用了同一个错误说法，改代码时要一起改；落地前在真机分屏与悬浮窗下各打一次 `getWindowStatus()` 日志确认行为。
-2. **分栏宽度参数互相矛盾**（M4）：`0.4 × width` 在 width > 1000vp 时被压到 400、< 600vp 时被抬到 240；竖屏 520vp 即强制分栏，但 `navBarWidthRange` 下限 240 + `minContentWidth` 320 = 560vp；`:145` 注释称 520vp 是「Auto 模式阈值」，官方说明 520vp 只适用于 API 9 及之前，API 10 起为 600vp。
+2. ~~**分栏宽度参数互相矛盾**（M4）~~ ✅ 已修复（2026-12-11，横竖屏统一用 `SPLIT_MIN_WIDTH_VP = 560` 判断，分屏 / 悬浮窗一律堆叠）：`0.4 × width` 在 width > 1000vp 时被压到 400、< 600vp 时被抬到 240；竖屏 520vp 即强制分栏，但 `navBarWidthRange` 下限 240 + `minContentWidth` 320 = 560vp；`:145` 注释称 520vp 是「Auto 模式阈值」，官方说明 520vp 只适用于 API 9 及之前，API 10 起为 600vp。
 3. ~~**失败静默**（M11）~~ ✅ 已修复（2026-11-15，读取窗口状态与注册尺寸监听均补 try / 日志）：原 `catch (_e) {}` 后保持原模式；`setCurrentMode()` 在每次尺寸 / 状态回调中会重算（`:108`、`:114`），只有 `getDefaultDisplaySync` 一直抛错时 `navMode` 才停在初始的 `Stack`，且无任何日志。
 
 ### 5.4 路由栈与 Tab 切换
@@ -301,7 +301,7 @@ action: () => {
 | ~~M1~~ ✅ | — | `:456/466/476/486` | `status: (selectedTab === X && tabVersion >= 0)` —— `>= 0` 恒真，真实作用是"读一次 tabVersion 建立渲染依赖"，属于未注释的 hack。4 个 item 本来就都读 `@Local selectedTab`，`toolbarConfiguration` 作为一个属性整体重算；`tabVersion` 额外带来的只是「点击已选中的 Tab」时也重算 | 补注释说明用途，或确认不需要后删除。属性数组不能按 item 独立追踪，不要尝试改成 `@ObservedV2` item 对象 |
 | M2 | — | `:65-77` | 标题栏协议散落 10 个字段，新增 Tab 线性膨胀 | 抽成 `@ObservedV2 class TabMenuState`（状态字段加 `@Trace`：showRefresh / showSwitcher / isRefreshing / options / selectedIdx，另含 doRefresh / doSelect），MainPage 只存一个实例；用普通 `interface` 时 V2 `@Local` 只感知整体重新赋值，属性变化不会刷新（STATE-005） |
 | ~~M3~~ ✅ | COMPAT-004 | `:136-143` | `currentWindowStatusType === 4` 魔数，且命中语义与注释相反：官方定义 `4 = FLOATING`（自由悬浮窗），`5 = SPLIT_SCREEN`（分屏）。另外横屏分支完全不看窗口宽度，方向取自屏幕（`display.getDefaultDisplaySync()` `:136`）而非窗口，于是分屏（5）等窄的横屏窗口也被强制分栏（最小需 240 + 320 = 560vp）；只把 4 换成 `SPLIT_SCREEN` 解决不了这一点 | 横竖屏都按窗口宽度阈值决定单双栏；状态判断改用 `window.WindowStatusType` 枚举，并核对实际行为 |
-| M4 | COMPAT-004、ARKTS-013 | `:146/492-494` | 分栏宽度参数互相矛盾：① `navBarWidth(0.4 × width)` 被 `navBarWidthRange([240,400])` 两端 clamp（> 1000vp 压到 400、< 600vp 抬到 240，见官方 `arkui-ts/ts-basic-components-navigation.md` 表 1「navBarWidth 最终取值」）；② 竖屏 ≥ 520vp 即强制分栏，但 240 + `minContentWidth` 320 = 560vp，520-560vp 窗口内容区被压到 `minContentWidth` 以下；③ `:145` 注释称 520vp 是「Auto 模式阈值」，官方 Auto 阈值 API 10 起为 600vp（`.opencode/skills/harmonyos-development/SKILL.md:984`），API 9 及之前才是 520vp | 只保留 range 或把系数纳入 range 计算；分栏阈值与 range + minContentWidth 对齐（或直接用官方 600vp），并改注释 |
+| ~~M4~~ ✅ | COMPAT-004、ARKTS-013 | `:146/492-494` | 分栏宽度参数互相矛盾：① `navBarWidth(0.4 × width)` 被 `navBarWidthRange([240,400])` 两端 clamp（> 1000vp 压到 400、< 600vp 抬到 240，见官方 `arkui-ts/ts-basic-components-navigation.md` 表 1「navBarWidth 最终取值」）；② 竖屏 ≥ 520vp 即强制分栏，但 240 + `minContentWidth` 320 = 560vp，520-560vp 窗口内容区被压到 `minContentWidth` 以下；③ `:145` 注释称 520vp 是「Auto 模式阈值」，官方 Auto 阈值 API 10 起为 600vp（`.opencode/skills/harmonyos-development/SKILL.md:984`），API 9 及之前才是 520vp | 只保留 range 或把系数纳入 range 计算；分栏阈值与 range + minContentWidth 对齐（或直接用官方 600vp），并改注释。✅ 已修（2026-12-11）：`MainNavigationMode.resolveNavigationMode` 改用 `SPLIT_MIN_WIDTH_VP = 560` 阈值，横屏不再无条件分栏，分屏 / 悬浮窗一律堆叠；`0.4 × width` 系数与 `navBarWidthRange` 未动 |
 | M5 | — | `:60-63` | 4 个 boolean 表达 3 状态机，非法组合（两个 Showing 同时为 true）无法排除；交接也容易漏：`showCurrentGeetest` 在 `:285`（无当前项）、`:289`（`uiCtx` 为 null）提前返回时跳过 `:326-329` 的挂起检查，若 `isFpPromptPending` 为 true，指纹提示不再弹出且 `DeviceFpCenter` 的 `isShowing` 保持 true（`features/verification/.../model/service/DeviceFpCenter.ets:53/56`），本次启动内不再提示（边缘路径） | 改为单一枚举 `DialogState` + 待处理队列 |
 | ~~M6~~ ✅ | — | `:450-489` | 4 个 toolbar item 结构完全重复（每个约 10 行），仅图标/文案/Tab 常量不同 | 用 Tab 配置数组 `map` 生成 `ToolbarItem[]` 传给 `toolbarConfiguration`（它接收普通数组；`ForEach` 是组件树语法，不能用在属性里）。✅ 已随 MainPage 拆分修复（`504d607`）：结构抽到 `utils/MainMenuItems.ets` 的 `createTabItem()`，`build()` 只剩 4 行调用；剩余差异只是「文案 / 图标 / Tab 常量」这组数据，再套一层配置数组收益不抵改动，不再处理 |
 | M7 | STATE-013 | `:44-46` | `windowClass` 在字段初始化时从 AppStorage 一次性读取；写入方 `EntryAbility.ets:68-70` 在 `getMainWindow().then` 里异步写，与 `loadContent`（`EntryAbility.ets:94`）并行。正常路径靠启动页至少 1200ms（`entry/src/main/ets/pages/LaunchPage.ets:49-50`）或隐私页的用户操作把 MainPage 的构造推迟到写入之后，所以一般拿得到；但这是未声明的时序契约——`getMainWindow` 失败（`EntryAbility.ets:91-92` 只记日志）或超过 1.2s 时，`windowClass` 为 `undefined`，`:98` 与 `:112` 的可选链让两处监听静默跳过，MainPage 侧无任何日志；`windowWidthVp` 停在默认 360（`:42`），竖屏下始终单栏（平板也是）（原 H3，按"正常路径用户不可感知"降为 Medium） | `aboutToAppear` 中读取并在 `undefined` 时打日志；或由 EntryAbility 写入后再触发一次读取。不要改成 `@StorageLink`：它是 V1 装饰器，不能用在 `@ComponentV2` 中（STATE-001） |
@@ -314,7 +314,7 @@ action: () => {
 
 | 缺陷 ID | 规则 ID | 位置 | 问题 |
 |----|----|------|------|
-| L1 | ARKTS-013 | `:177-178/241-243/388`、`:42/146/493/494` | 颜色硬编码绕过 ThemeManager：`maskColor: '#80000000'`、按钮色 `'#999999'/'#E8534A'`；布局数值硬编码（ARKTS-013 ≥ 100 的常量）：`360`（`:42` 默认宽度）、`520`（`:146`）、`240` / `400`（`:493`）、`320`（`:494`） |
+| L1 | ARKTS-013 | `:177-178/241-243/388`、`:42/146/493/494` | 颜色硬编码绕过 ThemeManager：`maskColor: '#80000000'`、按钮色 `'#999999'/'#E8534A'`；布局数值硬编码（ARKTS-013 ≥ 100 的常量）：`360`（`:42` 默认宽度）、~~`520`（`:146`）~~（已改为 `MainNavigationMode.SPLIT_MIN_WIDTH_VP = 560` 常量）、`240` / `400`（`:493`）、`320`（`:494`） |
 | ~~L2~~ | ARKTS-016 | — | 2026-10-29 升为 **M11**：`scan-arkts.sh` 对该规则默认定为 Medium，原先「只少一条日志、不改变业务结果」的 Low 判级与工具口径不一致，按用户要求统一为工具默认级别。10 处位置与详情见 M11 |
 | ~~L3~~ | — | — | 2026-10-29 并入 M8（同引用赋值无效之外，`:164` 的出队赋值会让回调连续重触发、多个弹框同时叠加，影响升为 Medium） |
 | ~~L4~~ ✅ | — | `:55/292/318-320` | `isGeetestCancelAllRequested` 全文件只在 `:292` 被置为 `false`，没有任何位置置 `true`，`resolveCancelAll()`（`features/verification/src/main/ets/signals/GeetestSignal.ets:133`）在 MainPage 中不可达；"取消全部"是半成品死分支。要么删掉该字段与分支，要么在验证框标题栏补"全部取消"入口后再接上 |
@@ -379,7 +379,7 @@ action: () => {
 |------|------|
 | Critical | 0 —— 无安全漏洞、无数据丢失、无阻断上架问题 |
 | High | 0 —— H1（窗口尺寸监听被验证弹窗注销）与 H2（返回手势关闭验证框后队列永久卡死）已于 `f038d03` 修复：`MainPage.windowSizeCallback` 字段 + 精确 `off`，`GeetestDialogUtil` 的 `settled` + `onWillDismiss` + `onDidDisappear` 收尾 |
-| Medium | 6 —— M2、M4、M5、M7、M8、M10（M1 / M3 / M6 / M9 / M11 已于 2026-11-15 修复；M7 为原 H3 降级；M8 由原 L3 升级；M10 待真机确认） |
+| Medium | 3 —— M2、M5、M10（M1 / M3 / M6 / M9 / M11 已于 2026-11-15 修复；M4 / M7 于 2026-12-11 修复；M8 已修；M10 待真机确认） |
 | Low | 1 —— L1（L4–L7 已于 2026-11-15 修复；L2 升 M11；L3 并入 M8） |
 
 按 skills 评级表：`0 Critical + 0 High` → **A**。债务点数 = 6×2 + 1×1 = **13**（2026-11-15 关闭 H1/H2 并修复 M1/M3/M6/M9/M11 与 L4–L7 后；修复前为 33）。
