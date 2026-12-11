@@ -24,7 +24,7 @@
 
 > **2026-11-15 修复**：M1（删除无读取方的 `tabVersion`）、M3（按官方 `WindowStatusType` 枚举区分分屏 / 悬浮窗）、M9（窗口状态读取与尺寸监听补 try）、M11（补齐静默 catch 日志与 Promise 处理）、L4（删除"取消全部"死分支）、L5（`closeCustomDialog` / `showCurrentGeetest` 补 catch）、L6（`ComponentContent` 关闭后 `dispose()`）、L7（弹窗账号标签改用 `common_uid_format` / `common_dot_separator` 资源）已修复，提交见 `git log 2026-11-15`。M6 在 `504d607`（MainPage 478 → 277 行）时已随 `MainMenuItems.createTabItem()` 一并消除，本轮仅复核并关闭。
 >
-> 一句话结论：MainPage 是全应用唯一的框架容器，Navigation + Tab + 标题栏协议 + 弹窗仲裁 + 折叠屏适配五件事压在一个 304 行文件里。没有阻断性问题；原两个 High（H1 窗口尺寸监听被人机验证弹窗整体注销、H2 返回手势关闭验证框后队列永久卡死）**已于 `f038d03` 修复**，本轮复核确认并关闭，当前 0 High。原「共享路由栈」High 经 10-27 复核撤回，`windowClass` 快照降为 Medium（M7），见 §6「复核撤回 / 改判」。另有一项待真机确认的 Medium：在首页等 Tab 根页按返回，可能把 MainPage 本身从根栈弹出、显示空白页（M10）。
+> 一句话结论：MainPage 是全应用唯一的框架容器，Navigation + Tab + 标题栏协议 + 弹窗仲裁 + 折叠屏适配五件事压在一个 304 行文件里。没有阻断性问题；原两个 High（H1 窗口尺寸监听被人机验证弹窗整体注销、H2 返回手势关闭验证框后队列永久卡死）**已于 `f038d03` 修复**，本轮复核确认并关闭，当前 0 High。原「共享路由栈」High 经 10-27 复核撤回，`windowClass` 快照降为 Medium（M7），见 §6「复核撤回 / 改判」。M10（Tab 根页按返回可能显示空白页）已于 2026-12-11 加上 `onBackPressed` 拦截，待在真机回归。
 
 ---
 
@@ -307,7 +307,7 @@ action: () => {
 | ~~M7~~ ✅ | STATE-013 | `:44-46` | `windowClass` 在字段初始化时从 AppStorage 一次性读取；写入方 `EntryAbility.ets:68-70` 在 `getMainWindow().then` 里异步写，与 `loadContent`（`EntryAbility.ets:94`）并行。正常路径靠启动页至少 1200ms（`entry/src/main/ets/pages/LaunchPage.ets:49-50`）或隐私页的用户操作把 MainPage 的构造推迟到写入之后，所以一般拿得到；但这是未声明的时序契约——`getMainWindow` 失败（`EntryAbility.ets:91-92` 只记日志）或超过 1.2s 时，`windowClass` 为 `undefined`，`:98` 与 `:112` 的可选链让两处监听静默跳过，MainPage 侧无任何日志；`windowWidthVp` 停在默认 360（`:42`），竖屏下始终单栏（平板也是）（原 H3，按"正常路径用户不可感知"降为 Medium） | `aboutToAppear` 中读取并在 `undefined` 时打日志；或由 EntryAbility 写入后再触发一次读取。不要改成 `@StorageLink`：它是 V1 装饰器，不能用在 `@ComponentV2` 中（STATE-001）。✅ 已修（2026-12-11）：`windowClass` 与 `currentWindowStatusType` 改为 `aboutToAppear` 首次读取，不再在字段初始化时取快照 |
 | ~~M8~~ ✅ | STATE-012 | `:155-192` | Cookie 过期弹框不排队：`:164` 在 `@Monitor('cookieExpiredSignal.queue')` 回调内重新赋值被监听的 `queue`，官方说明这会再次触发回调（`state-management/arkts-new-monitor.md`「避免在 @Monitor 中再次更改被监听的属性」），于是 N 个过期账号会让回调连续执行 N+1 次、一次性出队，N 个弹框同时叠加（`DialogDedup` 只按账号去重）；`:185-187`「若队列还有，继续弹下一个」的同引用赋值不会触发 `@Monitor`（严格相等比较），是无效代码。Cookie 弹框也不参与人机验证 / 指纹提示的仲裁，可与它们叠加。另：`:164` 先出队、`:167` 再判断 `ctx === null`，理论上会丢一项（`aboutToAppear` 后不可达） | 回调内不改 `queue`：弹框关闭后显式调用「处理下一项」的方法（出队 + 弹框）；纳入弹窗仲裁（见 M5）。✅ 已修（2026-12-10）：`isCookieDialogShowing` 串行化，弹框关闭后显式处理下一项；`DialogDedup` 挡住时 1 秒后放回队首（不丢提示）；出队仍在回调内，但重入已被标志挡住 |
 | ~~M9~~ ✅ | — | `:45-46/98` | 窗口 API 异常保护不一致：`:46` 在字段初始化中调用 `getWindowStatus()`，未包 try，官方列出的 801（能力不支持）/ 1300002（窗口状态异常）一旦抛出，MainPage 无法构造；`:98` `on('windowSizeChange')` 未包 try（相邻 `:111-118` 的 `on('windowStatusChange')` 有）。目标设备 phone / tablet / 2in1 正常不会抛，触发概率低 | 移到 `aboutToAppear` 并包 try，失败时打日志 |
-| M10 | NAV-001（同类白屏） | `:402`；`pages/Index.ets:28-31` | **待真机确认**：在 Tab 根页（内层栈为空）按系统返回，可能把 MainPage 从 Index 的根栈弹出，显示空白页，再按一次才退出。依据：Index 外层 `Navigation` 设 `.hideNavBar(true)`（`Index.ets:28-31`），官方说明「路由栈中不存在 NavDestination 页面时显示空白」（`arkui-ts/ts-basic-components-navigation.md`「hideNavBar」）；MAIN 是外层栈唯一页面（`LaunchPage.ets:54/58`、`PrivacyConsentPage.ets:32` 都用 `replace`）；MainPage 的 `NavDestination`（`:402`）没有 `onBackPressed`，全工程也没有拦截返回的代码。若成立，MainPage 的状态与监听全部销毁 | 真机确认后，在 MainPage 的 `NavDestination` 加 `onBackPressed`：内层栈为空时把应用移到后台并返回 true |
+| ~~M10~~ ✅ | NAV-001（同类白屏） | `:402`；`pages/Index.ets:28-31` | **待真机确认**：在 Tab 根页（内层栈为空）按系统返回，可能把 MainPage 从 Index 的根栈弹出，显示空白页，再按一次才退出。依据：Index 外层 `Navigation` 设 `.hideNavBar(true)`（`Index.ets:28-31`），官方说明「路由栈中不存在 NavDestination 页面时显示空白」（`arkui-ts/ts-basic-components-navigation.md`「hideNavBar」）；MAIN 是外层栈唯一页面（`LaunchPage.ets:54/58`、`PrivacyConsentPage.ets:32` 都用 `replace`）；MainPage 的 `NavDestination`（`:402`）没有 `onBackPressed`，全工程也没有拦截返回的代码。若成立，MainPage 的状态与监听全部销毁 | 真机确认后，在 MainPage 的 `NavDestination` 加 `onBackPressed`：内层栈为空时把应用移到后台并返回 true。✅ 已修（2026-12-11）：上述方案已实现（`moveAbilityToBackground()`），仍待在真机上确认根页返回行为 |
 | ~~M11~~ ✅ | ARKTS-016 | `:92/104/116/125/150/189/207/233/257/391` | 10 处静默吞异常：`:92/104/116/125/150/207/233` 为空 catch（只有注释或完全空）；`:189` Cookie 过期弹窗 catch（仅 `DialogDedup.release`）、`:257` 设备指纹弹窗 catch（仅 `onDeviceFpPromptClosed` + `DeviceFpCenter.dismiss`），均无日志或用户反馈；`:391` `.catch({})` 完全空。`scan-arkts.sh` 将 `ARKTS-016` 默认定为 Medium（文件含 `await` 时触发），本文件含 `await`，按工具口径计 Medium | 每处补一行 `Logger.warn`（含 `BusinessError.code`），或在确认无害处加 `// scan-ignore: ARKTS-016` 并注明原因 |
 
 ### Low（建议优化）
@@ -379,10 +379,10 @@ action: () => {
 |------|------|
 | Critical | 0 —— 无安全漏洞、无数据丢失、无阻断上架问题 |
 | High | 0 —— H1（窗口尺寸监听被验证弹窗注销）与 H2（返回手势关闭验证框后队列永久卡死）已于 `f038d03` 修复：`MainPage.windowSizeCallback` 字段 + 精确 `off`，`GeetestDialogUtil` 的 `settled` + `onWillDismiss` + `onDidDisappear` 收尾 |
-| Medium | 1 —— M10（M1 / M3 / M6 / M9 / M11 已于 2026-11-15 修复；M2 / M4 / M5 / M7 于 2026-12-11 修复；M8 已修；M10 待真机确认） |
+| Medium | 0 —— M10 已于 2026-12-11 修复（待真机回归）（M1 / M3 / M6 / M9 / M11 于 2026-11-15 修复；M2 / M4 / M5 / M7 于 2026-12-11 修复；M8 已修） |
 | Low | 0 —— L1 于 2026-12-11 修复（L4–L7 已于 2026-11-15 修复；L2 升 M11；L3 并入 M8） |
 
-按 skills 评级表：`0 Critical + 0 High` → **A**。债务点数 = 1×2 = **2**（2026-12-11 修复 M2/M4/M5/M7 与 L1 后；此前为 13）。
+按 skills 评级表：`0 Critical + 0 High` → **A**。债务点数 = **0**（2026-12-11 修复 M2/M4/M5/M7/M10 与 L1 后；此前为 13）。
 
 > **关于旧版 85 分的差异**：旧文档给的是"架构 17/20 + ArkTS 18/20 + 复用 16/20 + 异常 13/20 + 性能 15/15 + 代码质量 **6/5**"，总分 85。其中 `代码质量 6/5` 是非法分值，且"异常处理 13/20"没有转化为可执行的 High 项。新版只把会导致可见故障的问题计为 High（2026-10-27 复核后为 1 项，2026-10-29 复核后为 2 项）。
 

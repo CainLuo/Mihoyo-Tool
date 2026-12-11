@@ -341,6 +341,20 @@ export struct MainPage {
       })
       .backgroundColor(this.tm.current.colorPageBg)
     }
+    // Tab 根页按返回：内层栈为空时移到后台，避免把 MainPage 从根栈弹出显示空白页
+    .onBackPressed(() => {
+      if (this.stack.size() > 0) {
+        return false
+      }
+      const hostCtx = this.uiCtx?.getHostContext()
+      if (hostCtx === undefined || hostCtx === null) {
+        return false
+      }
+      (hostCtx as common.UIAbilityContext).moveAbilityToBackground().catch((e: Error) => {
+        Logger.warn('Main', 'moveAbilityToBackground failed: ' + e.message)
+      })
+      return true
+    })
     // Navigation 组件默认实现了底部 Tab 栏的延伸，无需手动设置 background 或 expandSafeArea
   }
 }
