@@ -5,7 +5,7 @@
  * - 人机验证队列优先，设备指纹提示等人机验证队列清空后再弹；
  * - Cookie 过期弹框独立处理，不参与人机验证 / 指纹提示的仲裁。
  *
- * 本类只保存非响应式的调度状态（isGeetestShowing 等不参与 build()），
+ * 本类只保存非响应式的调度状态（dialogState 等不参与 build()），
  * MainPage 侧的 @Monitor 仍保留在组件内，回调时委托到这里。
  */
 import { promptAction } from '@kit.ArkUI'
@@ -16,6 +16,13 @@ import { FailedAccountInfo, GeetestVerifyInput, Logger } from 'core'
 import { MainPageViewModel } from '../viewmodel/MainPageViewModel'
 import { getGameAccountLabel } from './MainDialogLabels'
 
+/** 当前显示的全局弹窗：单枚举避免 4 个 boolean 出现「两个同时显示」的非法状态 */
+export enum DialogState {
+  IDLE = 0,
+  GEETEST = 1,
+  FP_PROMPT = 2
+}
+
 export class MainDialogArbiter {
   private uiCtx: UIContext | null = null
   private stack: NavPathStack | null = null
@@ -23,9 +30,11 @@ export class MainDialogArbiter {
   private deviceFpInvalidSignal: DeviceFpInvalidSignal | null = null
   private viewModel: MainPageViewModel | null = null
 
-  private isGeetestShowing: boolean = false
+  /** 当前显示的弹窗（人机验证 / 设备指纹提示） */
+  private dialogState: DialogState = DialogState.IDLE
+  /** 人机验证请求被挂起（等待设备指纹提示关闭） */
   private isGeetestPending: boolean = false
-  private isFpPromptShowing: boolean = false
+  /** 设备指纹提示被挂起（等待人机验证队列清空） */
   private isFpPromptPending: boolean = false
   /** Cookie 过期弹框是否正在显示：队列串行处理，避免多个弹框叠加 */
   private isCookieDialogShowing: boolean = false
@@ -114,7 +123,7 @@ export class MainDialogArbiter {
   /** 设备指纹无效（5003 / 10041）：人机验证优先，队列清空后再提示 */
   onDeviceFpInvalid(signal: DeviceFpInvalidSignal, geetestQueueLength: number): void {
     // 人机验证框显示中或还有排队项：等验证队列处理完再提示
-    if (this.isGeetestShowing || geetestQueueLength > 0) {
+    if (this.dialogState === DialogState.GEETEST || geetestQueueLength > 0) {
       this.isFpPromptPending = true
       return
     }
@@ -127,7 +136,7 @@ export class MainDialogArbiter {
       return
     }
     // "设备指纹无效"提示显示中：等它关闭后再弹验证框
-    if (this.isFpPromptShowing) {
+    if (this.dialogState === DialogState.FP_PROMPT) {
       this.isGeetestPending = true
       return
     }
@@ -146,7 +155,7 @@ export class MainDialogArbiter {
     } catch (_) {
     }
     const label = getGameAccountLabel(this.uiCtx, signal.gameId, signal.roleUid, fallback)
-    this.isFpPromptShowing = true
+    this.dialogState = DialogState.FP_PROMPT
     ctx.getPromptAction().showDialog({
       title: $r('app.string.device_fp_invalid_title'),
       message: $r('app.string.device_fp_invalid_msg', label, signal.retcode),
@@ -185,7 +194,7 @@ export class MainDialogArbiter {
 
   /** "设备指纹无效"提示关闭：弹出挂起的人机验证框 */
   private onDeviceFpPromptClosed(): void {
-    this.isFpPromptShowing = false
+    this.dialogState = DialogState.IDLE
     if (this.isGeetestPending) {
       this.isGeetestPending = false
       const signal = this.geetestSignal
@@ -199,18 +208,17 @@ export class MainDialogArbiter {
 
   private async showCurrentGeetest(signal: GeetestSignal): Promise<void> {
     const item: GeetestQueueItem | null = signal.getCurrentItem()
-    if (item === null) {
+    const ctx = this.uiCtx
+    // 没有可显示的验证项（或上下文缺失）：仍要处理挂起的设备指纹提示
+    if (item === null || ctx === null) {
+      this.showPendingFpPrompt(signal)
       return
     }
 
     const progress = signal.getProgress()
-    const ctx = this.uiCtx
-    if (ctx === null) {
-      return
-    }
 
     // 弹出 Geetest 验证对话框
-    this.isGeetestShowing = true
+    this.dialogState = DialogState.GEETEST
     let result: GeetestVerifyInput | null = null
     try {
       result = await showGeetestDialog(
@@ -222,7 +230,7 @@ export class MainDialogArbiter {
     } catch (e) {
       Logger.error('MainPage', 'showGeetestDialog failed: ' + (e as Error).message)
     } finally {
-      this.isGeetestShowing = false
+      this.dialogState = DialogState.IDLE
     }
 
     // 处理结果
@@ -239,12 +247,18 @@ export class MainDialogArbiter {
       signal.resolveCancelCurrent()
     }
     // 人机验证队列全部处理完：弹出挂起的"设备指纹无效"提示
-    if (signal.queueLength === 0 && this.isFpPromptPending) {
-      this.isFpPromptPending = false
-      const fpSignal = this.deviceFpInvalidSignal
-      if (fpSignal !== null) {
-        this.showDeviceFpPrompt(fpSignal)
-      }
+    this.showPendingFpPrompt(signal)
+  }
+
+  /** 验证队列清空后弹出挂起的"设备指纹无效"提示（队列非空时留给下一个验证项） */
+  private showPendingFpPrompt(signal: GeetestSignal): void {
+    if (signal.queueLength !== 0 || !this.isFpPromptPending) {
+      return
+    }
+    this.isFpPromptPending = false
+    const fpSignal = this.deviceFpInvalidSignal
+    if (fpSignal !== null) {
+      this.showDeviceFpPrompt(fpSignal)
     }
   }
 
