@@ -35,6 +35,9 @@ export class ToolsViewModel {
   @Trace accountCount: number = 0;
   @Trace gameEntries: GameEntryVM[] = [];
 
+  /** 加载代际：多次 loadData 并发时只让最后一次的结果生效 */
+  private loadGeneration: number = 0;
+
   // DAO 无实例状态，复用同一实例即可，避免每个角色都 new 一次
   private readonly genshinConfigDao: GenshinMaterialTargetConfigDao = new GenshinMaterialTargetConfigDao();
   private readonly starRailConfigDao: StarRailMaterialTargetConfigDao = new StarRailMaterialTargetConfigDao();
@@ -46,11 +49,18 @@ export class ToolsViewModel {
    * 冷启动加载：读本地 DB，组装游戏入口列表。
    */
   async loadData(): Promise<void> {
+    const generation = ++this.loadGeneration;
     await CoreInitializer.waitForReady();
+    if (generation !== this.loadGeneration) {
+      return;
+    }
     this.viewState = ViewState.LOADING;
 
     try {
       const accounts = await CoreInitializer.bbsRepository.getAllAccounts();
+      if (generation !== this.loadGeneration) {
+        return;
+      }
       this.accountCount = accounts.length;
 
       if (accounts.length === 0) {
@@ -59,9 +69,16 @@ export class ToolsViewModel {
         return;
       }
 
-      this.gameEntries = await this.buildGameEntries(accounts);
+      const entries = await this.buildGameEntries(accounts);
+      if (generation !== this.loadGeneration) {
+        return;
+      }
+      this.gameEntries = entries;
       this.viewState = ViewState.DATA;
     } catch (error) {
+      if (generation !== this.loadGeneration) {
+        return;
+      }
       const msg = error instanceof Error ? error.message : `${error}`;
       Logger.error(TAG, `loadData failed: ${msg}`);
       // 读取失败不是「没有账号」：置 ERROR，否则用户看到空态且没有重试入口

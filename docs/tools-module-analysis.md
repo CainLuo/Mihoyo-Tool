@@ -69,7 +69,7 @@ ToolsViewModel.loadData()                                     :51-74
 | STATE-008 | `build()` 是纯函数 | ✅ | `ToolsPage.ets:42-101` / `GameEntryCard.ets:19-68` 无 await / 赋值副作用；`statusText` getter 只读 `entry` |
 | PARAM-DEFAULT（自定义） | `@Param` 默认值不构造对象 | ⚠️ Medium | `GameEntryCard.ets:14` `@Param entry: GameEntryVM = new GameEntryVM()`（已记 M4）；checklist 无对应条目 |
 | LIFE-001 | `aboutToDisappear` 取消订阅 / 定时器 | ✅（不适用） | 三文件无定时器、无订阅；`ToolsPage.ets` 无 `aboutToDisappear` |
-| LIFE-002 | 长任务检查 cancellation token | ⚠️ Medium | `ToolsViewModel.loadData()`（`:51-74`）无代际 / 取消标记，`aboutToAppear` 与 `@Monitor` 触发的多次加载可交错写回（已记 M5） |
+| LIFE-002 | 长任务检查 cancellation token | ✅ 已修（2026-12-11） | `ToolsViewModel.loadData()`（`:51-74`）原无代际 / 取消标记，多次加载可交错写回；现加 `loadGeneration` 代际号，每个 await 后比对 |
 | LIFE-004 | 跳转前清理弹窗 / Loading | ✅ | 本模块无弹窗；跳转只走 `detailStack.pushPathByName`（`ToolsPage.ets:66 / 122`） |
 | MONITOR-PATH（自定义） | `@Monitor` 路径不硬编码 | ⚠️ Low | `ToolsPage.ets:37` 监听 `'signal.version'` 字符串，`ToolsViewModelKeys`（`ToolsViewModel.ets:33-40`）已就位但未用于此路径（已记 L2） |
 | PERF-001 | 无 `forEach + await` | ✅ | `ToolsViewModel` 用 `for` 循环串行 await（串行属 N+1 问题，见 M2） |
@@ -154,12 +154,13 @@ Text($r('app.string.tools_arrow_forward'))
 - **建议修复**：移除默认值（`@Param entry: GameEntryVM`），Preview 显式传入构造好的 entry；属行为修复，与其他重构分开提交。
 - **参考**：checklist 无对应条目（原标 STATE-008 实为"`build()` 是纯函数"，不符），编号为本目录自定义
 
-### 5. [LIFE-002 · Medium] `loadData()` 无代际 / 取消标记，多次加载可交错写回（原 H1，降级）
+### 5. [LIFE-002 · Medium] `loadData()` 无代际 / 取消标记，多次加载可交错写回（原 H1，降级）——✅ 已修（2026-12-11）
 
 - **位置**：`features/material/src/main/ets/viewmodel/ToolsViewModel.ets:51-74`；触发点 `ToolsPage.ets:30`（`aboutToAppear`）与 `ToolsPage.ets:37-40`（`@Monitor('signal.version')`）
 - **问题**：`loadData()` 是 async 方法，内部依次 await `getAllAccounts()`、`getGameRoles()`（循环）、`hasComputeData()`（每角色一次 DB 查询），没有 generation / disposed 标记。`AccountSignal.notify()` 由登录、删号、刷新 Cookie、三游戏目标配置保存触发（`LoginPage.ets:57`、`AccountDetailPage.ets:34`、`AccountDetailViewModel.ets:84`、`*MaterialTargetConfigViewModel` 各 1 处），每次都会再起一轮加载；两轮交错时后完成者覆盖先完成者，若中间 DB 已变化就可能写回旧结果。另外每轮开头都把 `viewState` 置回 `LOADING`（`:53`），列表会整块闪成转圈。
 - **为何不是 High**：原文假设"切 Tab / 页面销毁后仍写状态"，但 `Tools` 在 `MainPage.ets:451-452` 以 `.visibility()` 切换、常驻挂载，切 Tab **不会**销毁；`ToolsPage.ets` 也没有 `aboutToDisappear`。页面真正销毁只随 `Main` 一起，此时写入已无 UI 可见。按 README §1 "用户能否感知故障"的口径，剩下的交错覆盖需要"加载期间 DB 变化 + 先发后至"同时成立，属技术债。
 - **建议修复**：加 `loadSeq` 代际号，每轮自增并在每个 await 后比对；`LOADING` 只在首次加载时设置，后续刷新保留旧列表。
+- **状态**：✅ 已修（2026-12-11）：`loadGeneration` 代际号在 `waitForReady` / `getAllAccounts` / `buildGameEntries` 三个 await 后比对，过期轮次直接返回，不再写回旧结果。刷新时仍会短暂显示 LOADING（未改加载态策略）。
 - **参考**：`references/checklist.md` § 4 · LIFE-002
 
 ### 6. [KIT-005 引申 · Medium] 加载失败被显示为"无账号"登录引导
@@ -316,7 +317,7 @@ grep -rEn "'›'" --include='*.ets' features/material/src/main/ets/
 
 ### 已知问题归属
 
-- `LIFE-002`（Medium，原 High 降级）：`loadData()` 无代际标记。M1 未修（会改变并发语义），保留在 Refactor_Spec §11 遗留。
+- `LIFE-002`（Medium，原 High 降级）：`loadData()` 无代际标记——✅ 已修（2026-12-11），见 §5。
 - 加载失败落到登录引导（Medium 6）：行为变更，单独提交，M1 未修。
 - `N+1`（每个角色一次 `findOne`）：M1 已复用 DAO 实例、去掉每角色 new；批量查询需 core 增加 DAO 方法，留给 core / M7。
 - `STRING-001` / `PARAM-DEFAULT`：M1 已修复（资源化箭头、`@Require`）。
