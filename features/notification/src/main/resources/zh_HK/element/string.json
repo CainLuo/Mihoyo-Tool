@@ -123,6 +123,10 @@
     {
       "name": "notification_stamina_max_unknown",
       "value": "/ —"
+    },
+    {
+      "name": "notification_toggle_unavailable",
+      "value": "無法取得應用上下文，請重新開啟通知設定頁"
     }
   ]
 }

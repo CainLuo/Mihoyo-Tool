@@ -78,7 +78,7 @@ NotificationSettings (@ComponentV2)
 
 | 风险 | 级别 | 说明 |
 |------|------|------|
-| abilityContext 为 null | ⚠️ 低 | 仅 `getHostContext()` 返回 `undefined` 时出现（`NotificationSettingsPage.ets:17-20`）。已核实唯一消费方 `NotificationMasterToggle`（`:30`）有 `if (this.context === null) { return }`，**不会崩溃**；但用户点总开关会静默无响应，无提示/重试 |
+| abilityContext 为 null | ✅ 已修（2026-12-11） | 仅 `getHostContext()` 返回 `undefined` 时出现（`NotificationSettingsPage.ets:17-20`）。原实现直接 `return`，用户点总开关静默无响应；现 `NotificationMasterToggle` 先回退到 `getUIContext().getHostContext()`，仍取不到时用 Snackbar 提示 |
 
 **安全结论：通过（存在需关注项）**
 
@@ -131,7 +131,7 @@ NotificationSettings (@ComponentV2)
 ### 已知问题归属
 
 - Medium（改阈值 / 一键满值只取消不重排）：✅ **已修（2026-12-10）**。`onThresholdChange` 保存后先 `cancelByAccountGame` 再 `onDailyNotesSynced()`；`onFullValueShortcut` 循环内逐个 `cancelByAccountGame`，最后统一 `onDailyNotesSynced()`。改完立刻按新阈值重建提醒，不再等下次同步。
-- Low（`abilityContext` 为 null 时开关静默无响应，不崩溃）：**未修**，保留。
+- Low（`abilityContext` 为 null 时开关静默无响应，不崩溃）——✅ 已修（2026-12-11）：`NotificationMasterToggle` 增加宿主上下文回退，取不到时提示 `notification_toggle_unavailable`。
 - Low（`@Monitor` 路径未用常量）：**未修**，`NotificationSection` 仍在用字面量路径。
 - 结构提示（页面仅 40 行空壳）：保持现状，不拆。
 

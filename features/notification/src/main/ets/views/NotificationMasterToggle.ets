@@ -2,7 +2,7 @@
  * NotificationMasterToggle — 通知总开关行
  */
 import { common } from '@kit.AbilityKit'
-import { ThemeFonts, themeManager, ThemeManager } from 'basic'
+import { FeedbackType, showFeedback, ThemeFonts, themeManager, ThemeManager } from 'basic'
 import { NotificationSettingsViewModel } from '../viewmodel/NotificationSettingsViewModel'
 
 @ComponentV2
@@ -10,6 +10,15 @@ export struct NotificationMasterToggle {
   @Param vm: NotificationSettingsViewModel = new NotificationSettingsViewModel()
   @Param context: common.UIAbilityContext | null = null
   @Local private tm: ThemeManager = themeManager
+
+  /** 页面没传 context 时回退到宿主上下文，避免开关点了没反应 */
+  private get abilityContext(): common.UIAbilityContext | null {
+    if (this.context !== null) {
+      return this.context
+    }
+    const hostCtx = this.getUIContext().getHostContext()
+    return hostCtx === undefined || hostCtx === null ? null : hostCtx as common.UIAbilityContext
+  }
 
   build() {
     Row() {
@@ -26,8 +35,12 @@ export struct NotificationMasterToggle {
 
       Toggle({ type: ToggleType.Switch, isOn: this.vm.isEnabled })
         .onChange((isOn: boolean) => {
-          if (this.context === null) { return }
-          this.vm.onToggleEnabled(this.context, isOn).catch((_: Error | object) => {})
+          const ctx = this.abilityContext
+          if (ctx === null) {
+            showFeedback(this.getUIContext(), FeedbackType.ERROR, $r('app.string.notification_toggle_unavailable'))
+            return
+          }
+          this.vm.onToggleEnabled(ctx, isOn).catch((_: Error | object) => {})
         })
         .selectedColor($r('app.color.color_primary'))
     }
