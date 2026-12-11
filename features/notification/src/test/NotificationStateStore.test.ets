@@ -1,5 +1,9 @@
 import { describe, it, expect } from '@ohos/hypium';
-import { decodeNotifyMarker, decodeStateEntry } from '../main/ets/model/service/NotificationStateStore';
+import {
+  decodeNotifyMarker,
+  decodeStateEntry,
+  extractKeysForAccount,
+} from '../main/ets/model/service/NotificationStateStore';
 
 export default function notificationStateStoreTest() {
   describe('NotificationStateStore.decodeStateEntry', () => {
@@ -26,6 +30,44 @@ export default function notificationStateStoreTest() {
       if (entry !== null) {
         expect(entry.reminderId).assertEqual(0);
       }
+    });
+
+  });
+
+  describe('NotificationStateStore.extractKeysForAccount', () => {
+
+    it('只挑该账号的基础 key，去重并忽略其他账号', 0, () => {
+      const all = [
+        'acc1_role1_genshin_rid',
+        'acc1_role1_genshin_rt',
+        'acc1_role1_genshin_nth',
+        'acc1_role2_starrail_rid',
+        'acc2_role3_genshin_rid',
+      ];
+      const keys = extractKeysForAccount(all, 'acc1');
+      expect(keys.length).assertEqual(2);
+      expect(keys.indexOf('acc1_role1_genshin') >= 0).assertTrue();
+      expect(keys.indexOf('acc1_role2_starrail') >= 0).assertTrue();
+      expect(keys.indexOf('acc2_role3_genshin') < 0).assertTrue();
+    });
+
+    it('按完整账号前缀匹配，不误伤前缀相同的账号', 0, () => {
+      const all = ['acc1_role1_genshin_rid', 'acc12_role1_genshin_rid'];
+      const keys = extractKeysForAccount(all, 'acc1');
+      expect(keys.length).assertEqual(1);
+      expect(keys[0]).assertEqual('acc1_role1_genshin');
+    });
+
+    it('无后缀的未知条目被忽略', 0, () => {
+      const all = ['acc1_unknown', 'acc1_role1_genshin_rid'];
+      const keys = extractKeysForAccount(all, 'acc1');
+      expect(keys.length).assertEqual(1);
+      expect(keys[0]).assertEqual('acc1_role1_genshin');
+    });
+
+    it('空账号或无匹配返回空数组', 0, () => {
+      expect(extractKeysForAccount(['acc1_role1_genshin_rid'], '').length).assertEqual(0);
+      expect(extractKeysForAccount(['acc2_role1_genshin_rid'], 'acc1').length).assertEqual(0);
     });
 
   });

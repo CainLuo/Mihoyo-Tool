@@ -50,6 +50,81 @@ class StaminaSchedule {
   delaySeconds: number = 0;
 }
 
+/**
+ * 本轮系统代理提醒的缓存。
+ *
+ * 每轮同步只调一次 getValidReminders()，之后按发布 / 取消本地维护：
+ * 原来每个角色都要查一次系统（配额 + 复用判断），角色多时是 O(N) 次 IPC。
+ * 同一份数据也用于状态表对账：系统里已不存在的 reminderId 就是孤儿条目。
+ */
+class ValidReminderCache {
+  /** null 表示查询失败：复用判断按「不存在」处理，配额按 0 计（真超限时系统会拒绝发布并记日志） */
+  private ids: number[] | null = null;
+  /** 因配额已满被跳过的角色 key（本轮结束后统一记一条 warn） */
+  readonly skipped: string[] = [];
+
+  static async load(): Promise<ValidReminderCache> {
+    const cache = new ValidReminderCache();
+    try {
+      // getAllValidReminders 带 reminderId（getValidReminders 只有请求体）；count 用 id 数组长度
+      const reminders = await reminderAgentManager.getAllValidReminders();
+      const ids: number[] = [];
+      for (let i = 0; i < reminders.length; i++) {
+        ids.push(reminders[i].reminderId);
+      }
+      cache.ids = ids;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : `${e}`;
+      Logger.warn(TAG, `getValidReminders failed: ${msg}`);
+      cache.ids = null;
+    }
+    return cache;
+  }
+
+  /** 系统里是否仍有该 reminderId；查询失败按「不存在」处理，宁可重建也不要漏提醒 */
+  isAlive(reminderId: number): boolean {
+    const ids = this.ids;
+    return ids !== null && ids.indexOf(reminderId) >= 0;
+  }
+
+  /** 当前已注册的提醒数 */
+  get used(): number {
+    return this.ids === null ? 0 : this.ids.length;
+  }
+
+  /** 是否还有配额 */
+  hasRoom(): boolean {
+    return this.used < GameStaminaConstants.REMINDER_LIMIT;
+  }
+
+  /** 记录本轮新发布的提醒 */
+  add(reminderId: number): void {
+    if (this.ids !== null) {
+      this.ids.push(reminderId);
+    }
+  }
+
+  /** 记录本轮取消掉的提醒（腾出配额） */
+  remove(reminderId: number): void {
+    if (this.ids !== null) {
+      this.ids = this.ids.filter((id: number) => id !== reminderId);
+    }
+  }
+
+  skip(key: string): void {
+    this.skipped.push(key);
+  }
+
+  /** 用系统里的存活 id 对账状态表，返回清掉的孤儿条目数 */
+  async reconcile(): Promise<number> {
+    const ids = this.ids;
+    if (ids === null) {
+      return 0;
+    }
+    return NotificationStateStore.getInstance().pruneStaleEntries(ids);
+  }
+}
+
 export class StaminaNotificationService {
   private static _instance: StaminaNotificationService | null = null;
   private context: common.UIAbilityContext | null = null;
@@ -149,6 +224,14 @@ export class StaminaNotificationService {
       return;
     }
 
+    // 本轮只查一次系统提醒：先与状态表对账（清掉系统里已不存在的 reminderId），
+    // 后续配额与复用判断都读这份内存快照
+    const reminders = await ValidReminderCache.load();
+    const prunedEntries = await reminders.reconcile();
+    if (prunedEntries > 0) {
+      Logger.info(TAG, `state reconcile: removed ${prunedEntries} orphan entries`);
+    }
+
     const isMergedStyle = globalSettings.style === NotificationStyle.STYLE_B;
     // 全部已达标角色（合并文案要展示完整列表）
     const mergedSchedules: StaminaSchedule[] = [];
@@ -164,7 +247,7 @@ export class StaminaNotificationService {
         for (const role of roles) {
           const schedule = await this.resolveSchedule(
             account.uid, accountNickname, role.roleId, role.gameId,
-            role.nickname, role.server,
+            role.nickname, role.server, reminders,
           );
           if (schedule === null) {
             continue;
@@ -184,12 +267,22 @@ export class StaminaNotificationService {
               await this.publishTimerReminder(
                 schedule,
                 `${schedule.staminaName}已达阈值 ${schedule.threshold}/${schedule.maxStamina}`,
+                reminders,
               );
             }
           } else {
-            await this.dispatchImmediateOrTimer(schedule);
+            await this.dispatchImmediateOrTimer(schedule, reminders);
           }
         }
+      }
+
+      // 配额已满时逐条只记 warn 很难定位影响范围，这里汇总一次
+      if (reminders.skipped.length > 0) {
+        Logger.warn(
+          TAG,
+          `reminder limit reached (${reminders.used}/${GameStaminaConstants.REMINDER_LIMIT}), ` +
+          `skipped ${reminders.skipped.length} roles: ${reminders.skipped.join(', ')}`,
+        );
       }
 
       // STYLE_B：有新跨越时发布合并通知（内容包含全部达标角色）
@@ -299,6 +392,7 @@ export class StaminaNotificationService {
     gameId: GameId,
     roleNickname: string,
     server: string,
+    reminders: ValidReminderCache,
   ): Promise<StaminaSchedule | null> {
     const snapshot = await StaminaNoteReader.read(accountId, roleUid, gameId);
     if (snapshot === null) {
@@ -330,7 +424,7 @@ export class StaminaNotificationService {
     // 数据没变且系统里提醒仍在：复用已有提醒，避免每次同步都取消重建（系统通知列表抖动）
     const existingEntry = await NotificationStateStore.getInstance().getEntry(key);
     if (existingEntry !== null) {
-      const alive = await this.isReminderAlive(existingEntry.reminderId);
+      const alive = reminders.isAlive(existingEntry.reminderId);
       if (StaminaThresholdCalculator.canReuseReminder(
         existingEntry.recoveryTimeSnapshot, snapshot.recoveryTime,
         existingEntry.threshold, threshold,
@@ -340,7 +434,7 @@ export class StaminaNotificationService {
         return null;
       }
     }
-    await this.cancelExistingReminder(key);
+    await this.cancelExistingReminder(key, reminders);
 
     const schedule = new StaminaSchedule();
     schedule.key = key;
@@ -358,34 +452,19 @@ export class StaminaNotificationService {
     return schedule;
   }
 
-  /**
-   * 系统中是否仍存在该 reminderId。
-   *
-   * 用户手动清除通知、系统清理或卸载重装后，状态表里的 reminderId 会变成孤儿，
-   * 此时不能复用，必须重新调度。查询失败时按「不存在」处理，宁可重建也不要漏提醒。
-   */
-  private async isReminderAlive(reminderId: number): Promise<boolean> {
-    try {
-      const reminders = await reminderAgentManager.getAllValidReminders();
-      for (let i = 0; i < reminders.length; i++) {
-        if (reminders[i].reminderId === reminderId) {
-          return true;
-        }
-      }
-      return false;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
-      Logger.warn(TAG, `getAllValidReminders failed: ${msg}`);
-      return false;
-    }
-  }
-
   /** 取消该 key 已注册的旧提醒并清除状态 */
-  private async cancelExistingReminder(key: string): Promise<void> {
+  private async cancelExistingReminder(
+    key: string,
+    reminders: ValidReminderCache | null = null,
+  ): Promise<void> {
     const existingEntry = await NotificationStateStore.getInstance().getEntry(key);
     if (existingEntry !== null && existingEntry.reminderId >= 0) {
       try {
         await reminderAgentManager.cancelReminder(existingEntry.reminderId);
+        // 腾出来的槽位本轮可以继续用（同步轮内传入缓存，单点取消不传）
+        if (reminders !== null) {
+          reminders.remove(existingEntry.reminderId);
+        }
       } catch (e) {
         const msg = e instanceof Error ? e.message : `${e}`;
         Logger.warn(TAG, `cancelReminder failed for ${key}: ${msg}`);
@@ -395,7 +474,10 @@ export class StaminaNotificationService {
   }
 
   /** STYLE_A：已达标立即通知，否则注册代理提醒 */
-  private async dispatchImmediateOrTimer(schedule: StaminaSchedule): Promise<void> {
+  private async dispatchImmediateOrTimer(
+    schedule: StaminaSchedule,
+    reminders: ValidReminderCache,
+  ): Promise<void> {
     Logger.info(
       TAG,
       `checkAndSchedule: ${schedule.gameId}/${schedule.roleUid} ` +
@@ -421,6 +503,7 @@ export class StaminaNotificationService {
       await this.publishTimerReminder(
         schedule,
         `${schedule.staminaName}已达 ${schedule.currentStamina}/${schedule.maxStamina}，请及时消耗`,
+        reminders,
       );
     }
   }
@@ -539,14 +622,15 @@ export class StaminaNotificationService {
    * 注册系统级代理提醒（STYLE_A / STYLE_B 共用）。
    * 到期后系统会唤醒 App，App 启动时调用 onDailyNotesSynced() 重新检查。
    */
-  private async publishTimerReminder(schedule: StaminaSchedule, body: string): Promise<void> {
+  private async publishTimerReminder(
+    schedule: StaminaSchedule,
+    body: string,
+    reminders: ValidReminderCache,
+  ): Promise<void> {
     try {
-      const count = await this.getReminderCount();
-      if (count >= GameStaminaConstants.REMINDER_LIMIT) {
-        Logger.warn(
-          TAG,
-          `reminder limit reached (${count}/${GameStaminaConstants.REMINDER_LIMIT}), skip: ${schedule.key}`,
-        );
+      // 配额用本轮快照判断，不再逐角色走一次系统 IPC；跳过的角色在本轮结束时统一记日志
+      if (!reminders.hasRoom()) {
+        reminders.skip(schedule.key);
         return;
       }
 
@@ -575,9 +659,11 @@ export class StaminaNotificationService {
       Logger.info(
         TAG,
         `publishTimerReminder: publishing reminder for ${schedule.key}, ` +
-        `delay=${schedule.delaySeconds}s, current count=${count}`,
+        `delay=${schedule.delaySeconds}s, current count=${reminders.used}`,
       );
       const reminderId = await reminderAgentManager.publishReminder(reminder);
+      // 本轮后续角色按新数量判断配额
+      reminders.add(reminderId);
       Logger.info(TAG, `publishTimerReminder: SUCCESS, reminderId=${reminderId} for ${schedule.key}`);
 
       await this.saveState(schedule.key, reminderId, schedule.recoveryTimeSnapshot, schedule.threshold);
