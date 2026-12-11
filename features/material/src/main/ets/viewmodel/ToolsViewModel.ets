@@ -64,7 +64,8 @@ export class ToolsViewModel {
     } catch (error) {
       const msg = error instanceof Error ? error.message : `${error}`;
       Logger.error(TAG, `loadData failed: ${msg}`);
-      this.viewState = ViewState.EMPTY;
+      // 读取失败不是「没有账号」：置 ERROR，否则用户看到空态且没有重试入口
+      this.viewState = ViewState.ERROR;
     }
   }
 

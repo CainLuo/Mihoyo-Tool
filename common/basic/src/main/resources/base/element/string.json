@@ -25,6 +25,18 @@
       "value": "重试"
     },
     {
+      "name": "common_load_failed_title",
+      "value": "加载失败"
+    },
+    {
+      "name": "common_load_failed_desc",
+      "value": "读取本地数据时出错，请点击重试。若反复失败，请重启应用。"
+    },
+    {
+      "name": "common_load_failed_retry",
+      "value": "重试"
+    },
+    {
       "name": "home_game_count_format",
       "value": "%d 个游戏"
     },

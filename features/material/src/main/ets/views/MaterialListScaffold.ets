@@ -14,6 +14,8 @@ import {
   SegmentedTabBar,
   SegmentedTabItem,
   PrimaryButtonModifier,
+  PlaceholderView,
+  PlaceholderState,
 } from 'basic'
 import {
   CharacterMaterialVM,
@@ -37,6 +39,8 @@ export struct MaterialListScaffold {
   /** 当前选中信息，随「更改配置」菜单传给目标配置页 */
   @Param selection: MaterialTargetConfigParam | null = null
   @Param onSync: () => void = () => {}
+  /** 加载失败时点「重试」重新读取数据 */
+  @Param onRetry: () => void = () => {}
   @Param onToggleViewMode: () => void = () => {}
   @Param onToggleCharacterExpand: (characterId: string) => void = (_: string) => {}
 
@@ -104,6 +108,20 @@ export struct MaterialListScaffold {
           .width(this.tm.current.full)
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
+        } else if (this.viewState === ViewState.ERROR) {
+          // 读取本地数据失败：与「没有材料」区分，提供重试入口
+          PlaceholderView({
+            state: {
+              icon: '⚠️',
+              title: $r('app.string.common_load_failed_title'),
+              description: $r('app.string.common_load_failed_desc'),
+              buttonText: $r('app.string.common_load_failed_retry'),
+              isButtonEnabled: !this.isSyncing,
+              onButtonTap: () => {
+                this.onRetry()
+              }
+            } as PlaceholderState
+          })
         } else if (this.viewState === ViewState.EMPTY) {
           Column({ space: this.tm.current.font20 }) {
             Text('📦')

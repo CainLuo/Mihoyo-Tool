@@ -25,6 +25,18 @@
       "value": "Retry"
     },
     {
+      "name": "common_load_failed_title",
+      "value": "Load Failed"
+    },
+    {
+      "name": "common_load_failed_desc",
+      "value": "Could not read local data. Tap retry. If it keeps failing, restart the app."
+    },
+    {
+      "name": "common_load_failed_retry",
+      "value": "Retry"
+    },
+    {
       "name": "my_account_role_count",
       "value": "%d game roles"
     },

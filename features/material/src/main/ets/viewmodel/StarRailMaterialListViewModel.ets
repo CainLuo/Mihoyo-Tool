@@ -162,7 +162,8 @@ export class StarRailMaterialListViewModel {
     } catch (error) {
       const msg = error instanceof Error ? error.message : `${error}`;
       Logger.error(TAG, `loadData failed: ${msg}`);
-      this.viewState = ViewState.EMPTY;
+      // 读取失败不是「没有材料」：置 ERROR，页面显示错误态和重试按钮
+      this.viewState = ViewState.ERROR;
     }
   }
 

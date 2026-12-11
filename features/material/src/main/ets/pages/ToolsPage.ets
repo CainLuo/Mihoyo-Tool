@@ -44,6 +44,20 @@ export struct ToolsPage {
         .width(this.tm.current.full)
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
+      } else if (this.vm.viewState === ViewState.ERROR) {
+        // 读取失败：与「没有账号」区分，提供重试入口
+        PlaceholderView({
+          state: {
+            icon: '⚠️',
+            title: $r('app.string.common_load_failed_title'),
+            description: $r('app.string.common_load_failed_desc'),
+            buttonText: $r('app.string.common_load_failed_retry'),
+            isButtonEnabled: true,
+            onButtonTap: () => {
+              this.vm.loadData()
+            }
+          } as PlaceholderState
+        })
       } else if (this.vm.viewState === ViewState.EMPTY) {
         // 空态视图
         PlaceholderView({

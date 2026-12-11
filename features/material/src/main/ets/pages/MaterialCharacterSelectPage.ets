@@ -63,6 +63,20 @@ export struct MaterialCharacterSelectPage {
           .width(this.tm.current.full)
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
+        } else if (this.vm.viewState === ViewState.ERROR) {
+          // 读取失败：与「没有角色」区分，提供重试入口
+          PlaceholderView({
+            state: {
+              icon: '⚠️',
+              title: $r('app.string.common_load_failed_title'),
+              description: $r('app.string.common_load_failed_desc'),
+              buttonText: $r('app.string.common_load_failed_retry'),
+              isButtonEnabled: true,
+              onButtonTap: () => {
+                this.vm.init(this.gameId, this.param !== null ? this.param.accountId : '')
+              }
+            } as PlaceholderState
+          })
         } else if (this.vm.viewState === ViewState.EMPTY) {
           // 空态视图
           PlaceholderView({

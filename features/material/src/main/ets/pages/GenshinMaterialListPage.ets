@@ -31,6 +31,7 @@ export struct GenshinMaterialListPage {
       isSyncing: this.vm.isSyncing,
       selection: this.vm.getSelection(),
       onSync: () => { this.vm.syncComputeData() },
+      onRetry: () => { this.vm.init(this.param) },
       onToggleViewMode: () => { this.vm.toggleViewMode() },
       onToggleCharacterExpand: (characterId: string) => { this.vm.toggleCharacterExpand(characterId) }
     })

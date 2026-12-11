@@ -25,6 +25,18 @@
       "value": "重試"
     },
     {
+      "name": "common_load_failed_title",
+      "value": "載入失敗"
+    },
+    {
+      "name": "common_load_failed_desc",
+      "value": "讀取本機資料時發生錯誤，請點擊重試。若反覆失敗，請重新啟動應用程式。"
+    },
+    {
+      "name": "common_load_failed_retry",
+      "value": "重試"
+    },
+    {
       "name": "my_account_role_count",
       "value": "%d 個遊戲角色"
     },
