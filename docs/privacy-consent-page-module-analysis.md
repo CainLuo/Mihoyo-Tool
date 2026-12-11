@@ -87,14 +87,14 @@ PrivacyConsentPage (@ComponentV2)
 |------|------|------|
 | `terminateSelf()` 不可逆操作 | ℹ️ 低（预期行为） | 用户点击"不同意，退出"直接销毁应用，无二次确认；从合规流程设计角度这是预期设计，仅记录 |
 | 协议不足一屏时无法继续 | ✅ 已修（2026-11-02） | `PrivacyConsentWebView.ets:22` 现在先判断 `sh<=ih` 直接上报到底并监听 `resize`，内容不够一屏时按钮即可用；修复前只在 `sh>ih` 时回调，"同意"与"不同意，退出"都不可点（`PrivacyConsentFooter.ets:42 / 57 / 69`），用户无法进入也无法通过按钮退出 |
-| async/await 异常传播路径 | ⚠️ **中** | `setAgreed` 失败时仅 `Logger.error` 但仍 `RouterUtil.replace(MAIN)`（`:29-35`），可能出现"未落盘同意记录就进主界面"；建议 catch 中显示 Toast 或停在原页重试 |
+| async/await 异常传播路径 | ✅ 已修（2026-12-11） | `setAgreed` 失败时 `agree()` 返回 false，页面显示 Toast 并留在原页；原行为是仅 `Logger.error` 但仍 `RouterUtil.replace(MAIN)`，可能出现"未落盘同意记录就进主界面" |
 
 **安全结论：通过（存在轻微瑕疵）**
 
 ## 6. 风险清单
 
 - [x] **高优先级**（✅ 2026-11-02 已修）：协议/政策内容不足一屏时永远无法"滑到底"，用户卡死在隐私页。滚动检测脚本的条件是 `if(sh>ih && st+ih>=sh-50)`（`components/privacyconsent/PrivacyConsentWebView.ets:22`），`sh` 取 `max(body.scrollHeight, documentElement.scrollHeight)`，内容短于视口时 `sh == ih`，`onReachedBottom` 一次也不会触发；`setTimeout(check,500)`（`:27`）同样被这个条件拦下。于是 `canProceed` 恒为 false，"下一步"、"同意并继续"、"不同意，退出"三个按钮全部禁用（`PrivacyConsentFooter.ets:42 / 57 / 69`）。`LegalI18nRouter.ets:24` 对非中文、非英文的系统语言返回无后缀的 fallback 文件，而 `rawfile/legal/privacy.html` / `terms.html` 只有 1.5 KB 左右的占位文本（正文约 10 行），任何手机都一屏装得下——**系统语言为日语、韩语等时必现**；中文版在平板 / 折叠屏展开态也可能不足一屏。建议条件改为 `st+ih>=sh-50`（去掉 `sh>ih`，不足一屏即视为已读），并让"不同意，退出"不受阅读进度限制（行为修复，单独提交）
-- [ ] **中优先级**：`handleAgree()` 写库失败后仍执行 `RouterUtil.replace(MAIN)`，可能导致用户未保存同意记录就进入主界面；建议 catch 分支显示 Toast 或返回重试（2026-11-12 仅把 `setAgreed` 收进 `PrivacyConsentViewModel.agree()`，失败仍只记日志，行为未变）
+- [x] **中优先级**：`handleAgree()` 写库失败后仍执行 `RouterUtil.replace(MAIN)`——✅ 已修（2026-12-11）：`agree()` 改为返回 boolean，失败时留在当前页并 Toast 提示，不再跳转。原问题：，可能导致用户未保存同意记录就进入主界面；建议 catch 分支显示 Toast 或返回重试（2026-11-12 仅把 `setAgreed` 收进 `PrivacyConsentViewModel.agree()`，失败仍只记日志，行为未变）
 - [ ] **低优先级**：两步流程无进度指示（如步骤条），用户可能不确定当前处于第几步
 
 *本文档仅分析，不修改代码。*

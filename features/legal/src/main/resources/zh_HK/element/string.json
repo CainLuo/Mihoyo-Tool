@@ -23,6 +23,10 @@
     {
       "name": "privacy_consent_scroll_hint",
       "value": "請滑動閱讀全部內容後繼續"
+    },
+    {
+      "name": "privacy_consent_agree_failed",
+      "value": "儲存同意記錄失敗，請重試"
     }
   ]
 }

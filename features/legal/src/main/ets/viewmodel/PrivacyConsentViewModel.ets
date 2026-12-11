@@ -55,13 +55,15 @@ export class PrivacyConsentViewModel {
 
   /**
    * 记录用户已同意隐私协议。
-   * 写库失败只记日志，调用方仍继续跳转（与原页面行为一致）。
+   * 返回是否写入成功：失败时调用方不跳转，提示用户重试，避免未保存同意记录就进入主界面。
    */
-  async agree(ctx: common.UIAbilityContext): Promise<void> {
+  async agree(ctx: common.UIAbilityContext): Promise<boolean> {
     try {
       await LegalPreferences.setAgreed(ctx);
+      return true;
     } catch (e) {
       Logger.error(TAG, `setAgreed failed: ${(e as Error).message}`);
+      return false;
     }
   }
 }

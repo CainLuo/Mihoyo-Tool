@@ -48,9 +48,29 @@ export struct PrivacyConsentPage {
   }
 
   private async handleAgree(): Promise<void> {
-    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    await this.vm.agree(ctx);
+    const hostCtx = this.getUIContext().getHostContext();
+    if (hostCtx === undefined || hostCtx === null) {
+      Logger.error(TAG, 'handleAgree: hostContext is null');
+      this.showAgreeFailed();
+      return;
+    }
+    // 写库失败时不跳转，否则用户未保存同意记录就进入主界面（下次启动会再弹一次）
+    const agreed = await this.vm.agree(hostCtx as common.UIAbilityContext);
+    if (!agreed) {
+      this.showAgreeFailed();
+      return;
+    }
     RouterUtil.replace(AppRoutes.MAIN);
+  }
+
+  private showAgreeFailed(): void {
+    try {
+      this.getUIContext().getPromptAction().showToast({
+        message: $r('app.string.privacy_consent_agree_failed')
+      });
+    } catch (_e) {
+      // 提示失败时留在当前页，用户可再点一次
+    }
   }
 
   private handleDisagree(): void {

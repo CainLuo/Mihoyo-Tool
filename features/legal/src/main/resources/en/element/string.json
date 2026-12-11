@@ -23,6 +23,10 @@
     {
       "name": "privacy_consent_scroll_hint",
       "value": "Please scroll to read all content before continuing"
+    },
+    {
+      "name": "privacy_consent_agree_failed",
+      "value": "Failed to save your consent. Please try again"
     }
   ]
 }
