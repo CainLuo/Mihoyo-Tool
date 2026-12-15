@@ -303,6 +303,14 @@
     {
       "name": "material_calc_sufficient",
       "value": "Materials are enough"
+    },
+    {
+      "name": "material_list_sync_no_selection",
+      "value": "No characters selected"
+    },
+    {
+      "name": "material_list_sync_no_config",
+      "value": "Set training targets first"
     }
   ]
 }

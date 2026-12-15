@@ -5,7 +5,7 @@
  * 支持两种视图：按角色分组 / 按材料汇总。
  */
 
-import { AppRoutes } from 'basic'
+import { AppRoutes, showFeedback, FeedbackType } from 'basic'
 import { GenshinMaterialListViewModel } from '../viewmodel/GenshinMaterialListViewModel'
 import { MaterialListScaffold } from '../views/MaterialListScaffold'
 import { MaterialTargetConfigParam } from '../model/ToolsModels'
@@ -18,6 +18,22 @@ export struct GenshinMaterialListPage {
 
   aboutToAppear(): void {
     this.vm.init(this.param)
+  }
+
+  @Monitor('vm.syncErrorMsg')
+  onSyncErrorChanged(_monitor: IMonitor): void {
+    const error = this.vm.syncErrorMsg
+    if (error.length === 0) {
+      return
+    }
+    this.vm.syncErrorMsg = ''
+    if (error === 'no_selection') {
+      showFeedback(this.getUIContext(), FeedbackType.ERROR, $r('app.string.material_list_sync_no_selection'))
+    } else if (error === 'no_config') {
+      showFeedback(this.getUIContext(), FeedbackType.ERROR, $r('app.string.material_list_sync_no_config'))
+    } else {
+      showFeedback(this.getUIContext(), FeedbackType.ERROR, $r('app.string.material_character_select_failed'))
+    }
   }
 
   build() {

@@ -311,6 +311,14 @@
     {
       "name": "material_calc_sufficient",
       "value": "材料已足够"
+    },
+    {
+      "name": "material_list_sync_no_selection",
+      "value": "未选择角色，无法重新计算"
+    },
+    {
+      "name": "material_list_sync_no_config",
+      "value": "请先设置养成目标"
     }
   ]
 }
