@@ -58,12 +58,19 @@ export default class EntryAbility extends UIAbility {
     return route;
   }
 
+  private static describeError(error: Error | object): string {
+    if (error instanceof Error) {
+      return error.message;
+    }
+    return JSON.stringify(error);
+  }
+
   /** 从卡片进入时刷新一次卡片数据（本地 DB → Preferences → 推送卡片） */
   private static async refreshWidgetData(context: common.UIAbilityContext): Promise<void> {
     try {
       await WidgetSyncHook.onDailyNotesSynced(context);
     } catch (e) {
-      Logger.warning(TAG, `refreshWidgetData failed: ${JSON.stringify(e)}`);
+      Logger.warning(TAG, `refreshWidgetData failed: ${EntryAbility.describeError(e)}`);
     }
   }
 
@@ -83,7 +90,7 @@ export default class EntryAbility extends UIAbility {
 
     // 尽早恢复用户选择的颜色模式，避免启动时闪烁
     AppearanceManager.restoreOnLaunch(this.context).catch((error: Error | object) => {
-      Logger.warning(TAG, `restoreOnLaunch failed: ${JSON.stringify(error)}`);
+      Logger.warning(TAG, `restoreOnLaunch failed: ${EntryAbility.describeError(error)}`);
     });
 
     // 初始化透明色缓存（从 color.json 读取基础颜色并计算；restoreOnLaunch 已同步应用用户的颜色模式）
@@ -103,7 +110,7 @@ export default class EntryAbility extends UIAbility {
       });
       // 核心库初始化完成后，初始化通知服务
       StaminaNotificationService.getInstance().init(this.context).catch((e: Error | object) => {
-        Logger.warning(TAG, `StaminaNotificationService.init failed: ${JSON.stringify(e)}`);
+        Logger.warning(TAG, `StaminaNotificationService.init failed: ${EntryAbility.describeError(e)}`);
       });
       // 从卡片点击进入：Core 与 Widget 存储就绪后刷新一次卡片数据
       if (EntryAbility.isFromWidget(want)) {
@@ -118,7 +125,7 @@ export default class EntryAbility extends UIAbility {
       })
       .catch((error: Error | object) => {
         // 启动页会收到 reject 并展示错误态 + 重试入口
-        Logger.warning(TAG, `CoreInitializer.initCore failed: ${JSON.stringify(error)}`);
+        Logger.warning(TAG, `CoreInitializer.initCore failed: ${EntryAbility.describeError(error)}`);
       });
 
     Logger.info(TAG, `env=${APP_ENV}`);
@@ -143,7 +150,7 @@ export default class EntryAbility extends UIAbility {
         try {
           this.context.eventHub.emit(WIDGET_ENTRY_ROUTE_EVENT, entryRoute);
         } catch (e) {
-          Logger.warning(TAG, `emit widget entry route failed: ${JSON.stringify(e)}`);
+          Logger.warning(TAG, `emit widget entry route failed: ${EntryAbility.describeError(e)}`);
         }
       }
       EntryAbility.refreshWidgetData(this.context);
@@ -176,11 +183,11 @@ export default class EntryAbility extends UIAbility {
         AppStorage.setOrCreate('windowStatusType', statusType as number);
       });
     }).catch((err: Error | object) => {
-      Logger.warning(TAG, `getMainWindow failed: ${JSON.stringify(err)}`);
+      Logger.warning(TAG, `getMainWindow failed: ${EntryAbility.describeError(err)}`);
     });
     windowStage.loadContent('pages/Index', (err: Error | object) => {
       if ((err as Record<string, number>).code) {
-        Logger.warning(TAG, `Failed to load content: ${JSON.stringify(err)}`);
+        Logger.warning(TAG, `Failed to load content: ${EntryAbility.describeError(err)}`);
         return;
       }
       Logger.info(TAG, 'Succeeded in loading content');
