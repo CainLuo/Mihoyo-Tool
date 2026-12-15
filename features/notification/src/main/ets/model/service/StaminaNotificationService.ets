@@ -159,9 +159,20 @@ export class StaminaNotificationService {
     Logger.info(TAG, 'init done');
   }
 
-  async requestPermission(): Promise<boolean> {
+  /**
+   * 请求通知权限。
+   *
+   * 优先使用调用方传入的 UIAbilityContext：init() 可能还没执行（core 初始化回调是
+   * fire-and-forget），此时用 null 调系统接口会抛错并被当成「用户拒绝权限」提示。
+   */
+  async requestPermission(context?: common.UIAbilityContext): Promise<boolean> {
+    const ctx: common.UIAbilityContext | null = context !== undefined ? context : this.context;
+    if (ctx === null) {
+      Logger.error(TAG, 'requestPermission: context not initialized');
+      return false;
+    }
     try {
-      await notificationManager.requestEnableNotification(this.context!);
+      await notificationManager.requestEnableNotification(ctx);
       return await this.checkPermission();
     } catch (e) {
       const msg = e instanceof Error ? e.message : `${e}`;

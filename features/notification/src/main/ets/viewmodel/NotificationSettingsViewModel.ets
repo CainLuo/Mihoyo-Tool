@@ -77,7 +77,7 @@ export class NotificationSettingsViewModel {
     try {
       if (isTargetOn) {
         // 开启：先请求权限
-        const granted = await StaminaNotificationService.getInstance().requestPermission();
+        const granted = await StaminaNotificationService.getInstance().requestPermission(context);
         if (!granted) {
           this.isPermissionDenied = true;
           return;
