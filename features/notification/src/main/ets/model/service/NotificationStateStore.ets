@@ -11,6 +11,7 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { Logger } from 'core';
+import { describeError } from './ErrorUtil';
 import { NotificationStateEntry, NotifyMarker } from '../NotificationModels';
 
 const TAG: string = 'NotificationStateStore';
@@ -98,7 +99,7 @@ export class NotificationStateStore {
     try {
       this.pref = await preferences.getPreferences(context, STORE_NAME);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.error(TAG, `init failed: ${msg}`);
     }
   }
@@ -119,7 +120,7 @@ export class NotificationStateStore {
       const scheduledAt = (await this.pref.get(`${key}_at`, 0)) as number;
       return decodeStateEntry(reminderId, recoveryTimeSnapshot, threshold, scheduledAt);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `getEntry(${key}) failed: ${msg}`);
       return null;
     }
@@ -136,7 +137,7 @@ export class NotificationStateStore {
       await this.pref.put(`${key}_at`, entry.scheduledAt);
       await this.pref.flush();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `setEntry(${key}) failed: ${msg}`);
     }
   }
@@ -154,7 +155,7 @@ export class NotificationStateStore {
       await this.pref.delete(`${key}_nat`);
       await this.pref.flush();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `removeEntry(${key}) failed: ${msg}`);
     }
   }
@@ -168,7 +169,7 @@ export class NotificationStateStore {
       const all = await this.pref.getAll();
       return extractKeysForAccount(Object.keys(all), accountId);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `getKeysForAccount(${accountId}) failed: ${msg}`);
       return [];
     }
@@ -210,7 +211,7 @@ export class NotificationStateStore {
       }
       return removed;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `pruneStaleEntries failed: ${msg}`);
       return 0;
     }
@@ -226,7 +227,7 @@ export class NotificationStateStore {
       const notifiedAt = (await this.pref.get(`${key}_nat`, 0)) as number;
       return decodeNotifyMarker(threshold, notifiedAt);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `getNotifyMarker(${key}) failed: ${msg}`);
       return null;
     }
@@ -242,7 +243,7 @@ export class NotificationStateStore {
       await this.pref.put(`${key}_nat`, Math.floor(Date.now() / 1000));
       await this.pref.flush();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `setNotifyMarker(${key}) failed: ${msg}`);
     }
   }
@@ -257,7 +258,7 @@ export class NotificationStateStore {
       await this.pref.delete(`${key}_nat`);
       await this.pref.flush();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `clearNotifyMarker(${key}) failed: ${msg}`);
     }
   }
@@ -270,7 +271,7 @@ export class NotificationStateStore {
       await this.pref.clear();
       await this.pref.flush();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `clear failed: ${msg}`);
     }
   }

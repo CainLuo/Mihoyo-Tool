@@ -17,6 +17,7 @@ import {
   ZZZDailyNoteParser,
 } from 'core';
 import { StaminaThresholdCalculator } from './StaminaThresholdCalculator';
+import { describeError } from './ErrorUtil';
 
 const TAG: string = 'StaminaNoteReader';
 
@@ -80,7 +81,7 @@ export class StaminaNoteReader {
       }
       return null;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `read failed for ${gameId}/${roleUid}: ${msg}`);
       return null;
     }

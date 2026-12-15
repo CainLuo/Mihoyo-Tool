@@ -17,6 +17,7 @@ import {
 } from '../model/NotificationModels';
 import { StaminaThresholdCalculator } from '../model/service/StaminaThresholdCalculator';
 import { StaminaNoteReader } from '../model/service/StaminaNoteReader';
+import { describeError } from '../model/service/ErrorUtil';
 
 const TAG: string = 'NotificationSettingsViewModel';
 
@@ -249,7 +250,7 @@ export class NotificationSettingsViewModel {
         result.push(acctConfig);
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `fetchAccountConfigs failed: ${msg}`);
     }
     return result;
