@@ -82,6 +82,8 @@ export class CharactersViewModel {
   // 原始账号+角色数据，切换时复用
   private allAccounts: AccountRow[] = [];
   private allRoles: GameRoleRow[][] = [];
+  /** 加载代次：并发 loadData 时只让最后一次生效 */
+  private loadGeneration: number = 0;
 
   /** 内部 Tab 数据，存储 gameId/roleUid，与 gameTabItems 一一对应 */
   private gameTabsInternal: GameTabInternal[] = [];
@@ -92,31 +94,46 @@ export class CharactersViewModel {
   // ─── 公开方法 ────────────────────────────────────────────────
 
   async loadData(): Promise<void> {
+    const generation = ++this.loadGeneration;
     await CoreInitializer.waitForReady();
+    if (generation !== this.loadGeneration) {
+      return;
+    }
     this.viewState = ViewState.LOADING;
     try {
-      this.allAccounts = await CoreInitializer.bbsRepository.getAllAccounts();
-      this.allRoles = [];
-      for (let i = 0; i < this.allAccounts.length; i++) {
-        const roles = await CoreInitializer.bbsRepository.getGameRoles(this.allAccounts[i].uid);
-        this.allRoles[this.allRoles.length] = roles;
+      const accounts = await CoreInitializer.bbsRepository.getAllAccounts();
+      if (generation !== this.loadGeneration) {
+        return;
       }
-      if (this.allAccounts.length === 0) {
+      const allRoles: GameRoleRow[][] = [];
+      for (let i = 0; i < accounts.length; i++) {
+        const roles = await CoreInitializer.bbsRepository.getGameRoles(accounts[i].uid);
+        if (generation !== this.loadGeneration) {
+          return;
+        }
+        allRoles[allRoles.length] = roles;
+      }
+      this.allAccounts = accounts;
+      this.allRoles = allRoles;
+      if (accounts.length === 0) {
         this.shouldShowAccountSwitcher = false;
         this.shouldShowRefreshButton = false;
         this.viewState = ViewState.EMPTY;
         return;
       }
-      this.accountOptions = CharactersDataLoader.buildAccountOptions(this.allAccounts);
+      this.accountOptions = CharactersDataLoader.buildAccountOptions(accounts);
       this.shouldShowAccountSwitcher = this.accountOptions.length > 1;
       // 保留上次选中的账号（账号被删除时 clamp 到最后一个）
-      this.selectedAccountIdx = Math.min(this.selectedAccountIdx, this.allAccounts.length - 1);
+      this.selectedAccountIdx = Math.min(this.selectedAccountIdx, accounts.length - 1);
       if (this.selectedAccountIdx < 0) { this.selectedAccountIdx = 0; }
       await this.reloadGameTabs();
     } catch (error) {
+      if (generation !== this.loadGeneration) {
+        return;
+      }
       const msg = error instanceof Error ? error.message : `${error}`;
       Logger.error(TAG, `loadData failed: ${msg}`);
-      this.viewState = ViewState.EMPTY;
+      this.viewState = ViewState.ERROR;
     }
     if (this.viewState === ViewState.LOADING) {
       this.viewState = ViewState.EMPTY;

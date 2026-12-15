@@ -44,6 +44,19 @@ export struct CharactersContent {
         .height(this.tm.current.full)
         .align(Alignment.Top)
         .layoutWeight(1)
+      } else if (this.vm.viewState === ViewState.ERROR) {
+        PlaceholderView({
+          state: {
+            icon: '⚠️',
+            title: $r('app.string.common_load_failed_title'),
+            description: $r('app.string.common_load_failed_desc'),
+            buttonText: $r('app.string.common_load_failed_retry'),
+            isButtonEnabled: true,
+            onButtonTap: () => {
+              this.vm.loadData().catch((_: Error | object) => {});
+            }
+          } as PlaceholderState
+        })
       } else if (this.vm.viewState === ViewState.EMPTY) {
         // 无账号：显示登录占位；有账号但无数据：显示刷新提示
         if (this.vm.accountOptions.length === 0) {
