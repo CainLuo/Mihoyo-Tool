@@ -3,7 +3,7 @@
  *
  * 卡片头部 + 分割线 + 游戏专属内容区（原神/星铁/绝区零/通用）。
  */
-import { themeManager, ThemeManager, ThemeFonts, GameRoleCardVM } from 'basic';
+import { themeManager, ThemeManager, ThemeFonts, GameRoleCardVM, getGameName } from 'basic';
 import { GameId } from 'core';
 import { GameToolCardContent } from './GameToolCardContent';
 import { GameToolCardHeader } from './GameToolCardHeader';
@@ -18,6 +18,20 @@ export struct GameToolCard {
     const snap = this.card.snapshot;
     if (snap === null || snap.primaryMax === 0) { return 0; }
     return Math.min(snap.primaryCurrent / snap.primaryMax, 1);
+  }
+
+  private a11yText(): string {
+    const ctx = this.getUIContext().getHostContext();
+    if (ctx === undefined || ctx === null) {
+      return '';
+    }
+    try {
+      const rm = ctx.resourceManager;
+      const gameName = rm.getStringSync(getGameName(this.card.gameId).id);
+      return rm.getStringSync($r('app.string.a11y_game_card').id, gameName);
+    } catch (_e) {
+      return '';
+    }
   }
 
   build() {
@@ -56,7 +70,7 @@ export struct GameToolCard {
       offsetY: this.tm.current.shadowOffsetY
     })
     .clip(true)
-    .accessibilityText($r('app.string.a11y_game_card', this.card.gameName))
+    .accessibilityText(this.a11yText())
     .onClick(() => { this.onTap(this.card) })
   }
 }
