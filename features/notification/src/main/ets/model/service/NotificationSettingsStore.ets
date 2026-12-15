@@ -4,7 +4,7 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { Logger, GameId } from 'core';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { describeError } from './ErrorUtil';
 import { NotificationSettings, NotificationStyle, GameNotificationSetting, GameStaminaConstants } from '../NotificationModels';
 
 const TAG: string = 'NotificationSettingsStore';
@@ -12,14 +12,6 @@ const STORE_NAME: string = 'notification_settings';
 const KEY_ENABLED: string = 'enabled';
 const KEY_STYLE: string = 'style';
 const KEY_GAME_PREFIX: string = 'game_';
-
-/** 把 catch 到的异常转成日志文本：BusinessError 带上 code，其他异常 code 记 -1 */
-function describeError(e: Object): string {
-  const err = e as BusinessError;
-  const code: number = err !== undefined && err.code !== undefined ? err.code : -1;
-  const msg: string = e instanceof Error ? e.message : `${e}`;
-  return `code=${code} msg=${msg}`;
-}
 
 /** 游戏通知设置的存储 key：{accountId}_{gameId}（带 game_ 前缀） */
 export function buildGameSettingKey(accountId: string, gameId: GameId): string {

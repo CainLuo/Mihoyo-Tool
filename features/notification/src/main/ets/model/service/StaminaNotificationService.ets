@@ -11,9 +11,9 @@
 import { reminderAgentManager } from '@kit.BackgroundTasksKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { wantAgent, common } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
 import { CoreInitializer, Logger, GameId } from 'core';
 import { CoalescingRunner } from './CoalescingRunner';
+import { describeError } from './ErrorUtil';
 import { StaminaThresholdCalculator } from './StaminaThresholdCalculator';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
 import { NotificationStateStore } from './NotificationStateStore';
@@ -29,14 +29,6 @@ import { WidgetSyncHook } from 'basic';
 
 const TAG: string = 'StaminaNotificationService';
 const ABILITY_NAME: string = 'EntryAbility';
-
-/** 把 catch 到的异常转成日志文本：BusinessError 带上 code，其他异常 code 记 -1 */
-function describeError(e: Object): string {
-  const err = e as BusinessError;
-  const code: number = err !== undefined && err.code !== undefined ? err.code : -1;
-  const msg: string = e instanceof Error ? e.message : `${e}`;
-  return `code=${code} msg=${msg}`;
-}
 
 /** 单个角色的提醒调度数据（STYLE_A / STYLE_B 共用） */
 class StaminaSchedule {
@@ -174,7 +166,7 @@ export class StaminaNotificationService {
    * fire-and-forget），此时用 null 调系统接口会抛错并被当成「用户拒绝权限」提示。
    */
   async requestPermission(context?: common.UIAbilityContext): Promise<boolean> {
-    const ctx: common.UIAbilityContext | null = context !== undefined ? context : this.context;
+    const ctx: common.UIAbilityContext | null = context ?? this.context;
     if (ctx === null) {
       Logger.error(TAG, 'requestPermission: context not initialized');
       return false;
@@ -714,10 +706,7 @@ export class StaminaNotificationService {
 
       await this.saveState(schedule.key, reminderId, schedule.recoveryTimeSnapshot, schedule.threshold);
     } catch (e) {
-      const err = e as BusinessError;
-      const code: number = err.code !== undefined ? err.code : -1;
-      const msg: string = err.message !== undefined ? err.message : `${e}`;
-      Logger.error(TAG, `publishTimerReminder FAILED for ${schedule.key}: code=${code} msg=${msg}`);
+      Logger.error(TAG, `publishTimerReminder FAILED for ${schedule.key}: ${describeError(e)}`);
     }
   }
 
