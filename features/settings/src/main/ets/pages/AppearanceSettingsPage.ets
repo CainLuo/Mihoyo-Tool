@@ -36,6 +36,10 @@ export struct AppearanceSettingsPage {
     if (param !== null && param !== undefined) {
       this.vm.init(param.themeMode)
       this.onThemeChange = param.onThemeChange
+    } else {
+      // 缺少路由参数时用当前已生效的模式初始化，避免页面正常显示但没有选中项
+      Logger.warn(TAG, 'onReady: param is empty, fallback to cached theme mode')
+      this.vm.initFromCachedMode()
     }
   }
 

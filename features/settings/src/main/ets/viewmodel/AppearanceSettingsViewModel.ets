@@ -27,6 +27,11 @@ export class AppearanceSettingsViewModel {
     this.themeMode = mode;
   }
 
+  /** 路由参数缺失时用当前已生效的主题模式初始化选中态 */
+  initFromCachedMode(): void {
+    this.themeMode = AppearanceManager.getCachedColorMode();
+  }
+
   /**
    * 应用颜色模式。系统拒绝时返回 false，由页面提示并留在当前页。
    */
