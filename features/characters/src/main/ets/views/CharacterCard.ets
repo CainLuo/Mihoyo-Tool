@@ -21,7 +21,6 @@ import { ZZZBottomBar } from './zzz/ZZZBottomBar';
 export struct CharacterCard {
   @Param character: GameDataSummary = new GameDataSummary();
   @Param gameId: GameId = GameId.GENSHIN;
-  @Param roleUid: string = '';
   @Param onTap: (character: GameDataSummary) => void = (_c: GameDataSummary) => {};
   @Local private tm: ThemeManager = themeManager;
 

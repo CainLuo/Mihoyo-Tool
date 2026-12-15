@@ -97,7 +97,6 @@ export struct CharactersContent {
               CharacterCard({
                 character: character,
                 gameId: this.vm.currentGameId,
-                roleUid: '',
                 onTap: (c: GameDataSummary) => { this.onCardTap(c) }
               })
             }
