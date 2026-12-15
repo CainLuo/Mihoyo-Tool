@@ -69,6 +69,10 @@
       "value": "QR code expired, please refresh"
     },
     {
+      "name": "login_qrcode_error",
+      "value": "Failed to load QR code, please try again"
+    },
+    {
       "name": "login_qrcode_refresh",
       "value": "Refresh QR Code"
     },

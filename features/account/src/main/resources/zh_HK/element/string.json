@@ -69,6 +69,10 @@
       "value": "二維碼已過期，請刷新"
     },
     {
+      "name": "login_qrcode_error",
+      "value": "二維碼載入失敗，請重試"
+    },
+    {
       "name": "login_qrcode_refresh",
       "value": "刷新二維碼"
     },

@@ -69,6 +69,10 @@
       "value": "二维码已过期，请刷新"
     },
     {
+      "name": "login_qrcode_error",
+      "value": "二维码加载失败，请重试"
+    },
+    {
       "name": "login_qrcode_refresh",
       "value": "刷新二维码"
     },

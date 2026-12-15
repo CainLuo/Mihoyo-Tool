@@ -5,6 +5,7 @@ import { themeManager, ThemeManager, ThemeFonts } from 'basic';
 
 @ComponentV2
 export struct LoginQRCodeExpired {
+  @Param message: ResourceStr = $r('app.string.login_qrcode_expired');
   @Param isLoading: boolean = false;
   @Param onRefresh: () => void = () => {};
   @Local private tm: ThemeManager = themeManager;
@@ -19,7 +20,7 @@ export struct LoginQRCodeExpired {
         .opacity(this.tm.current.opacity03)
 
       Column({ space: this.tm.current.value12 }) {
-        Text($r('app.string.login_qrcode_expired'))
+        Text(this.message)
           .font(ThemeFonts.FONT_14)
           .fontColor(this.tm.current.colorTextPrimary)
           .textAlign(TextAlign.Center)

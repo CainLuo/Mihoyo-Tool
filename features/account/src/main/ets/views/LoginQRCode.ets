@@ -28,6 +28,9 @@ export struct LoginQRCode {
         LoginQRCodeConfirmed()
       } else if (this.vm.qrCodeStat === QRCodeStat.EXPIRED || this.vm.qrCodeStat === QRCodeStat.ERROR) {
         LoginQRCodeExpired({
+          message: this.vm.qrCodeStat === QRCodeStat.ERROR
+            ? $r('app.string.login_qrcode_error')
+            : $r('app.string.login_qrcode_expired'),
           isLoading: this.vm.isLoading,
           onRefresh: () => { this.vm.refreshQRCode(); }
         })
