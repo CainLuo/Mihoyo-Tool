@@ -4,6 +4,7 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { Logger, GameId } from 'core';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { NotificationSettings, NotificationStyle, GameNotificationSetting, GameStaminaConstants } from '../NotificationModels';
 
 const TAG: string = 'NotificationSettingsStore';
@@ -11,6 +12,14 @@ const STORE_NAME: string = 'notification_settings';
 const KEY_ENABLED: string = 'enabled';
 const KEY_STYLE: string = 'style';
 const KEY_GAME_PREFIX: string = 'game_';
+
+/** 把 catch 到的异常转成日志文本：BusinessError 带上 code，其他异常 code 记 -1 */
+function describeError(e: Object): string {
+  const err = e as BusinessError;
+  const code: number = err !== undefined && err.code !== undefined ? err.code : -1;
+  const msg: string = e instanceof Error ? e.message : `${e}`;
+  return `code=${code} msg=${msg}`;
+}
 
 /** 游戏通知设置的存储 key：{accountId}_{gameId}（带 game_ 前缀） */
 export function buildGameSettingKey(accountId: string, gameId: GameId): string {
@@ -58,7 +67,7 @@ export class NotificationSettingsStore {
     try {
       this.pref = await preferences.getPreferences(context, STORE_NAME);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.error(TAG, `init failed: ${msg}`);
     }
   }
@@ -66,6 +75,7 @@ export class NotificationSettingsStore {
   async loadGlobal(): Promise<NotificationSettings> {
     const s = new NotificationSettings();
     if (this.pref === null) {
+      Logger.error(TAG, 'loadGlobal: preferences not initialized');
       return s;
     }
     try {
@@ -73,7 +83,7 @@ export class NotificationSettingsStore {
       const styleStr = (await this.pref.get(KEY_STYLE, NotificationStyle.STYLE_A)) as string;
       s.style = normalizeNotificationStyle(styleStr);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `loadGlobal failed: ${msg}`);
     }
     return s;
@@ -81,6 +91,7 @@ export class NotificationSettingsStore {
 
   async saveGlobal(settings: NotificationSettings): Promise<void> {
     if (this.pref === null) {
+      Logger.warn(TAG, 'saveGlobal: preferences not initialized');
       return;
     }
     try {
@@ -88,7 +99,7 @@ export class NotificationSettingsStore {
       await this.pref.put(KEY_STYLE, settings.style);
       await this.pref.flush();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `saveGlobal failed: ${msg}`);
     }
   }
@@ -99,6 +110,7 @@ export class NotificationSettingsStore {
     // 默认阈值：如果有实际 maxStamina 就用 80%，否则用 fallback 常量
     s.threshold = resolveThreshold(gameId, maxStamina);
     if (this.pref === null) {
+      Logger.error(TAG, 'loadGameSetting: preferences not initialized');
       return s;
     }
     try {
@@ -108,7 +120,7 @@ export class NotificationSettingsStore {
       s.isEnabled = (await this.pref.get(enabledKey, true)) as boolean;
       s.threshold = (await this.pref.get(thresholdKey, s.threshold)) as number;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `loadGameSetting failed: ${msg}`);
     }
     return s;
@@ -116,6 +128,7 @@ export class NotificationSettingsStore {
 
   async saveGameSetting(accountId: string, gameId: GameId, setting: GameNotificationSetting): Promise<void> {
     if (this.pref === null) {
+      Logger.warn(TAG, 'saveGameSetting: preferences not initialized');
       return;
     }
     try {
@@ -124,7 +137,7 @@ export class NotificationSettingsStore {
       await this.pref.put(`${key}_threshold`, setting.threshold);
       await this.pref.flush();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `saveGameSetting failed: ${msg}`);
     }
   }

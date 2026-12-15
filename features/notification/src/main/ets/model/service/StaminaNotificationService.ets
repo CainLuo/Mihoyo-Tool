@@ -30,6 +30,14 @@ import { WidgetSyncHook } from 'basic';
 const TAG: string = 'StaminaNotificationService';
 const ABILITY_NAME: string = 'EntryAbility';
 
+/** 把 catch 到的异常转成日志文本：BusinessError 带上 code，其他异常 code 记 -1 */
+function describeError(e: Object): string {
+  const err = e as BusinessError;
+  const code: number = err !== undefined && err.code !== undefined ? err.code : -1;
+  const msg: string = e instanceof Error ? e.message : `${e}`;
+  return `code=${code} msg=${msg}`;
+}
+
 /** 单个角色的提醒调度数据（STYLE_A / STYLE_B 共用） */
 class StaminaSchedule {
   /** 状态存储 key：{accountId}_{roleUid}_{gameId} */
@@ -74,7 +82,7 @@ class ValidReminderCache {
       }
       cache.ids = ids;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `getValidReminders failed: ${msg}`);
       cache.ids = null;
     }
@@ -175,7 +183,7 @@ export class StaminaNotificationService {
       await notificationManager.requestEnableNotification(ctx);
       return await this.checkPermission();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `requestPermission failed: ${msg}`);
       return false;
     }
@@ -184,7 +192,8 @@ export class StaminaNotificationService {
   async checkPermission(): Promise<boolean> {
     try {
       return await notificationManager.isNotificationEnabled();
-    } catch (_) {
+    } catch (e) {
+      Logger.warn(TAG, `checkPermission failed: ${describeError(e)}`);
       return false;
     }
   }
@@ -195,7 +204,7 @@ export class StaminaNotificationService {
       const reminders = await reminderAgentManager.getValidReminders();
       return reminders.length;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `getReminderCount failed: ${msg}`);
       return 0;
     }
@@ -221,7 +230,7 @@ export class StaminaNotificationService {
       // 刷新卡片数据并推送（实现见 features/widget/utils/WidgetSyncHandlerImpl）
       await WidgetSyncHook.onDailyNotesSynced(this.context);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `[WIDGET_DEBUG] onDailyNotesSynced failed: ${msg}`);
     }
 
@@ -308,7 +317,7 @@ export class StaminaNotificationService {
         }
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `onDailyNotesSynced failed: ${msg}`);
     }
   }
@@ -318,13 +327,13 @@ export class StaminaNotificationService {
     try {
       await reminderAgentManager.cancelAllReminders();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `cancelAll: cancelAllReminders failed: ${msg}`);
     }
     try {
       await notificationManager.cancelAll();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `cancelAll: notificationManager.cancelAll failed: ${msg}`);
     }
     // 清除本地状态（去重标记 / 提醒条目）
@@ -332,7 +341,7 @@ export class StaminaNotificationService {
       await NotificationStateStore.getInstance().clear();
       Logger.info(TAG, 'cancelAll done');
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `cancelAll: clear state failed: ${msg}`);
     }
   }
@@ -365,7 +374,7 @@ export class StaminaNotificationService {
         await this.cancelMergedNotification();
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `cancelByAccountGame failed: ${msg}`);
     }
   }
@@ -391,7 +400,7 @@ export class StaminaNotificationService {
       await this.cancelMergedNotification();
       Logger.info(TAG, `cancelByAccount done: ${accountId}, keys=${keys.length}`);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `cancelByAccount failed for ${accountId}: ${msg}`);
     }
   }
@@ -401,7 +410,7 @@ export class StaminaNotificationService {
     try {
       await notificationManager.cancel(buildNotificationId(key));
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `cancelPublishedNotification failed for ${key}: ${msg}`);
     }
   }
@@ -411,7 +420,7 @@ export class StaminaNotificationService {
     try {
       await notificationManager.cancel(buildNotificationId(MERGED_NOTIFICATION_KEY));
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `cancelMergedNotification failed: ${msg}`);
     }
   }
@@ -503,7 +512,7 @@ export class StaminaNotificationService {
           reminders.remove(existingEntry.reminderId);
         }
       } catch (e) {
-        const msg = e instanceof Error ? e.message : `${e}`;
+        const msg = describeError(e);
         Logger.warn(TAG, `cancelReminder failed for ${key}: ${msg}`);
       }
       await NotificationStateStore.getInstance().removeEntry(key);
@@ -615,7 +624,7 @@ export class StaminaNotificationService {
       }
       Logger.info(TAG, `merged notification sent for ${schedules.length} roles`);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `publishMergedNotification failed: ${msg}`);
     }
   }
@@ -650,7 +659,7 @@ export class StaminaNotificationService {
       await NotificationStateStore.getInstance().setNotifyMarker(schedule.key, schedule.threshold);
       Logger.info(TAG, `immediate notification sent: ${schedule.key}`);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `${e}`;
+      const msg = describeError(e);
       Logger.warn(TAG, `publishImmediateNotification failed: ${msg}`);
     }
   }
@@ -761,7 +770,8 @@ export class StaminaNotificationService {
   private getResourceString(key: string, fallback: string): string {
     try {
       return this.context?.resourceManager.getStringByNameSync(key) ?? fallback;
-    } catch (_) {
+    } catch (e) {
+      Logger.warn(TAG, `getResourceString failed for ${key}: ${describeError(e)}`);
       return fallback;
     }
   }
