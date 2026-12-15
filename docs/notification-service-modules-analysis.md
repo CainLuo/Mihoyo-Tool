@@ -18,7 +18,7 @@
 | Critical | 0 |
 | High | 0 |
 | Medium | 2 |
-| Low | 4 |
+| Low | 0 |
 
 **整体评级：A**（0 Critical + 0 High，Medium 2 ≤ 5）
 
@@ -157,10 +157,10 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 
 | # | 规则 ID | 问题 | 位置 | 说明 |
 | --- | --- | --- | --- | --- |
-| L1 | — | `requestPermission()` 依赖 `init()` 先调用 | `:63-72`（`:65` `this.context!`） | `init` 在 `EntryAbility` 的 core 初始化回调里才 fire-and-forget 执行（`entry/src/main/ets/entryability/EntryAbility.ets:40`）；若设置页在极端时序下先调 `requestPermission`，`requestEnableNotification(null)` 的异常被 `:67-71` 捕获后返回 `false`，用户看到的是"权限被拒"提示而非真实原因 |
-| L2 | — | 体力上限双源 | `NotificationModels.ets:87-89`（fallback 200/300/240）与 core Parser 的 max 值 | 仅当接口缺字段时用 fallback，风险低；但改上限要改两处 |
-| L3 | `KIT-005` / `ARKTS-011` | 错误处理信息不足：`checkPermission` 静默返回 `false`，资源读取失败静默走 fallback，其余 catch 只记 `message` 不判 `code` | `:77-79`；`:638-640` / `:658-660`；`:67-71`、`:100-103`、`:157-160`、`:193-196`、`:329-332`、`:500-503`、`:606-610`；`NotificationSettingsStore.ets:35-49` 在 pref 未初始化时返回默认 `isEnabled = false` | checklist 对 `KIT-005` 默认 High，但实际影响是"少日志 / 权限状态误判 / 设置读取失败时静默不通知"，不改变已成功路径的业务结果，按实际影响记 Low。建议统一收窄为 `BusinessError` 并记录 `code`；`loadGlobal` 失败时至少打一条 `error` |
-| L4 | `KIT-009` | 关闭通知 / 关闭单游戏后，**已发布的即时通知不会撤回** | `cancelAll()` `:163-174` 只调 `cancelAllReminders()` + 清状态；`cancelByAccountGame()` `:176-197` 只处理 `reminderId >= 0` 的条目 | `notificationManager.publish` 发出的即时通知（STYLE_A 单角色、STYLE_B 合并）不在 `reminderAgentManager` 的管理范围内，全工程也没有 `notificationManager.cancel` / `cancelAll` 调用。用户关掉总开关后，通知栏里已弹出的提醒仍会留着，直到手动滑掉；与 §7 验收里"关闭通知 → 提醒全部消失"的预期不一致。建议总开关关闭时补 `notificationManager.cancelAll()`；单游戏关闭时按 `hashNotificationId(key)` 撤回对应单角色通知，合并通知按剩余角色重新发布（或一并撤回后由下一轮同步重建） |
+| ~~L1~~ ✅ | — | ~~`requestPermission()` 依赖 `init()` 先调用~~ ✅ 已修（2026-12-15，`faf1cea`）：`requestPermission(context?)` 优先用调用方传入的 `UIAbilityContext`，设置页 `onToggleEnabled` 传入自己的 context；`init()` 未跑时不再拿 `null` 调系统接口导致「权限被拒」误报；context 确实为空时记 error 并返回 false。原问题： `:63-72`（`:65` `this.context!`） | `init` 在 `EntryAbility` 的 core 初始化回调里才 fire-and-forget 执行（`entry/src/main/ets/entryability/EntryAbility.ets:40`）；若设置页在极端时序下先调 `requestPermission`，`requestEnableNotification(null)` 的异常被 `:67-71` 捕获后返回 `false`，用户看到的是"权限被拒"提示而非真实原因 |
+| ~~L2~~ ✅ | — | ~~体力上限双源~~ ✅ 已修（2026-12-15，`90a1d23`）：core 新增 `common/constants/StaminaLimits.ets`（200/300/240）并导出，三个 DailyNoteParser 的默认上限与 `NotificationModels` 的 `*_MAX_FALLBACK` 都改为引用它；解析器缺字段时的默认值同步从 160/240 修正为 200/300（2 条 core 单测同步更新）。原问题：`NotificationModels.ets`（fallback 200/300/240）与 core Parser 的 max 值各写一份 |
+| ~~L3~~ ✅ | `KIT-005` / `ARKTS-011` | ~~错误处理信息不足：`checkPermission` 静默返回 `false`，资源读取失败静默走 fallback，其余 catch 只记 `message` 不判 `code`~~ ✅ 已修（2026-12-15，`6ea6853`）：`StaminaNotificationService` 与 `NotificationSettingsStore` 新增 `describeError()` 统一输出 `code=… msg=…`，全部 catch 改用它；`checkPermission` 与 `getResourceString` 的静默 catch 补 `Logger.warn`；preferences 未初始化时 `loadGlobal`/`loadGameSetting` 记 error、`saveGlobal`/`saveGameSetting` 记 warn。原问题：`checkPermission` 静默返回 `false`，资源读取失败静默走 fallback，其余 catch 只记 `message` 不判 `code` | `:77-79`；`:638-640` / `:658-660`；`:67-71`、`:100-103`、`:157-160`、`:193-196`、`:329-332`、`:500-503`、`:606-610`；`NotificationSettingsStore.ets:35-49` 在 pref 未初始化时返回默认 `isEnabled = false` | checklist 对 `KIT-005` 默认 High，但实际影响是"少日志 / 权限状态误判 / 设置读取失败时静默不通知"，不改变已成功路径的业务结果，按实际影响记 Low。建议统一收窄为 `BusinessError` 并记录 `code`；`loadGlobal` 失败时至少打一条 `error` |
+| ~~L4~~ ✅ | `KIT-009` | ~~关闭通知 / 关闭单游戏后，**已发布的即时通知不会撤回**~~ ✅ 已修（`fe721e2`，2026-12-15 复核代码确认）：`cancelAll()` 调 `notificationManager.cancelAll()`，单游戏关闭走 `cancelPublishedNotification()` / `cancelMergedNotification()`。原问题： `cancelAll()` `:163-174` 只调 `cancelAllReminders()` + 清状态；`cancelByAccountGame()` `:176-197` 只处理 `reminderId >= 0` 的条目 | `notificationManager.publish` 发出的即时通知（STYLE_A 单角色、STYLE_B 合并）不在 `reminderAgentManager` 的管理范围内，全工程也没有 `notificationManager.cancel` / `cancelAll` 调用。用户关掉总开关后，通知栏里已弹出的提醒仍会留着，直到手动滑掉；与 §7 验收里"关闭通知 → 提醒全部消失"的预期不一致。建议总开关关闭时补 `notificationManager.cancelAll()`；单游戏关闭时按 `hashNotificationId(key)` 撤回对应单角色通知，合并通知按剩余角色重新发布（或一并撤回后由下一轮同步重建） |
 
 ---
 

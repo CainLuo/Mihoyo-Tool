@@ -153,7 +153,7 @@ AppearanceSettingsPage (@ComponentV2)
 ### 已知问题归属
 
 - High（`applyColorMode` 失败后仍 `pop`）：已于 `1ff4cfe` 修复（`AppearanceManager.applyColorMode` 返回 boolean，页面失败时提示并留在本页）。
-- Medium（param 为空时静默失败）：记录，暂不修。
+- Medium（param 为空时静默失败）：✅ 已修（2026-12-15，`0d3b1d3`）：`onReady` 拿不到 param 时记 warn 并调 `vm.initFromCachedMode()`，用 `AppearanceManager.getCachedColorMode()` 初始化选中态，页面不再出现"能显示但没选中项"。
 - Low（`selectTheme` 无重复点击保护）：已于 `1ff4cfe` 加 `isApplying` 守卫。
 - Low（`vm.init(mode)` 冗余调用）：保留——`pop()` 失败（`localStack` 为空）时仍需更新选中态，删除会改变边界行为。
 

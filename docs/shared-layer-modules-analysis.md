@@ -286,7 +286,7 @@ config     ← EntryAbility（取 APP_ENV 传给 CoreInitializer.initCore）
 | 条目 | 状态 | 改动 |
 | --- | --- | --- |
 | M1 | ✅ 已修 | `RouterUtil` 未注入时 `Logger.error` 并 `return`；新增 `isReady()`；头注释写明只管根栈 |
-| M2 | 记录（D2） | 不加超时释放（会改变"显示期间不重复"语义，skills 无要求）；只修唯一脆弱点：`MaterialCharacterSelect.showConfigRequiredDialog` 的 `showAlertDialog` 包 try/catch，抛错时释放 key |
+| M2 | 记录（D2） | 不加超时释放（会改变"显示期间不重复"语义，skills 无要求）；唯一脆弱点已修（2026-12-15 复核代码确认）：`MaterialCharacterSelect.showConfigRequiredDialog` 的 `showAlertDialog` 已包 try/catch，抛错时释放 key |
 | M3 | 记录（D3） | skills 无"模型禁用 `$r`"要求，不改；`MaterialTargetConfigModels` 头注释改为如实描述 |
 | M4 | 已移出（不在 M0） | `MaterialComputeService` 归属 features/material，拆分/批量读随材料模块重构跟踪 |
 | M5 | 规则落地（D4） | `AppTheme.ets` 头注释与 Refactor_Spec §2.4 写明"`Theme` 字段只追加、不改名"；项目深浅色走资源限定词，符合 skill 推荐 |

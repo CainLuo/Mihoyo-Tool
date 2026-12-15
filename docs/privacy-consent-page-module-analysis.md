@@ -197,7 +197,7 @@ if (sh <= ih) {
 
 **验证**：`bash run.sh uat` → `BUILD SUCCESSFUL in 16s 145ms`；VM 的 `markTermsRead` / `markPrivacyRead` 幂等，重复上报无副作用。
 
-**遗留**：Medium（`setAgreed` 失败后仍 `replace(MAIN)`）未修；若持久化失败，用户下次启动会再次看到隐私页。
+**遗留（已关闭）**：Medium（`setAgreed` 失败后仍 `replace(MAIN)`）已于 `8144be5` 修复（2026-12-11）：`agree()` 返回 boolean，写库失败不跳转并提示 `privacy_consent_agree_failed`。
 
 ### 复核记录（2026-11-12 第 6 轮，GAP-09）
 
