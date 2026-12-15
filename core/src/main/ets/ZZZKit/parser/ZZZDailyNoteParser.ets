@@ -5,9 +5,11 @@
  * 属于 core 模块，不得引用任何 ArkUI 组件或 entry 模块类型。
  */
 
+import { StaminaLimits } from '../../common/constants/StaminaLimits';
+
 export class ZZZDailyNoteData {
   currentEnergy: number = 0;
-  maxEnergy: number = 240;
+  maxEnergy: number = StaminaLimits.ZZZ_MAX;
   /** 剩余恢复秒数（restore 字段） */
   energyRecoverTime: number = 0;
 

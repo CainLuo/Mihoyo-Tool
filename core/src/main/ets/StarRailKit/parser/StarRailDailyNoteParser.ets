@@ -5,6 +5,8 @@
  * 属于 core 模块，不得引用任何 ArkUI 组件或 entry 模块类型。
  */
 
+import { StaminaLimits } from '../../common/constants/StaminaLimits';
+
 export class StarRailExpeditionData {
   avatarSideIcon: string = '';
   name: string = '';
@@ -15,7 +17,7 @@ export class StarRailExpeditionData {
 
 export class StarRailDailyNoteData {
   currentStamina: number = 0;
-  maxStamina: number = 240;
+  maxStamina: number = StaminaLimits.STARRAIL_MAX;
   staminaRecoverTime: number = 0;   // 剩余恢复秒数
   staminaFullTs: number = 0;        // 体力满时的 Unix 时间戳
 

@@ -79,7 +79,7 @@ export default function starRailDailyNoteParserTest() {
     it('parse_invalidJson_returnsDefaultData', 0, () => {
       const data = StarRailDailyNoteParser.parse('invalid');
       expect(data.currentStamina).assertEqual(0);
-      expect(data.maxStamina).assertEqual(240);
+      expect(data.maxStamina).assertEqual(300);
     });
 
     it('parse_emptyString_returnsDefaultData', 0, () => {

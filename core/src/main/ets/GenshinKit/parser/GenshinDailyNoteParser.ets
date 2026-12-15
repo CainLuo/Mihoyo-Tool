@@ -9,6 +9,8 @@
  *   // 再将 data 转换为带本地化描述的 GenshinDailyNoteVM
  */
 
+import { StaminaLimits } from '../../common/constants/StaminaLimits';
+
 // ─── 纯数据模型（core 对外暴露，entry ViewModel 消费）────────────
 
 export class GenshinExpeditionData {
@@ -28,7 +30,7 @@ export class GenshinTransformerData {
 
 export class GenshinDailyNoteData {
   currentResin: number = 0;
-  maxResin: number = 160;
+  maxResin: number = StaminaLimits.GENSHIN_MAX;
   resinRecoveryTime: number = 0;    // 剩余恢复秒数
 
   currentHomeCoin: number = 0;

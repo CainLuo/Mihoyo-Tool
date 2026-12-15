@@ -1,7 +1,7 @@
 /**
  * NotificationModels.ets — 通知功能数据模型
  */
-import { GameId } from 'core';
+import { GameId, StaminaLimits } from 'core';
 
 /** 通知样式枚举 */
 export enum NotificationStyle {
@@ -96,10 +96,10 @@ export class GameStaminaConstants {
   static readonly STARRAIL_DEFAULT_THRESHOLD: number = 240;  // 300 × 80%
   static readonly ZZZ_DEFAULT_THRESHOLD: number = 192;       // 240 × 80%
 
-  /** 各游戏 fallback 上限（DB 无数据时使用，仅影响首次同步前的 UI 显示） */
-  static readonly GENSHIN_MAX_FALLBACK: number = 200;
-  static readonly STARRAIL_MAX_FALLBACK: number = 300;
-  static readonly ZZZ_MAX_FALLBACK: number = 240;
+  /** 各游戏 fallback 上限（DB 无数据时使用，仅影响首次同步前的 UI 显示；来源与 core 解析器统一） */
+  static readonly GENSHIN_MAX_FALLBACK: number = StaminaLimits.GENSHIN_MAX;
+  static readonly STARRAIL_MAX_FALLBACK: number = StaminaLimits.STARRAIL_MAX;
+  static readonly ZZZ_MAX_FALLBACK: number = StaminaLimits.ZZZ_MAX;
 
   /** 代理提醒上限（API 10+ 普通应用） */
   static readonly REMINDER_LIMIT: number = 30;

@@ -97,6 +97,7 @@ export * from './src/main/ets/StarRailKit/constants/StarRailPropertyType';
 export * from './src/main/ets/ZZZKit/constants/ZZZPropertyId';
 export * from './src/main/ets/common/constants/GameServer';
 export * from './src/main/ets/common/constants/GameId';
+export * from './src/main/ets/common/constants/StaminaLimits';
 export * from './src/main/ets/common/constants/ApiConstants';
 export * from './src/main/ets/GenshinKit/constants/GenshinElement';
 export * from './src/main/ets/StarRailKit/constants/StarRailElement';

@@ -115,7 +115,7 @@ export default function genshinDailyNoteParserTest() {
     it('parse_invalidJson_returnsDefaultData', 0, () => {
       const data = GenshinDailyNoteParser.parse('not valid json');
       expect(data.currentResin).assertEqual(0);
-      expect(data.maxResin).assertEqual(160);
+      expect(data.maxResin).assertEqual(200);
     });
 
     it('parse_emptyString_returnsDefaultData', 0, () => {
