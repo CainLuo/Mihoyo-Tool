@@ -36,8 +36,6 @@ import { HomeSyncCoordinator } from './HomeSyncCoordinator';
 
 const TAG: string = 'HomeViewModel';
 
-export type HomeViewState = ViewState;
-
 /** 首页卡片点击路由结果 */
 export class HomeCardTapRoute {
   /** 路由名称 */
