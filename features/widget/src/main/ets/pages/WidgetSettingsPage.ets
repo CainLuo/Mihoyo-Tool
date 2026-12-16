@@ -16,7 +16,6 @@
  * - vm.slotHelper: 封装 Slot 辅助方法（ViewModel 负责初始化）
  */
 import { common } from '@kit.AbilityKit';
-import { promptAction } from '@kit.ArkUI';
 import { themeManager, ThemeManager, ThemeFonts, PrimaryButtonModifier } from 'basic';
 import { WidgetSettingsViewModel } from '../viewmodel/WidgetSettingsViewModel';
 import { WidgetSettingsLoading } from '../views/WidgetSettingsLoading';
@@ -56,7 +55,7 @@ export struct WidgetSettingsPage {
   }
 
   private showCompleteFailed(): void {
-    promptAction.showToast({ message: '添加卡片失败，请重试' });
+    this.getUIContext().getPromptAction().showToast({ message: $r('app.string.widget_add_failed') });
   }
 
   build() {
@@ -65,12 +64,12 @@ export struct WidgetSettingsPage {
         WidgetSettingsLoading()
       } else if (this.loadFailed) {
         Column({ space: this.tm.current.value12 }) {
-          Text('配置数据加载失败，请重试')
+          Text($r('app.string.widget_load_failed'))
             .font(ThemeFonts.FONT_14)
             .fontColor(this.tm.current.colorTextSecondary)
             .textAlign(TextAlign.Center)
 
-          Button('重试', { type: ButtonType.Normal })
+          Button($r('app.string.widget_retry'), { type: ButtonType.Normal })
             .attributeModifier(this.retryModifier)
             .width(this.tm.current.value120)
             .onClick(() => {

@@ -107,6 +107,18 @@
     {
       "name": "widget_summary_roles",
       "value": "已选角色"
+    },
+    {
+      "name": "widget_add_failed",
+      "value": "添加卡片失败，请重试"
+    },
+    {
+      "name": "widget_load_failed",
+      "value": "配置数据加载失败，请重试"
+    },
+    {
+      "name": "widget_retry",
+      "value": "重试"
     }
   ]
 }

@@ -107,6 +107,18 @@
     {
       "name": "widget_summary_roles",
       "value": "Selected Roles"
+    },
+    {
+      "name": "widget_add_failed",
+      "value": "Failed to add widget, please try again"
+    },
+    {
+      "name": "widget_load_failed",
+      "value": "Failed to load configuration, please try again"
+    },
+    {
+      "name": "widget_retry",
+      "value": "Retry"
     }
   ]
 }
