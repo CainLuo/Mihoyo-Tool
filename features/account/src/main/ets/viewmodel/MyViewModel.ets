@@ -7,7 +7,7 @@
 import { ApiLogSystem, CoreInitializer, LogExporter, Logger, LogFileManager, RoleStatItem } from 'core';
 import { bundleManager, common, ConfigurationConstant } from '@kit.AbilityKit';
 import { MyAccountVM, MyGameRoleVM, GameStatItem } from '../model/MyModels';
-import { getServerDisplayName, getGameName, getGameColor, getGameLogo, ViewState, showFeedback, FeedbackType } from 'basic';
+import { getServerDisplayName, getGameName, getGameColor, getGameLogo, ViewState, showFeedback, FeedbackType, themeManager } from 'basic';
 import { AppearanceManager } from 'settings';
 
 const TAG: string = 'MyViewModel';
@@ -63,8 +63,8 @@ export class MyViewModel {
       title: $r('app.string.my_clear_cache_confirm_title'),
       message: $r('app.string.my_clear_cache_confirm_msg'),
       buttons: [
-        { text: $r('app.string.dialog_cancel'), color: '#999999' },
-        { text: $r('app.string.dialog_confirm'), color: '#E8534A' },
+        { text: $r('app.string.dialog_cancel'), color: themeManager.current.colorTextSecondary },
+        { text: $r('app.string.dialog_confirm'), color: themeManager.current.colorDanger },
       ],
     }).then((result) => {
       if (result.index !== 1) { return; }
