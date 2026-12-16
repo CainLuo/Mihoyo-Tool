@@ -74,8 +74,12 @@ export struct PrivacyConsentPage {
   }
 
   private handleDisagree(): void {
-    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    ctx.terminateSelf().catch((e: BusinessError) => {
+    const hostCtx = this.getUIContext().getHostContext();
+    if (hostCtx === undefined || hostCtx === null) {
+      Logger.error(TAG, 'handleDisagree: hostContext is null');
+      return;
+    }
+    (hostCtx as common.UIAbilityContext).terminateSelf().catch((e: BusinessError) => {
       Logger.error(TAG, `terminateSelf failed: ${e.message}`);
     });
   }
