@@ -147,18 +147,23 @@ export default function widgetSettingsViewModelTest() {
       expect(vm.selectedGameType).assertEqual(GameId.STARRAIL);
     });
 
-    it('getSelectedSummary 展示昵称与游戏名', 0, () => {
+    it('getSelectedSummary 返回已选 slots（游戏名由界面按语言显示）', 0, () => {
       const vm = new WidgetSettingsViewModel();
       vm.selectedSlots = [
         makeSlot('a1', GameId.GENSHIN, 'r1', '旅行者'),
         makeSlot('a1', GameId.STARRAIL, 'r2', '开拓者'),
       ];
-      expect(vm.getSelectedSummary()).assertEqual('旅行者 (原神)、开拓者 (星穹铁道)');
+      const summary = vm.getSelectedSummary();
+      expect(summary.length).assertEqual(2);
+      expect(summary[0].nickname).assertEqual('旅行者');
+      expect(summary[0].gameId).assertEqual(GameId.GENSHIN);
+      expect(summary[1].nickname).assertEqual('开拓者');
+      expect(summary[1].gameId).assertEqual(GameId.STARRAIL);
     });
 
-    it('空选择时 getSelectedSummary 为空字符串', 0, () => {
+    it('空选择时 getSelectedSummary 为空数组', 0, () => {
       const vm = new WidgetSettingsViewModel();
-      expect(vm.getSelectedSummary()).assertEqual('');
+      expect(vm.getSelectedSummary().length).assertEqual(0);
     });
 
     it('getAvailableGameTypes 返回三个游戏', 0, () => {

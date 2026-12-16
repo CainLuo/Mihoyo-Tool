@@ -15,7 +15,7 @@ export default function widgetSettingsModelsTest() {
       expect(state.accountGroups.length).assertEqual(0);
       expect(state.selectedSlots.length).assertEqual(0);
       expect(state.maxSlots).assertEqual(4);
-      expect(state.selectedSummary).assertEqual('');
+      expect(state.selectedSummary.length).assertEqual(0);
       expect(state.canGoPrev).assertFalse();
       expect(state.canGoNext).assertTrue();
     });

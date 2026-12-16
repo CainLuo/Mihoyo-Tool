@@ -43,8 +43,8 @@ export class WidgetSettingsUIState {
   /** 最大可选 slots 数量 */
   @Trace maxSlots: number = 4;
 
-  /** 已选摘要（用于 Done 步骤展示） */
-  @Trace selectedSummary: string = '';
+  /** 已选摘要项（用于 Done 步骤展示，游戏名由界面按当前语言渲染） */
+  @Trace selectedSummary: WidgetSlotRef[] = [];
 
   /** 是否可以后退 */
   @Trace canGoPrev: boolean = false;

@@ -441,25 +441,9 @@ export class WidgetSettingsViewModel {
   }
 
   /**
-   * 获取选中 slots 的摘要信息
+   * 获取选中 slots 的摘要信息；游戏名由 View 层按当前语言渲染
    */
-  getSelectedSummary(): string {
-    if (this.selectedSlots.length === 0) {
-      return '';
-    }
-    const names: string[] = [];
-    for (let i = 0; i < this.selectedSlots.length; i++) {
-      const slot = this.selectedSlots[i];
-      names.push(`${slot.nickname} (${this.getGameName(slot.gameId)})`);
-    }
-    return names.join('、');
-  }
-
-  /** gameId 转游戏名称 */
-  private getGameName(gameId: string): string {
-    if (gameId === GameId.GENSHIN || gameId === 'genshin') return '原神';
-    if (gameId === GameId.STARRAIL || gameId === 'starrail') return '星穹铁道';
-    if (gameId === GameId.ZZZ || gameId === 'zzz') return '绝区零';
-    return '未知';
+  getSelectedSummary(): WidgetSlotRef[] {
+    return this.selectedSlots.slice();
   }
 }

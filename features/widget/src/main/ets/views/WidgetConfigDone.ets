@@ -3,8 +3,9 @@
  *
  * 仅显示配置摘要。卡片预览由 WidgetSettingsPage 页面顶部统一渲染。
  */
-import { themeManager, ThemeManager } from 'basic';
+import { themeManager, ThemeManager, getGameNameByStr } from 'basic';
 import { WidgetSize } from '../model/WidgetConfigModels';
+import { WidgetSlotRef } from '../model/WidgetDataStoreModels';
 
 /** 尺寸标签映射 */
 const SIZE_LABELS: Record<string, ResourceStr> = {
@@ -17,7 +18,7 @@ const SIZE_LABELS: Record<string, ResourceStr> = {
 @ComponentV2
 export struct WidgetConfigDone {
   @Param selectedSize: WidgetSize = WidgetSize.SIZE_2X2;
-  @Param selectedSummary: string = '';
+  @Param selectedSummary: WidgetSlotRef[] = [];
   @Local private tm: ThemeManager = themeManager;
 
   private get sizeLabel(): ResourceStr {
@@ -47,9 +48,9 @@ export struct WidgetConfigDone {
           label: $r('app.string.widget_summary_size'),
           value: this.sizeLabel
         })
-        WidgetConfigSummaryRow({
+        WidgetConfigSummarySlotsRow({
           label: $r('app.string.widget_summary_roles'),
-          value: this.selectedSummary
+          slots: this.selectedSummary
         })
       }
       .width(this.tm.current.full)
@@ -69,7 +70,7 @@ export struct WidgetConfigDone {
 @ComponentV2
 struct WidgetConfigSummaryRow {
   @Param label: ResourceStr = '';
-  @Param value: string | ResourceStr = '';
+  @Param value: ResourceStr = '';
   @Local private tm: ThemeManager = themeManager;
 
   build() {
@@ -97,6 +98,45 @@ struct WidgetConfigSummaryRow {
   }
 }
 
+@ComponentV2
+struct WidgetConfigSummarySlotsRow {
+  @Param label: ResourceStr = '';
+  @Param slots: WidgetSlotRef[] = [];
+  @Local private tm: ThemeManager = themeManager;
+
+  build() {
+    Row() {
+      // 左侧标签：固定宽度
+      Text(this.label)
+        .fontSize(this.tm.current.font14)
+        .fontColor(this.tm.current.colorTextSecondary)
+        .width(this.tm.current.value80)
+        .flexShrink(0)
+
+      // 右侧值：昵称 + 当前语言的游戏名，可换行、可滚动
+      Text() {
+        ForEach(this.slots, (slot: WidgetSlotRef, index: number) => {
+          Span(index > 0 ? '、' : '')
+          Span(slot.nickname)
+          Span(' (')
+          Span(getGameNameByStr(slot.gameId))
+          Span(')')
+        }, (slot: WidgetSlotRef, index: number) => `${slot.key}_${index}`)
+      }
+      .fontSize(this.tm.current.font14)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(this.tm.current.colorTextPrimary)
+      .layoutWeight(1)
+      .maxLines(3)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
+      .textAlign(TextAlign.End)
+    }
+    .width(this.tm.current.full)
+    .justifyContent(FlexAlign.SpaceBetween)
+    .alignItems(VerticalAlign.Top)
+  }
+}
+
 @Preview
 @ComponentV2
 export struct WidgetConfigDonePreview {
@@ -106,7 +146,7 @@ export struct WidgetConfigDonePreview {
     Column({ space: 16 }) {
       WidgetConfigDone({
         selectedSize: WidgetSize.SIZE_2X2,
-        selectedSummary: '荧 (原神)、开拓者 (崩坏：星穹铁道)'
+        selectedSummary: []
       })
     }
     .padding(this.tm.current.font16)
