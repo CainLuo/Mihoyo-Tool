@@ -215,15 +215,21 @@ export struct MaterialCharacterSelectPage {
     }
     const content = new ComponentContent(ctx, wrapBuilder(accountSwitchDialogBuilder), params)
     params.onClose = () => {
-      ctx.getPromptAction().closeCustomDialog(content)
+      ctx.getPromptAction().closeCustomDialog(content).catch((e: Error) => {
+        Logger.warn('MaterialSelect', `close account switch dialog failed: ${e.message}`)
+      })
     }
     ctx.getPromptAction().openCustomDialog(content, {
       alignment: DialogAlignment.Bottom,
       offset: { dx: 0, dy: 0 },
       maskColor: '#80000000',
       isModal: true,
-      autoCancel: true
-    }).catch((_: Error | object) => {})
+      autoCancel: true,
+      onDidDisappear: () => { content.dispose() }
+    }).catch((e: Error) => {
+      Logger.warn('MaterialSelect', `open account switch dialog failed: ${e.message}`)
+      content.dispose()
+    })
   }
 
   /**
