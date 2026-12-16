@@ -43,7 +43,7 @@ export struct ZZZCharacterDetailPage {
     this.vm.networkErrorMsg = '';
     const ctx = this.uiCtx;
     if (ctx === null) { return; }
-    showFeedback(ctx, FeedbackType.ERROR, msg);
+    showFeedback(ctx, FeedbackType.ERROR, $r('app.string.char_detail_load_failed'));
   }
 
   aboutToDisappear(): void {
@@ -65,7 +65,10 @@ export struct ZZZCharacterDetailPage {
         if (this.vm.viewState === ViewState.LOADING) {
           CharDetailLoadingView()
         } else if (this.vm.viewState === ViewState.EMPTY || this.vm.viewState === ViewState.ERROR) {
-          CharDetailEmptyView()
+          CharDetailEmptyView({
+            isError: this.vm.viewState === ViewState.ERROR,
+            onRetry: () => { this.vm.loadData() }
+          })
         } else {
           if (this.currentBreakpoint === 'md' || this.currentBreakpoint === 'lg') {
             ZZZCharDetailWideLayout({ vm: this.vm })

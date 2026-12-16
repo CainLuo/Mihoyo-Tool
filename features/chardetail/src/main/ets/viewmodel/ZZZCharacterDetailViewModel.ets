@@ -85,7 +85,7 @@ export class ZZZCharacterDetailViewModel {
       const parseError = this.parseRawJson(row.rawJson);
       if (parseError.length > 0) {
         this.viewState = ViewState.ERROR;
-        this.networkErrorMsg = `parse failed: ${parseError}`;
+        this.networkErrorMsg = 'load failed';
         return;
       }
       this.viewState = ViewState.DATA;
@@ -93,7 +93,7 @@ export class ZZZCharacterDetailViewModel {
       const msg = error instanceof Error ? error.message : `${error}`;
       Logger.error(TAG, `loadData failed: ${msg}`);
       this.viewState = ViewState.ERROR;
-      this.networkErrorMsg = msg;
+      this.networkErrorMsg = 'load failed';
     }
   }
 
