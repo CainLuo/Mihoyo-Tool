@@ -33,6 +33,10 @@ export class MyViewModel {
     }
   }
 
+  private static describeError(e: Error | object): string {
+    return e instanceof Error ? e.message : `${e}`;
+  }
+
   /** 刷新日志文件大小显示 */
   refreshLogSize(): void {
     ApiLogSystem.getInstance().getFileManager().getTotalLogSize()
@@ -40,9 +44,8 @@ export class MyViewModel {
         this.logSize = LogFileManager.formatSize(bytes);
       })
       .catch((e: Error | object) => {
-        const msg = e instanceof Error ? e.message : `${e}`;
-        Logger.warning(TAG, `refreshLogSize failed: ${msg}`);
-        this.logSize = '0 KB';
+        // 读取失败保留上一次显示值，避免误报为 0
+        Logger.warning(TAG, `refreshLogSize failed: ${MyViewModel.describeError(e)}`);
       });
   }
 
@@ -83,14 +86,12 @@ export class MyViewModel {
           }
         })
         .catch((e: Error | object) => {
-          const msg = e instanceof Error ? e.message : `${e}`;
-          Logger.error(TAG, `deleteAllLogs failed: ${msg}`);
+          Logger.error(TAG, `deleteAllLogs failed: ${MyViewModel.describeError(e)}`);
           this.refreshLogSize();
           showFeedback(uiCtx, FeedbackType.ERROR, $r('app.string.my_clear_cache_error'));
         });
     }).catch((e: Error | object) => {
-      const msg = e instanceof Error ? e.message : `${e}`;
-      Logger.error(TAG, `showDialog failed: ${msg}`);
+      Logger.error(TAG, `showDialog failed: ${MyViewModel.describeError(e)}`);
     });
   }
 

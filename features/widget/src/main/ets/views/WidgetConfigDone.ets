@@ -48,7 +48,7 @@ export struct WidgetConfigDone {
           label: $r('app.string.widget_summary_size'),
           value: this.sizeLabel
         })
-        WidgetConfigSummarySlotsRow({
+        WidgetConfigSummaryRow({
           label: $r('app.string.widget_summary_roles'),
           slots: this.selectedSummary
         })
@@ -71,36 +71,7 @@ export struct WidgetConfigDone {
 struct WidgetConfigSummaryRow {
   @Param label: ResourceStr = '';
   @Param value: ResourceStr = '';
-  @Local private tm: ThemeManager = themeManager;
-
-  build() {
-    Row() {
-      // 左侧标签：固定宽度
-      Text(this.label)
-        .fontSize(this.tm.current.font14)
-        .fontColor(this.tm.current.colorTextSecondary)
-        .width(this.tm.current.value80)
-        .flexShrink(0)
-
-      // 右侧值：可换行、可滚动
-      Text(this.value)
-        .fontSize(this.tm.current.font14)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.tm.current.colorTextPrimary)
-        .layoutWeight(1)
-        .maxLines(3)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .textAlign(TextAlign.End)
-    }
-    .width(this.tm.current.full)
-    .justifyContent(FlexAlign.SpaceBetween)
-    .alignItems(VerticalAlign.Top)
-  }
-}
-
-@ComponentV2
-struct WidgetConfigSummarySlotsRow {
-  @Param label: ResourceStr = '';
+  /** 传入 slots 时按「昵称 (当前语言游戏名)」列表展示，忽略 value */
   @Param slots: WidgetSlotRef[] = [];
   @Local private tm: ThemeManager = themeManager;
 
@@ -113,15 +84,19 @@ struct WidgetConfigSummarySlotsRow {
         .width(this.tm.current.value80)
         .flexShrink(0)
 
-      // 右侧值：昵称 + 当前语言的游戏名，可换行、可滚动
+      // 右侧值：可换行、可滚动
       Text() {
-        ForEach(this.slots, (slot: WidgetSlotRef, index: number) => {
-          Span(index > 0 ? '、' : '')
-          Span(slot.nickname)
-          Span(' (')
-          Span(getGameNameByStr(slot.gameId))
-          Span(')')
-        }, (slot: WidgetSlotRef, index: number) => `${slot.key}_${index}`)
+        if (this.slots.length > 0) {
+          ForEach(this.slots, (slot: WidgetSlotRef, index: number) => {
+            Span(index > 0 ? '、' : '')
+            Span(slot.nickname)
+            Span(' (')
+            Span(getGameNameByStr(slot.gameId))
+            Span(')')
+          }, (slot: WidgetSlotRef, index: number) => `${slot.key}_${index}`)
+        } else {
+          Span(this.value)
+        }
       }
       .fontSize(this.tm.current.font14)
       .fontWeight(FontWeight.Medium)

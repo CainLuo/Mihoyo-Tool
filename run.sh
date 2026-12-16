@@ -19,7 +19,9 @@ export DEVECO_SDK_HOME='/Applications/DevEco-Studio.app/Contents/sdk'
 if [ -z "${JAVA_HOME:-}" ] && [ -d '/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home' ]; then
   export JAVA_HOME='/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home'
 fi
-export PATH="$JAVA_HOME/bin:$PATH"
+if [ -n "${JAVA_HOME:-}" ]; then
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
 
 TARGET='127.0.0.1:5555'
 EMULATOR_INSTANCE_ROOT="$HOME/.Huawei/Emulator/deployed"
@@ -29,8 +31,9 @@ IMAGE_ROOT="$HOME/Library/Huawei/Sdk"
 if [ -z "${AVD:-}" ]; then
   AVD=$(EMULATOR="$EMULATOR" python3 - <<'PY'
 import json, os, subprocess
-out = subprocess.run([os.environ["EMULATOR"], "-list", "-details"], capture_output=True, text=True).stdout
+items = []
 try:
+    out = subprocess.run([os.environ["EMULATOR"], "-list", "-details"], capture_output=True, text=True).stdout
     items = json.loads(out)
 except Exception:
     items = []

@@ -26,18 +26,15 @@ export struct CharDetailEmptyView {
           } as PlaceholderState
         })
       } else {
-        Row() {
-          Text($r('app.string.char_detail_no_data'))
-            .font(ThemeFonts.FONT_14)
-            .fontColor(this.tm.current.colorTextSecondary)
-        }
-        .width(this.tm.current.full)
-        .height(this.tm.current.full)
-        .justifyContent(FlexAlign.Center)
+        Text($r('app.string.char_detail_no_data'))
+          .font(ThemeFonts.FONT_14)
+          .fontColor(this.tm.current.colorTextSecondary)
       }
     }
     .width(this.tm.current.full)
     .height(this.tm.current.full)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
   }
 }
 

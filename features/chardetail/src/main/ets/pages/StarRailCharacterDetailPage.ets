@@ -38,8 +38,7 @@ export struct StarRailCharacterDetailPage {
 
   @Monitor('vm.networkErrorMsg')
   onNetworkError(_monitor: IMonitor): void {
-    const msg = this.vm.networkErrorMsg;
-    if (msg === '') { return; }
+    if (this.vm.networkErrorMsg === '') { return; }
     this.vm.networkErrorMsg = '';
     const ctx = this.uiCtx;
     if (ctx === null) { return; }
