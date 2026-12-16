@@ -16,11 +16,32 @@ HDC='/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains
 HVIGOR='/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw'
 OHPM='/Applications/DevEco-Studio.app/Contents/tools/ohpm/bin/ohpm'
 export DEVECO_SDK_HOME='/Applications/DevEco-Studio.app/Contents/sdk'
+if [ -z "${JAVA_HOME:-}" ] && [ -d '/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home' ]; then
+  export JAVA_HOME='/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home'
+fi
+export PATH="$JAVA_HOME/bin:$PATH"
 
 TARGET='127.0.0.1:5555'
-AVD="${AVD:-Mate 80 Pro Max}"
 EMULATOR_INSTANCE_ROOT="$HOME/.Huawei/Emulator/deployed"
 IMAGE_ROOT="$HOME/Library/Huawei/Sdk"
+
+# 未通过 AVD 环境变量指定时，自动选择已部署的手机模拟器：优先正在运行的，其次第一个 phone 实例。
+if [ -z "${AVD:-}" ]; then
+  AVD=$(EMULATOR="$EMULATOR" python3 - <<'PY'
+import json, os, subprocess
+out = subprocess.run([os.environ["EMULATOR"], "-list", "-details"], capture_output=True, text=True).stdout
+try:
+    items = json.loads(out)
+except Exception:
+    items = []
+phones = [i for i in items if i.get("deviceType") == "phone"]
+running = [i for i in phones if str(i.get("isRunning", "")).lower() == "true"]
+pick = (running or phones or [None])[0]
+print(pick["name"] if pick else "")
+PY
+)
+fi
+AVD="${AVD:-Mate 90 Pro}"
 
 PRODUCT=''
 BUILD_PRODUCT=''
@@ -149,11 +170,11 @@ echo "▶ 安装依赖..."
 
 # ── 3. Clean ──────────────────────────────────────────────────
 echo "▶ Clean..."
-"$HVIGOR" clean
+"$HVIGOR" clean --no-daemon
 
 # ── 4. Build ──────────────────────────────────────────────────
 echo "▶ Build ($PRODUCT)..."
-"$HVIGOR" assembleHap -p product="$BUILD_PRODUCT" -p buildMode="$BUILD_MODE"
+"$HVIGOR" assembleHap -p product="$BUILD_PRODUCT" -p buildMode="$BUILD_MODE" --no-daemon
 
 # ── 5. 安装 ──────────────────────────────────────────────────
 if [ ! -f "$HAP" ] && [ "$ALLOW_UNSIGNED" = "1" ] && [ -f "$HAP_UNSIGNED" ]; then
