@@ -16,7 +16,7 @@ export default function mainNavigationModeTest() {
     });
 
     it('横屏全屏使用分栏', 0, () => {
-      expect(resolveNavigationMode(true, 400, window.WindowStatusType.FULL_SCREEN)).assertEqual(NavigationMode.Split);
+      expect(resolveNavigationMode(true, 600, window.WindowStatusType.FULL_SCREEN)).assertEqual(NavigationMode.Split);
     });
 
     it('横屏分屏使用堆叠', 0, () => {
@@ -27,13 +27,14 @@ export default function mainNavigationModeTest() {
       expect(resolveNavigationMode(true, 900, window.WindowStatusType.FLOATING)).assertEqual(NavigationMode.Stack);
     });
 
-    it('竖屏窄窗口使用堆叠', 0, () => {
+    it('窄窗口使用堆叠', 0, () => {
       expect(resolveNavigationMode(false, 400, window.WindowStatusType.FULL_SCREEN)).assertEqual(NavigationMode.Stack);
       expect(resolveNavigationMode(false, 519, undefined)).assertEqual(NavigationMode.Stack);
+      expect(resolveNavigationMode(true, 400, window.WindowStatusType.FULL_SCREEN)).assertEqual(NavigationMode.Stack);
     });
 
     it('竖屏宽窗口使用分栏', 0, () => {
-      expect(resolveNavigationMode(false, 520, window.WindowStatusType.FULL_SCREEN)).assertEqual(NavigationMode.Split);
+      expect(resolveNavigationMode(false, 560, window.WindowStatusType.FULL_SCREEN)).assertEqual(NavigationMode.Split);
       expect(resolveNavigationMode(false, 800, undefined)).assertEqual(NavigationMode.Split);
     });
 
