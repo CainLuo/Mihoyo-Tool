@@ -242,3 +242,9 @@ aboutToDisappear() { // Line 65
 | 第 4 轮（2026-10-27 逐条复核） | 全部锚点逐行对照；common 引用关系（原文误列 MaterialCalcEntry / StatRow、漏 HeroNameOverlay）；`1510`、Monitor 常量改判 Low；补 ARKTS-014、宽屏左栏、初始尺寸、遗器排布 | 已修正 |
 | 第 5 轮（2026-11-05 M10 真重构后） | 页面 140 → 116L；VM 256 → 239L；Hero 101 → 48L；新增 `CharDetailWindowSize` 56L 与 `CharDetailHeroScaffold` 99L；删除 `1510` 空循环与未使用导入；`bash run.sh uat` → BUILD SUCCESSFUL in 14s 775ms | ✅ 编译通过；路由 / Builder 名未变 |
 | 第 6 轮（2026-11-16 High 复核关闭） | 回代码确认 `parseRawJson` 已改为返回错误串（`:107-220`）、`loadData` 据此置 `ViewState.ERROR`（`:91-96`，`f013430`）；同步页面 116 行 / VM 247 行的实测值 | High 1 → 0、评级 B → A、债务 11 → 8 |
+### 复核记录（2026-12-16 第 7 轮：读取失败多语言提示与重试）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `8ae65d4`：同原神：解析 / 读取失败只记日志，Snackbar 用 `char_detail_load_failed`；`CharDetailEmptyView` 错误态展示 `PlaceholderView` + 重试（`vm.loadData()`），无数据态保持"暂无数据" |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL；`chardetail@default` 单测 34/34 通过 |

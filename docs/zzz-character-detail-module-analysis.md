@@ -249,3 +249,9 @@
 | 第 6 轮（2026-11-16 High 复核关闭） | 回代码确认 `parseRawJson` 已改为返回错误串（`:101-228`）、`loadData` 据此置 `ViewState.ERROR`（`:85-90`，`f013430`）；同步页面 116 行 / VM 267 行 / 对比表行数的实测值 | High 1 → 0、评级 B → A、债务 10 → 7 |
 
 > 注：ZZZ-CD-2 原文称 catch(_e){} "三个"，实际 5 处（L44/L48/L50/L71/L73），已在 5.1 更正。
+### 复核记录（2026-12-16 第 7 轮：读取失败多语言提示与重试）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `8ae65d4`：同原神 / 星铁：解析 / 读取失败只记日志，Snackbar 用 `char_detail_load_failed`；`CharDetailEmptyView` 错误态展示 `PlaceholderView` + 重试（`vm.loadData()`），无数据态保持"暂无数据" |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL；`chardetail@default` 单测 34/34 通过 |

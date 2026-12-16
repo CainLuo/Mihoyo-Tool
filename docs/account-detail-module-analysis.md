@@ -200,3 +200,10 @@ AccountDetail (@ComponentV2)
 | 结论 | 行为等价；删除二次确认 / 失败反馈等 M1 / M2 仍保留待单独提交 |
 
 【已核对代码一致性】
+### 复核记录（2026-12-16 第 7 轮：删除提示文案资源化）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `dc833f9`：`AccountDetailPage` 删除确认说明、确认按钮、删除失败提示改用资源 `account_detail_delete_confirm_msg` / `account_detail_delete_confirm_btn` / `account_detail_delete_failed`；`LoginErrorText` 空输入提示改用 `login_error_phone_empty` / `login_error_code_empty` / `login_error_cookie_empty`（account 三语新增） |
+| 现状 | M1（二次确认）与 M2（失败反馈 / 防重入 / 收尾）已修；`getHostContext()` 判空见 2026-12-10 记录 |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL；`account@default` 单测 29/29 通过 |

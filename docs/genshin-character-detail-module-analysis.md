@@ -264,3 +264,9 @@ aboutToDisappear() { // Line 71
 | 第 4 轮（2026-10-27 逐条复核） | 安全表 parseRawJson 由"中"统一为 High；撤回断点 576 Medium 与 init() Low；Monitor 常量实际存在且未使用；common 引用关系与 `gameId` 未使用；测试文件引用失效成员；补 ARKTS-014、初始尺寸 Low | 已修正 |
 | 第 5 轮（2026-11-05 M10 真重构后） | 页面 154 → 129L；VM 243 → 239L；新增 `utils/CharDetailWindowSize.ets` 56L；`@ohos.display` → `@kit.ArkUI`；删除 `formatStars` 与 2 处未使用导入；测试 84L / 12 用例已从 `utils/GenshinPropertyUtil` 导入；`bash run.sh uat` → BUILD SUCCESSFUL in 14s 775ms | ✅ 编译通过；路由 / Builder 名未变 |
 | 第 6 轮（2026-11-16 High 复核关闭） | 回代码确认 `parseRawJson` 已改为返回错误串（`:100-209`）、`loadData` 据此置 `ViewState.ERROR`（`:84-90`，`f013430`）；同步页面 129 行 / VM 247 行的实测值 | High 1 → 0、评级 B → A、债务 8 → 5 |
+### 复核记录（2026-12-16 第 7 轮：读取失败多语言提示与重试）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `8ae65d4`：解析失败 / 读取异常不再把 `parse failed: ...` 或原始 `error.message` 弹给用户，改为记录日志并通过 `networkErrorMsg` 触发 Snackbar `char_detail_load_failed`（chardetail 三语新增）；`CharDetailEmptyView` 区分错误态与无数据态：错误态使用 `PlaceholderView`（`common_load_failed_*` 文案 + 重试按钮调用 `vm.loadData()`），无数据态保持"暂无数据" |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL；`chardetail@default` 单测 34/34 通过 |

@@ -199,3 +199,10 @@ LaunchPage.ets（94 行）
 | 第 3 轮（全面复核） | `windowClass` 消费者 Main:56、`bottomRectHeight` 消费者 AccountSwitchDialog:27、`windowWidthPx`/`windowStatusType` 零消费、WidgetSyncAbility:188、backup 无 include/exclude、无 ability 测试、0 console/any | ✅ 修正 2 处（onWindowStageCreate 范围 65-100 / §8 loadContent 异步表述） |
 | 第 4 轮（2026-10-27 逐条复核） | 连带读 `core` 的 `CoreInitializer` / `RdbManager` / `schema`、`WidgetSyncAbility` 冷却逻辑、`PrivacyConsentPage` 首装路径 | M1 撤掉「Launch 有 catch 兜底进 Main」的错误前提（`readyPromise` 不会 reject，卡启动页计入 launch H1）；§6「数据库无凭据」不成立 → 原 L3 升为 M5（备份含明文 Cookie）；M4 补充冷却只在成功后生效的事实；原 L4 改号 L3；新增 L4（`JSON.stringify(Error)` 丢 message）。计数 0/0/4/4 → **0/0/5/4**，评级 A 不变，债务 12 → 14 |
 | 第 5 轮（2026-11-20 孤儿代码清理） | 删除 `WidgetSyncAbility` + `KEEP_BACKGROUND_RUNNING` 权限 + 2 条字符串资源 | 当前契约变为 **1 UIAbility（EntryAbility）+ 2 ExtensionAbility + 2 权限**；M4 关闭，Medium 5 → 4。删除原因：点击改 `router` 后无调用方，且该 Ability 无任何定时器，不影响 App 内 30 分钟自动同步 |
+### 复核记录（2026-12-16 第 6 轮：错误日志保留异常信息）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `7915ca9`：`EntryAbility` 新增 `describeError()`，对 `Error` 取 `message`、非 `Error` 用 `JSON.stringify`，启动相关 catch 不再因 `JSON.stringify(Error)` 输出 `{}`；原 L4 关闭 |
+| 决策 | `backup_config.json` 的 `allowToBackupRestore: true` 与明文 Cookie 数据库备份按用户 2026-12-16 明确确认"本身就是明文，可以保留"，不再作为待修项 |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL |

@@ -308,6 +308,8 @@ config     ← EntryAbility（取 APP_ENV 传给 CoreInitializer.initCore）
 
 **验证**：本环境无 DevEco 工具链，上述改动未编译。需在本地执行 Refactor_Spec §7 第 4-5 步（`assembleHap` + `codeLinter`），并走 §7 验收第 3-6 条冒烟。
 
+> **2026-12-16 更新**：后续已在本地反复执行 `assembleHap`（default/debug，2026-12-16 BUILD SUCCESSFUL）与各模块 Local Test 验证编译及单测；`M2` 部分已随 2026-12-15 复核更新（见上表）。`codeLinter` 任务未配置，改用项目文档中的 DevEco CLI 方式备查。
+
 ---
 
 *§1-§8 为基线分析；2026-10-28 的代码修复记录见 §9。*

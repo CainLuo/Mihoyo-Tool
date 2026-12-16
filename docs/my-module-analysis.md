@@ -114,7 +114,7 @@ My.build()（MyPage.ets:57-149）
 | --- | --- | --- | --- |
 | PERF（建议） | `AboutSection.ets:16-18`、`:50-54` | `aboutToAppear` 已调一次 `refreshLogSize()`，首次可见时 `onVisibleAreaChange` 又调一次；之后每次跨越可见阈值（`[0.0, 1.0]`）都重新遍历日志目录计算大小，无节流 / in-flight 守卫 | 去掉 `aboutToAppear` 中的重复调用，或在 VM 加 in-flight 标记 |
 | 反馈（建议） | `MyViewModel.ets:49-55` | `exportLogs` 忽略 `LogExporter.export()` 的布尔返回值：无日志文件或用户取消时返回 `false`（core `LogExporter.ets:28-31 / 52-56`），成功也无提示，用户点"导出日志"后可能毫无反馈；`uiCtx.getHostContext() as common.UIAbilityContext` 无 `undefined` 检查（`MyPage.ets:39-45` 的同类写法有检查） | 按返回值给出"无日志可导出 / 已导出"提示；复用页面的空值检查 |
-| 反馈 / 硬编码（建议） | `MyViewModel.ets:59-81` | `clearCache`：`deleteAllLogs()` 整体失败被 `.catch(() => {})` 吞掉（`:80`），用户确认后无任何反馈；部分失败（`failedCount > 0`）时仍先把 `logSize` 置为 `'0 B'`（`:70`）；按钮色硬编码 `'#999999'` / `'#E8534A'`（`:63-64`），不跟随主题 | 失败路径给出错误 toast，部分失败后调 `refreshLogSize()`；颜色改用 `$r('app.color.*')` |
+| ~~反馈 / 硬编码（建议）~~ ✅ 已修（2026-12-16） | `MyViewModel.ets:59-81` | ~~`clearCache`：`deleteAllLogs()` 整体失败被 `.catch(() => {})` 吞掉，用户确认后无任何反馈；部分失败（`failedCount > 0`）时仍先把 `logSize` 置为 `'0 B'`；按钮色硬编码 `'#999999'` / `'#E8534A'`，不跟随主题~~ | ✅ `d8c5cdb`：整体失败记录 `Logger.error`、`refreshLogSize()` 并弹 `my_clear_cache_error`；部分失败先 `refreshLogSize()` 再提示；`showDialog` 打开失败补日志；`825719e`：按钮色改用 `themeManager.current.colorTextSecondary` / `colorDanger`，跟随主题 |
 | PERF-008 | `AccountListSection.ets:43` | 账号 `ForEach` 的 key 只有 `accountId`；`MyAccountVM` 为普通类（`MyModels.ets:67`），`loadAccounts()` 每次生成新实例（`MyViewModel.ets:106-108`）。按 ForEach 键值复用规则，同一账号重新登录后昵称 / 头像 / 角色数的变化不会刷新到该行 | key 拼入 `nickname` / `avatarUrl` / `roles.length`，或给 VM 加版本号 |
 
 > ~~ARKTS-012（`Logger` 未封装 hilog）~~ **已撤回**：`core/src/main/ets/base/utils/Logger.ets:2` 直接 `import { hilog }`，全项目统一走该封装，不是缺陷。

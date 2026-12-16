@@ -324,3 +324,9 @@ private scroller: Scroller = new Scroller();
 - High：无（原 H-1 降为 M-1）。
 - Medium（11 个 `@Monitor` 结构债、RefreshCooldownDialog 复制、`loadData` 无代次）：记录；M-1 / M-3 属行为相关改动，不随目录重构提交。
 - Low（未使用参数命名、`notifyMenuState` 命名、字符串拼接、`CharacterCard.roleUid` 死参数）：不在本轮。
+### 复核记录（2026-12-16 第 7 轮：代次保护与未使用参数清理）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `1b33303`：`CharactersViewModel.loadData()` 增加代次保护，旧请求返回后不覆盖新状态；读取失败进入 `ViewState.ERROR`，`CharactersContent` 错误态展示 `common_load_failed_*` + 重试（调用 `vm.loadData()`）；`a6ebf46`：删除 `CharacterCard` 未使用的 `roleUid` 参数，调用方同步 |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL |

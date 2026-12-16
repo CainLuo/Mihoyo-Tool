@@ -159,3 +159,10 @@ WidgetSettings (@ComponentV2)
 | 结论 | 0 Critical / 0 High / 2 Medium / 1 Low，债务 2×2+1=**5**，评级 **A**；源行数 65（与 README 口径一致，仅页面），密度 7.7 |
 
 【已核对代码一致性】
+### 复核记录（2026-12-16 第 6 轮：提示资源化、UIContext 与摘要多语言）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `b6b5b4b`：`WidgetSettingsPage` 的加载失败 / 添加失败 / 重试文案改用资源 `widget_load_failed` / `widget_add_failed` / `widget_retry`，`showCompleteFailed()` 改用 `this.getUIContext().getPromptAction().showToast`；`e60b701`：`WidgetSettingsViewModel.getSelectedSummary()` 改为返回 `WidgetSlotRef[]`，`WidgetConfigDone` 用 `getGameNameByStr(slot.gameId)` 按当前语言渲染游戏名（去除写死中文的 `getGameName()`），`WidgetSettingsModels` 的 `selectedSummary` 类型改为 `WidgetSlotRef[]` |
+| 现状 | M1（`init()` 失败错误态 + 重试）与 M2（完成后失败 toast）均已修 |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL；`widget@default` 单测 81/81 通过（`getSelectedSummary` 用例改为校验昵称与 gameId） |

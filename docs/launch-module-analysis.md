@@ -147,3 +147,9 @@ Launch (@ComponentV2)
 | 第 4 轮（2026-10-27 逐条复核） | 连带读 `core/.../CoreInitializer.ets`（`readyPromise` 无 reject）、`LegalPreferences.hasAgreed`、`EntryAbility` initCore 失败路径 | catch 降级不可达 → 原 L1 升为 H1；原 L2 改号 L1 并修正行号 `:43-46` → `:41` 与「会崩溃」的错误描述；§3「UI 线程安全」改为通过。计数 0/0/0/2 → **0/1/0/1**，评级 A → **B**，债务 2 → 4 |
 | 第 5 轮（2026-11-12 GAP-09） | 页面 94 → 91 行；新增 `viewmodel/LaunchViewModel.ets`（21 行）；`checkPrivacyAndProceed` / `navigateToMain` 改为调用 `viewModel.hasAgreed` / `waitForReady`，调用时机与 1200ms 下限不变；编译 + `entry@default` 单测通过 | ✅ 分层收口，行为不变 |
 | 第 6 轮（2026-11-17 H1 修复） | 页面 91 → 173 行（错误态 + 超时 + 重试）、VM 21 → 32 行（`retryInit`）；`CoreInitializer` 增加 `readyReject` / `createReadyPromise` / `resetReady` / `initInFlight` / `registerReadyHook` / `runReadyHooks`（265 行）；`EntryAbility` 的 Widget / 通知初始化改为 ready hook；`assembleHap` BUILD SUCCESSFUL、全量单测 891 条全绿 | High 1 → 0、评级 B → A、债务 4 → 1；失败路径仍需真机手测 |
+### 复核记录（2026-12-16 第 7 轮：获取 Ability 上下文判空）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `79ae262`：`LaunchPage` 新增 `getAbilityContext()`，对 `getHostContext()` 判空后返回 `UIAbilityContext | null`；`checkPrivacyAndProceed` 与 `onRetry` 改用该函数，取不到上下文时记录日志并返回，不再强转 |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL |

@@ -518,3 +518,9 @@ grep -nE "[^0-9](100|[2-9][0-9]{2}|[0-9]{4})" entry/src/main/ets/pages/MainPage.
 | 第 14 轮（2026-11-15 M6 复核） | 回代码确认 `build()` 的 `toolbarConfiguration` 只剩 4 行 `tabItem(...)` 调用，结构在 `utils/MainMenuItems.ets:createTabItem()` 中只有一份 | M6 关闭（实际修复于 `504d607`）；Medium 7 → 6，债务 21 → 19；未再引入配置数组（剩余仅为数据差异） |
 | 第 15 轮（2026-11-15 H1/H2 复核关闭） | 回代码确认 H1 / H2 的实际修复点：`MainPage.ets:50/114/128` 的 `windowSizeCallback` 精确 `on`/`off`（`windowStatusCallback` 为 `:64/120/129`），`GeetestDialogUtil.ets:78-89/125-133` 的 `settled` + `onWillDismiss` + `onDidDisappear`；`features/verification` 已无裸 `off('windowSizeChange')` | H1 / H2 关闭（实际修复于 `f038d03`），High 2 → 0、评级 B → A、债务 19 → 13；同源问题：`windowStatusChange` 匿名回调改为 `windowStatusCallback` 字段 + 精确注销，避免连带注销 `EntryAbility` 的监听 |
 【已核对代码一致性】
+### 复核记录（2026-12-16 第 11 轮：账号切换弹窗打开失败处理）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `7dcff81`：`MainPage.showAccountSwitchSheet()` 在 `openCustomDialog` 失败时释放 `ComponentContent` 并记录日志，避免节点泄漏与静默失败 |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL |

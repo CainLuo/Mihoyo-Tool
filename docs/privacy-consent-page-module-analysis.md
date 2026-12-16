@@ -206,3 +206,9 @@ if (sh <= ih) {
 | 分层 | 页面 129 行（原 134）；`handleAgree` 改为 `await this.vm.agree(ctx)`，`LegalPreferences` / `Logger` 的写库调用移入 `PrivacyConsentViewModel`（67 行）；页面仍保留 `Logger` 记录 `terminateSelf` 失败 |
 | 行为 | 写库失败仍只记日志并继续 `replace(MAIN)`，与改造前一致 |
 | 验证 | `assembleHap` + `legal@default` 单测通过 |
+### 复核记录（2026-12-16 第 7 轮：不同意退出前判空）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `614d12d`：`PrivacyConsentPage.handleDisagree()` 先检查 `hostContext` 是否为 `undefined`，为空时直接返回并记录日志，不再强转后调用退出接口 |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL；`legal@default` 单测 10/10 通过（上一轮） |

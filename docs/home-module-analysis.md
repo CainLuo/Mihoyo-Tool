@@ -371,3 +371,9 @@ grep -c "it(" features/home/src/test/HomeViewModel.test.ets
 | 第 13 轮（2026-11-15 M6 懒加载） | 复核三层 `ForEach` 与 ArkUI 嵌套滚动约束（`LazyForEach` 只能放在 `List` / `Grid` / `Swiper` / `WaterFlow` 内，嵌套 `List` 必须显式高度）；`home@default` 28 → 49 条、`common/basic` 32 → 34 条 | M6 关闭：账号 + 角色扁平化为单条 `List` + `LazyForEach`，新增 `HomeListDataSource`（143 行）；数据行层保留 `ForEach`；Medium 1 → 0，债务 7 → 5，评级 B → A |
 | 第 12 轮（2026-11-15 M3 复核关闭） | 重新统计 13 个文件行数（1,438）与 4 个 viewmodel 文件职责，确认第 9 轮拆分仍成立、`HomeViewModel` 只保留 facade | M3 关闭（实际修复于第 9 轮）：`HomeViewModel` 728 → 301 行 + 3 个协作类；Medium 2 → 1，债务 9 → 7；文件表与附录 D 行数同步 |
 【已核对代码一致性】
+### 复核记录（2026-12-16 第 14 轮：无障碍文本与死类型清理）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `f02f586`：`GameToolCard` 无障碍文本改用游戏名称（`getGameNameByStr`），不再把 gameId 读给读屏；`cc178c1`：删除未使用的 `HomeViewState` 类型别名 |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL |

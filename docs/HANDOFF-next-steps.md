@@ -3,9 +3,10 @@
 > **用途**：换一台电脑、换一个 OpenCode 会话后，读完这一份就能知道「现在在哪、还剩什么、下一步怎么做」。
 > **最后更新**：2026-12-07
 > **工作分支**：`bugfix/refactor-entry-module`（不要直接在 `main` 上改）
-> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `fe721e2`（L4）。
+> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `e60b701`（2026-12-16，卡片摘要多语言）。
 > **2026-12-10 更新**：L4 已通过编译、`notification@default` **88 条**与全量 14 模块 **920 条**单测；`uat` 与 `default` 构建均通过（`default` 曾因签名绝对路径在 `SignHap` 失败，已在 `a816a5b` 改为相对路径，2026-12-10 复测通过）。GAP-13 已关闭（材料卡片只做展示，非需求）。删账号现在会取消该账号的通知并清掉卡片配置里的 slot（`AccountCleanupHook`），改阈值 / 一键满值后会立即重建提醒。**真机 6 步仍未验证**（`hdc list targets` 为空，无设备）。
 > **2026-12-10 第二轮代码修复**：Cookie 过期弹框改为串行（M8 关闭）；本地 DB 读失败改置 `ViewState.ERROR` + 重试（工具页 / 角色选择页 / 三游戏材料页）；工具页多账号默认落到有该游戏角色的账号；元素背景色取色大小写回归已修。`basic` 35 条、`material` 119 条单测通过，`assembleHap` 通过。
+> **2026-12-15~16 代码修复**：账号 / 登录/ 角色详情 / 卡片配置提示改用三语资源；`WidgetSettingsViewModel` 摘要改为返回 slots，由 `WidgetConfigDone` 用 `getGameNameByStr` 按当前语言渲染（单测同步更新）；`MyViewModel.clearCache()` 失败给提示并补日志，确认框按钮色改用主题色；角色详情解析/读取失败改多语言提示并补错误态重试；材料汇总重算失败提示、切换账号弹窗节点释放、`MainPage` 弹窗打开失败释放、隐私同意页与启动页上下文判空、`EntryAbility` 错误日志保留异常信息、首页无障碍读游戏名、通知 `describeError` 统一等；`run.sh` 自动识别本地手机模拟器（当前 Mate 90 Pro）并配置 `JAVA_HOME`、`--no-daemon`。本轮相关模块分析文档已同步。`assembleHap`（default/debug）通过，`account` 29 / `widget` 81 / `chardetail` 34 条单测通过。`MyViewModel.loadAccounts()` 失败显示空态按用户决定不改；`backup_config.json` 明文 Cookie 备份按用户确认保留；首页 / 角色页把 `error.message` 原文弹 Snackbar 仍待人决定。
 > **2026-12-10 第三轮代码修复**：首页 `HomeDataLoader` 原神派遣 / 洞天宝钱 / 委托三行的恒真判断改为按字段是否存在展示；`getDailyNoteLastSyncTime` 空 catch 补日志；`MainDialogArbiter` 的 `getHostContext()` 强转改为判空取 `UIAbilityContext`。`home` 53 条单测 + `assembleHap` 通过，仍未在设备查看。
 > 真机验证失败时直接在 `fe721e2` 上修或 revert，不要带着红灯继续 P1。
 > **测试口径**：除必须依赖设备的项（代理提醒真实到点 / 响铃、通知栏表现、桌面卡片渲染与增删），所有测试一律在**模拟器**完成——单测、`ohosTest`、UI 用例、安装启动、即时通知。不要因为没真机就跳过模拟器能跑的验证。

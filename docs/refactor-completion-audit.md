@@ -312,3 +312,9 @@ codeLinter 命令见 §2.2。
 | 2026-12-05 | L4：关闭通知总开关 / 单游戏开关时撤回已发布通知，通知 ID 抽到 `NotificationIds.buildNotificationId` 供发布与撤回共用；`notification` 77 → 84 条，全量 911 条（`fe721e2`） |
 
 【已核对代码一致性】
+### 2026-12-16 状态补充
+
+- 2026-12-15~16 完成 17 个代码提交（`f02f586` ~ `e60b701`）：账号 / 登录 / 卡片配置提示资源化，角色详情错误态与重试，`CharactersViewModel` 代次保护，清理缓存失败提示与主题色，材料汇总失败提示与弹窗节点释放，隐私同意页 / 启动页上下文判空，`EntryAbility` 错误日志保留异常信息，通知 `describeError` 统一，`run.sh` 自动识别模拟器并配置 Java 环境。
+- 门禁：`assembleHap`（default/debug）BUILD SUCCESSFUL；`account@default` 29/29、`widget@default` 81/81、`chardetail@default` 34/34 通过（本轮），此前 `material@default` 119/119、`legal@default` 10/10 通过。
+- 设备验证：本地模拟器已换为 Mate 90 Pro（HarmonyOS 7.0.0 / API 26），已用 `bash run.sh uat` 完成构建、unsigned HAP 安装与启动；UI 行为改动尚未逐项人工回归。
+- 文档：相关模块分析文档与 `README.md` / `HANDOFF-next-steps.md` / 本审计已同步。

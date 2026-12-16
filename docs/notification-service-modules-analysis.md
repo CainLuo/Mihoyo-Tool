@@ -354,3 +354,7 @@ grep -rn "notificationManager.cancel" --include="*.ets" features/notification
 | 真机清单 | 见 [`device-regression-checklist.md`](./device-regression-checklist.md) §1 |
 
 【已核对代码一致性】
+### 2026-12-16 状态补充
+
+- 2026-12-15 的 `6ea6853` / `1b136f2` / `b7b9ac6` / `faf1cea`（错误日志补错误码、`publishTimerReminder` 日志、状态存储与便签读取统一 `describeError`、权限请求改用调用方上下文）及 `90a1d23`（`StaminaLimits` 常量统一）已落在代码中，文档结论由 `943e29a` 同步。
+- 剩余 Medium 仍为 M2（30 条配额命中时只记 warn 并跳过角色，设置页配额提示已做）与 M6（状态表部分对账），按产品 / 存储设计待定；本轮无通知层代码改动。

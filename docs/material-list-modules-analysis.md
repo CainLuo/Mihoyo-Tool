@@ -256,3 +256,9 @@
 | 第 5 轮（2026-10-30 断链修复） | 三页 / ViewModel / Model / Content View 全量更新为 `features/material/src/main/ets/` 绝对路径；`SegmentedTabBar` 从 `components/common/` → `common/basic/src/main/ets/shares/`；`PrimaryButtonModifier` 从 `styles/` → `common/basic/src/main/ets/theme/`；§7 测试路径补全 | ✅ 16 处路径全部验证存在 |
 | 第 6 轮（2026-11-04 M7 执行后） | 三页各 55L + `MaterialListScaffold` 164L + `MaterialAmountUtil` 39L；VM 628 / 368 / 421L；死代码与 `'1510'` 残留已删；`bash run.sh uat` 通过 | ✅ 行数与结构复核一致 |
 | 第 7 轮（2026-11-12 GAP-08 执行后） | 三个 VM 449 / 261 / 258L + `MaterialListAggregator` 273L；`wc -l` 复核；聚合逻辑全部委托共享件、原神专属逻辑保留；`assembleHap` 通过 + `material@default` 单测全绿（聚合器 98.58% 行 / 100% 分支） | ✅ 行数、调用点与测试现状一致 |
+### 复核记录（2026-12-16 第 7 轮：材料汇总重新计算失败提示）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `210abf0`：原神 / 星铁 / 绝区零三个材料汇总页监听 `vm.syncErrorMsg`，失败时用 Snackbar 提示：`no_selection` → `material_list_sync_no_selection`，`no_config` → `material_list_sync_no_config`，其他 → `material_character_select_failed`；material 三语新增前者两个 key |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL |

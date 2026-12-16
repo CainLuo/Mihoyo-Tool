@@ -286,3 +286,9 @@ if (this.onTapTerms) { this.onTapTerms() }
 | 第 4 轮（2026-10-26 复核） | 修正 Low 表错位（Medium 节内混入 2 行）、合并重复的 ARKTS-013 行、TEST-001 改为不计入 L；补合规检查（14 条） | ✅ 计数维持 0/0/4/2（L=2） |
 | 第 5 轮（2026-10-27 复核） | 补「文件清单」「结构树 / 调用链」；安全复核补落盘日志（`ApiLogSystem`）、release 日志级别、Geetest 链路核查；修正 SEC-002 建议代码（签名 / 作用域错误）、KIT 行（二维码为本地 `QRCode()`）、`@Event` 行号、测试覆盖（22 用例，`maskedPhone` 已覆盖）；新增 M4（错误提示呈现）、L3（协议语言后缀与 `LegalI18nRouter` 重复且不一致） | ✅ 计数 0/0/4/2 → 0/0/5/3，债务点数 10 → 13 |
 | 第 6 轮（2026-10-27 对抗复核） | 逐条回代码验证第 5 轮改动（文件清单行数、core 锚点、M4、L3 均成立）；DB-003 改为引用 Ability 文档（按口径在该文档记 High，本文档不计数）；M4 补「空输入错误码也原样显示」证据（`LoginViewModel.ets:104/124/316` → `LoginPhone.ets:31`）；测试断言行补 `:83`（`code_empty`） | ✅ 计数维持 0/0/5/3，债务点数 13 |
+### 复核记录（2026-12-16 第 7 轮：二维码失败提示与空输入文案资源化）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `e962210`：二维码加载失败显示 `login_qrcode_error`（"二维码加载失败，请重试"），不再显示为"已过期"；`dc833f9`：`LoginErrorText` 手机号 / 验证码 / Cookie 空输入提示改用资源 `login_error_phone_empty` / `login_error_code_empty` / `login_error_cookie_empty` |
+| 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL；`account@default` 单测 29/29 通过 |
