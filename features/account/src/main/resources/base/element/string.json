@@ -141,6 +141,10 @@
       "value": "清理完成，%d 个文件删除失败"
     },
     {
+      "name": "my_clear_cache_error",
+      "value": "清理失败，请重试"
+    },
+    {
       "name": "my_export_logs_failed",
       "value": "导出失败，请重试"
     },

@@ -39,7 +39,9 @@ export class MyViewModel {
       .then((bytes: number) => {
         this.logSize = LogFileManager.formatSize(bytes);
       })
-      .catch((_: Error | object) => {
+      .catch((e: Error | object) => {
+        const msg = e instanceof Error ? e.message : `${e}`;
+        Logger.warning(TAG, `refreshLogSize failed: ${msg}`);
         this.logSize = '0 KB';
       });
   }
@@ -68,18 +70,28 @@ export class MyViewModel {
       if (result.index !== 1) { return; }
       ApiLogSystem.getInstance().getFileManager().deleteAllLogs()
         .then((deleteResult) => {
-          this.logSize = '0 B';
           if (deleteResult.failedCount > 0) {
+            Logger.warning(TAG, `deleteAllLogs partial failure: ${deleteResult.failedCount} failed`);
+            this.refreshLogSize();
             showFeedback(uiCtx, FeedbackType.ERROR,
               $r('app.string.my_clear_cache_failed', deleteResult.failedCount));
           } else {
+            this.logSize = '0 B';
             const freed = LogFileManager.formatSize(deleteResult.freedBytes);
             showFeedback(uiCtx, FeedbackType.SUCCESS,
               $r('app.string.my_clear_cache_success', freed));
           }
         })
-        .catch((_e: Error | object) => {});
-    }).catch((_: Error | object) => {});
+        .catch((e: Error | object) => {
+          const msg = e instanceof Error ? e.message : `${e}`;
+          Logger.error(TAG, `deleteAllLogs failed: ${msg}`);
+          this.refreshLogSize();
+          showFeedback(uiCtx, FeedbackType.ERROR, $r('app.string.my_clear_cache_error'));
+        });
+    }).catch((e: Error | object) => {
+      const msg = e instanceof Error ? e.message : `${e}`;
+      Logger.error(TAG, `showDialog failed: ${msg}`);
+    });
   }
 
   async loadAccounts(): Promise<void> {

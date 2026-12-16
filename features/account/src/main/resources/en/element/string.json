@@ -141,6 +141,10 @@
       "value": "Done, %d file(s) failed to delete"
     },
     {
+      "name": "my_clear_cache_error",
+      "value": "Failed to clear, please try again"
+    },
+    {
       "name": "my_export_logs_failed",
       "value": "Export failed, please try again"
     },
