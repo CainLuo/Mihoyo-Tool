@@ -247,6 +247,30 @@
     {
       "name": "device_fp_regenerating",
       "value": "Regenerating…"
+    },
+    {
+      "name": "account_detail_delete_failed",
+      "value": "Delete failed, please try again"
+    },
+    {
+      "name": "account_detail_delete_confirm_msg",
+      "value": "The login information and widget configuration for this account will be deleted. This cannot be undone."
+    },
+    {
+      "name": "account_detail_delete_confirm_btn",
+      "value": "Delete"
+    },
+    {
+      "name": "login_error_phone_empty",
+      "value": "Enter phone number"
+    },
+    {
+      "name": "login_error_code_empty",
+      "value": "Enter verification code"
+    },
+    {
+      "name": "login_error_cookie_empty",
+      "value": "Enter Cookie"
     }
   ]
 }

@@ -247,6 +247,30 @@
     {
       "name": "device_fp_regenerating",
       "value": "重新生成中…"
+    },
+    {
+      "name": "account_detail_delete_failed",
+      "value": "刪除帳號失敗，請重試"
+    },
+    {
+      "name": "account_detail_delete_confirm_msg",
+      "value": "刪除後該帳號的登入信息與卡片配置將被清除，且無法恢復。"
+    },
+    {
+      "name": "account_detail_delete_confirm_btn",
+      "value": "刪除"
+    },
+    {
+      "name": "login_error_phone_empty",
+      "value": "請輸入手機號"
+    },
+    {
+      "name": "login_error_code_empty",
+      "value": "請輸入驗證碼"
+    },
+    {
+      "name": "login_error_cookie_empty",
+      "value": "請輸入 Cookie"
     }
   ]
 }

@@ -8,14 +8,14 @@
 import { themeManager, ThemeManager, ThemeFonts } from 'basic';
 
 /** 哨兵错误码 → 可读文案 */
-function toDisplayMessage(raw: string): string {
+function toDisplayMessage(raw: string): ResourceStr {
   switch (raw) {
     case 'phone_empty':
-      return '请输入手机号';
+      return $r('app.string.login_error_phone_empty');
     case 'code_empty':
-      return '请输入验证码';
+      return $r('app.string.login_error_code_empty');
     case 'cookie_empty':
-      return '请输入 Cookie';
+      return $r('app.string.login_error_cookie_empty');
     default:
       return raw;
   }

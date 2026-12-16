@@ -247,6 +247,30 @@
     {
       "name": "device_fp_regenerating",
       "value": "重新生成中…"
+    },
+    {
+      "name": "account_detail_delete_failed",
+      "value": "删除账号失败，请重试"
+    },
+    {
+      "name": "account_detail_delete_confirm_msg",
+      "value": "删除后该账号的登录信息与卡片配置将被清除，且无法恢复。"
+    },
+    {
+      "name": "account_detail_delete_confirm_btn",
+      "value": "删除"
+    },
+    {
+      "name": "login_error_phone_empty",
+      "value": "请输入手机号"
+    },
+    {
+      "name": "login_error_code_empty",
+      "value": "请输入验证码"
+    },
+    {
+      "name": "login_error_cookie_empty",
+      "value": "请输入 Cookie"
     }
   ]
 }
