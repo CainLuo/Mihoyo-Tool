@@ -258,7 +258,10 @@ export struct MainPage {
       autoCancel: true,
       // 任何关闭路径（点选 / 点遮罩 / 返回手势）都释放节点，避免 ComponentContent 泄漏
       onDidDisappear: () => { content.dispose(); }
-    }).catch((_: Error | object) => {});
+    }).catch((e: Error) => {
+      Logger.warn('Main', 'open account switch sheet failed: ' + e.message);
+      content.dispose();
+    });
   }
 
   /** 切换 Tab：分栏模式下清空共享路由栈 */
