@@ -1,12 +1,12 @@
 # 开发交接与下一步（全项目）
 
 > **用途**：换一台电脑、换一个 OpenCode 会话后，读完这一份就能知道「现在在哪、还剩什么、下一步怎么做」。
-> **最后更新**：2026-12-07
+> **最后更新**：2026-12-16
 > **工作分支**：`bugfix/refactor-entry-module`（不要直接在 `main` 上改）
-> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `e60b701`（2026-12-16，卡片摘要多语言）。
+> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `102244e`（2026-12-16，复核清理冗余代码）。
 > **2026-12-10 更新**：L4 已通过编译、`notification@default` **88 条**与全量 14 模块 **920 条**单测；`uat` 与 `default` 构建均通过（`default` 曾因签名绝对路径在 `SignHap` 失败，已在 `a816a5b` 改为相对路径，2026-12-10 复测通过）。GAP-13 已关闭（材料卡片只做展示，非需求）。删账号现在会取消该账号的通知并清掉卡片配置里的 slot（`AccountCleanupHook`），改阈值 / 一键满值后会立即重建提醒。**真机 6 步仍未验证**（`hdc list targets` 为空，无设备）。
 > **2026-12-10 第二轮代码修复**：Cookie 过期弹框改为串行（M8 关闭）；本地 DB 读失败改置 `ViewState.ERROR` + 重试（工具页 / 角色选择页 / 三游戏材料页）；工具页多账号默认落到有该游戏角色的账号；元素背景色取色大小写回归已修。`basic` 35 条、`material` 119 条单测通过，`assembleHap` 通过。
-> **2026-12-15~16 代码修复**：账号 / 登录/ 角色详情 / 卡片配置提示改用三语资源；`WidgetSettingsViewModel` 摘要改为返回 slots，由 `WidgetConfigDone` 用 `getGameNameByStr` 按当前语言渲染（单测同步更新）；`MyViewModel.clearCache()` 失败给提示并补日志，确认框按钮色改用主题色；角色详情解析/读取失败改多语言提示并补错误态重试；材料汇总重算失败提示、切换账号弹窗节点释放、`MainPage` 弹窗打开失败释放、隐私同意页与启动页上下文判空、`EntryAbility` 错误日志保留异常信息、首页无障碍读游戏名、通知 `describeError` 统一等；`run.sh` 自动识别本地手机模拟器（当前 Mate 90 Pro）并配置 `JAVA_HOME`、`--no-daemon`。本轮相关模块分析文档已同步。`assembleHap`（default/debug）通过，`account` 29 / `widget` 81 / `chardetail` 34 条单测通过。`MyViewModel.loadAccounts()` 失败显示空态按用户决定不改；`backup_config.json` 明文 Cookie 备份按用户确认保留；首页 / 角色页把 `error.message` 原文弹 Snackbar 仍待人决定。
+> **2026-12-15~16 代码修复**：账号 / 登录/ 角色详情 / 卡片配置提示改用三语资源；`WidgetSettingsViewModel` 摘要改为返回 slots，由 `WidgetConfigDone` 用 `getGameNameByStr` 按当前语言渲染（单测同步更新）；`MyViewModel.clearCache()` 失败给提示并补日志，确认框按钮色改用主题色；角色详情解析/读取失败改多语言提示并补错误态重试；材料汇总重算失败提示、切换账号弹窗节点释放、`MainPage` 弹窗打开失败释放、隐私同意页与启动页上下文判空、`EntryAbility` 错误日志保留异常信息、首页无障碍读游戏名、通知 `describeError` 统一等；`run.sh` 自动识别本地手机模拟器（当前 Mate 90 Pro）并配置 `JAVA_HOME`、`--no-daemon`。本轮相关模块分析文档已同步。`assembleHap`（default/debug）通过，`account` 29 / `widget` 81 / `chardetail` 34 条单测通过。`MyViewModel.loadAccounts()` 失败显示空态按用户决定不改；`backup_config.json` 明文 Cookie 备份按用户确认保留；首页 / 角色页把 `error.message` 原文弹 Snackbar 仍待人决定。`102244e` 复核清理了本轮冗余（角色详情页未使用变量 / 空态视图去重、Widget 摘要行合并、`MyViewModel` 错误提取与日志大小保留旧值、`run.sh` 探测保护）；2026-12-16 复盘文档并修正各模块计数与状态，全量 14 模块单测 **921 条全绿**。
 > **2026-12-10 第三轮代码修复**：首页 `HomeDataLoader` 原神派遣 / 洞天宝钱 / 委托三行的恒真判断改为按字段是否存在展示；`getDailyNoteLastSyncTime` 空 catch 补日志；`MainDialogArbiter` 的 `getHostContext()` 强转改为判空取 `UIAbilityContext`。`home` 53 条单测 + `assembleHap` 通过，仍未在设备查看。
 > 真机验证失败时直接在 `fe721e2` 上修或 revert，不要带着红灯继续 P1。
 > **测试口径**：除必须依赖设备的项（代理提醒真实到点 / 响铃、通知栏表现、桌面卡片渲染与增删），所有测试一律在**模拟器**完成——单测、`ohosTest`、UI 用例、安装启动、即时通知。不要因为没真机就跳过模拟器能跑的验证。
@@ -128,7 +128,7 @@ git pull
 | `structure-migration-plan.md` | ✅ 2026-12-09 已核对（路由 20 / 21、entry 目录、Local Test 已跑通） |
 | `structure-proposal.md` | ✅ 2026-12-09 已核对（Ability 3 个、路由 21 条、core 为 HAR） |
 
-下一份建议从 `naming-conventions.md` 开始（最后两份之一）。
+上述 8 份及后续模块分析文档已在 2026-12-15~16 追加复核记录（见各文档末尾；2026-12-16 复盘修正了过时状态与计数）。
 
 ---
 
@@ -188,6 +188,7 @@ done
 
 **基线**：`0d71bf1` 上全量 **909 条全绿**（`notification` 82 条、`entry` 49 条）。
 本次 L4 新增 2 条，预期 `notification` 84 条、全量 **911 条**。
+**2026-12-16 复跑**：全量 14 模块 **921 条全绿**（basic 35 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 88 · settings 9 · widget 81 · core 250 · entry 49）。
 
 ### 2.4 设备
 
@@ -199,10 +200,10 @@ $HDC install -r entry/build/uat/outputs/uat/entry-uat-signed.hap
 $HDC shell hilog -x | grep -E "StaminaNotificationService|WIDGET"
 ```
 
-模拟器冷启动（如需，与 `run.sh` 保持一致）：
+模拟器冷启动（`run.sh` 会自动读取 `Emulator -list -details`，优先选正在运行的 phone 实例，当前本机为 `Mate 90 Pro`，一般无需手动启动）：
 
 ```bash
-/Applications/DevEco-Studio.app/Contents/tools/emulator/Emulator -start "Mate 80 Pro Max" \
+/Applications/DevEco-Studio.app/Contents/tools/emulator/Emulator -start "<模拟器名称>" \
   -instancePath "$HOME/.Huawei/Emulator/deployed" -imageRoot "$HOME/Library/Huawei/Sdk"
 $HDC tconn 127.0.0.1:5555
 ```
@@ -260,7 +261,7 @@ Widget 侧各批修复已全部提交，债务清零。细节见
 | 2 | 全量 14 模块单测 | ✅ **920 条全绿**：basic 34 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 88 · settings 9 · widget 81 · core 250 · entry 49 |
 | 3 | `uat` 构建 | ✅ 通过（unsigned） |
 | 3 | `default` 构建 | ✅ 通过（2026-12-10 复测，产出 `entry-default-signed.hap`；签名路径已在 `a816a5b` 改为相对路径） |
-| 4 | 设备实测（§4.4） | ⬜ 未做：`hdc list targets` 返回空，无设备连接 |
+| 4 | 设备实测（§4.4） | ⬜ 真机 6 步未做：本机已连接模拟器 Mate 90 Pro（`127.0.0.1:5555`，HarmonyOS 7.0.0 / API 26），但模拟器代理提醒配额为 0，定时提醒需真机 |
 | 5 | 文档计数 | ⏳ 等真机验证通过后再把 L4 标为已修复、执行摘要 Low 4 → 3 |
 
 编译与单测已排除 L4 的静态风险；关闭开关后通知栏是否清空只能真机确认。
@@ -387,8 +388,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 #### 明确功能缺口
 
 - ~~**GAP-13**：材料清单「关联角色详情」未接通~~ → **已关闭（2026-12-10）**：材料卡片只做展示，没有点击需求；空回调、`onTap` 参数与 `TODO` 已移除。不再跟踪。
-- **删除账号后 `widget_configs` 的 slot 清理**：删账号 / 解绑角色后，卡片配置里的 slot 可能残留，
-  需确认是否在同步时清理。
+- ~~**删除账号后 `widget_configs` 的 slot 清理**~~ → **已关闭（2026-12-10）**：`deleteAccount` 经 `AccountCleanupHook` 清理卡片配置与各尺寸预置的 slot 并重建推送（见 §1、`project-structure.md`）。
 - **GAP-15**：生产路径保留 `TestPage` / `views/test`；已决定**保留**
   （DEBUG 入口，Cookie 过期手工测试用），不再作为债务。
 
@@ -400,15 +400,15 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 | 模块 | 评级 | Medium | Low | 主要项 |
 | --- | --- | --- | --- | --- |
-| Tools / 材料入口 | **B** | 5 | 2 | 唯一 B；DAO 重复查询、`@Param` 默认 `new`（加载失败当空态 2026-12-10 已修） |
-| `MainPage` | A | 5 | 1 | M10 返回键白屏待真机、M2 标题栏协议（M8 Cookie 弹框叠加 2026-12-10 已修） |
+| Tools / 材料入口 | A | 2 | 1 | DAO 重复查询 / N+1 批量查询待 core 支持（LIFE-002、加载失败错误态、PARAM-DEFAULT、DEAD-PARAM 已修；当前无 B 级模块） |
+| `MainPage` | A | 0 | 0 | M10 返回键拦截待真机回归；M1–M11 / L1 已修 |
 | 共享层 `common/basic` | A | 5 | 0（Low 已全修） | M1 已修；M2–M5 多为记录 / 规则；M6 部分已修，M7 / M8 已移出共享层 |
 | Ability | A | 5 | 4 | M1 初始化失败不可见、M3 `loadContent` 兜底、L1 窗口监听 |
-| Login | A | 5 | 3 | 安全加固 / 错误提示 |
-| Characters | A | 3 | 4 | |
+| Login | A | 5 | 2 | 安全加固 / 错误提示（魔法数字已随 M12 收敛） |
+| Characters | A | 2 | 3 | M-3 代次与错误态、L-4 死参数已修；剩 M-1 / M-2 与 3 Low |
 | 材料选角色 | A | 3 | 3 | |
-| 通知服务层 | A | 2 | 3（L4 修完后） | M2 配额静默跳过、M6 状态表不对账 |
-| Home | A | 0 | 4 | ~~L1 `loadData` 重入~~（2026-12-10 已修）、L2 无障碍读 `gameId`、L5 未使用依赖 |
+| 通知服务层 | A | 2 | 0 | M2 配额静默跳过（设置页配额提示已做，跳过角色可见性待拍板）；M6 状态对账、L1–L4 已修 |
+| Home | A | 0 | 1 | 仅 L3（SkeletonBlock 无限动画，按确认不改）；L1 / L2 / L4 / L5 已修 |
 | 其余（详情 / 材料 / 我的 / 设置 / WebView 等） | A | 1–2 | 1–6 | 见 `docs/README.md` §2 |
 
 ### 「重构完成」到底完成到什么程度
@@ -417,7 +417,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 - ✅ 结构迁移：`entry` / `common` / `features` 三层 + 11 个 feature HAR
 - ✅ M0–M15 模块重构、主要 High / Medium 修复（GAP-01/02/03/04/05/06/08/09/10/12/14/17）
-- ✅ 14 模块单测（`0d71bf1` 基线 909 条，L4 后 911，缺陷修复后 **920**）
+- ✅ 14 模块单测（`0d71bf1` 基线 909 条，L4 后 911，缺陷修复后 **921**，2026-12-16 复跑全绿）
 - ✅ Widget 子系统债务清零（0/0/0/0）
 
 **还不能算「项目完成」**：
@@ -494,10 +494,10 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - [ ] `git log --oneline | grep fe721e2` 能找到 L4 提交（已确认）；工作区干净（2026-12-09：仍有 2 个锁文件变动与未跟踪的 `mock-service-vapor/`，按约定不提交）
 - [x] 有 DevEco Studio 与 HarmonyOS SDK，`DEVECO_SDK_HOME` / `JAVA_HOME` 已设置（2026-12-09）
 - [x] `notification@default` 单测 88 条通过（2026-12-10）
-- [x] 全量 14 模块 920 条通过（2026-12-10）
+- [x] 全量 14 模块 921 条通过（2026-12-16）
 - [x] default / uat 构建通过（2026-12-09：签名路径改为相对路径后均通过）
 - [ ] 真机按 §4.4 验证 6 步
-- [ ] 更新 `notification-service-modules-analysis.md` 的 L4 与计数
+- [x] 更新 `notification-service-modules-analysis.md` 的 L4 与计数（2026-12-16，Low 0）
 - [x] 8 份重点文档按单线规则逐份核对并加 `【已核对代码一致性】`（2026-12-09 全部完成）
 - [ ] 再决定 P1（事件模型）、P2（验证）、P3（功能缺口 / 债务）的顺序
 - [ ] 全部完成后再合并回 `main`、改 `AppScope/app.json5` 版本号、打 `v2.1.1` tag

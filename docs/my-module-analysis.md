@@ -59,14 +59,14 @@ My.build()（MyPage.ets:57-149）
 | --- | --- |
 | Critical | 0 |
 | High | 0 |
-| Medium | 2 |
-| Low | 4 |
+| Medium | 1 |
+| Low | 3 |
 
 **整体评级：A**
 
-> 一句话结论：模块结构清晰、状态管理一致；已有跨模块类型耦合（My → AppearanceSettingsParam）和 `@Param` 默认值两处技术债，下迭代处理；另有日志导出/清理缓存的反馈缺口与账号列表 key 覆盖不全 4 条 Low。
+> 一句话结论：模块结构清晰、状态管理一致；跨模块类型耦合已随 `AppearanceSettingsParam` 移入 settings 解除，仍剩 `@Param` 默认实例 1 条 Medium；Low 3 条（日志导出反馈、`onVisibleAreaChange` 重复刷新、列表 key；清理缓存错误路径与硬编码色已修）。
 >
-> 债务点数 = 0×3 + 2×2 + 4×1 = **8**；源行数按 `MyPage.ets` 150 行计，密度 = 8 ÷ 1.5 ≈ **5.3**/百行。
+> 债务点数 = 0×3 + 1×2 + 3×1 = **5**；源行数按 `MyPage.ets` 150 行计，密度 = 5 ÷ 1.5 ≈ **3.3**/百行。
 
 ---
 
@@ -90,7 +90,7 @@ My.build()（MyPage.ets:57-149）
 | ARKTS-014 | import 走 `@kit.*` | ✅ | `MyPage.ets:4` 只用 `@kit.AbilityKit`（另有 `MyViewModel.ets:11`、`AppearanceSection.ets:7` 同样走 `@kit.AbilityKit`），无 `@ohos.*` 旧式导包 |
 | TEST-001 | 核心逻辑有单测 | ⚠️ 有测试（不计入 L） | `entry/src/test/MyViewModel.test.ets`（32 行，4 条用例）只覆盖初始 `viewState` / `accounts` 与 `KEYS.viewState` / `KEYS.accounts` 两条路径常量；`loadAccounts` / `refreshLogSize` / `exportLogs` / `clearCache` 均无单测，`loadSavedColorMode` 在页面层也无测试 |
 
-> 合规结论：本模块的实际问题是 2 个 Medium（跨层类型引用 + `@Param` 默认实例）与 4 个 Low（日志导出无反馈、清理缓存错误路径、`onVisibleAreaChange` 重复刷新、列表 key），原 ARKTS-012 经查 core `Logger` 已封装 hilog，**撤回**。
+> 合规结论：本模块的实际问题是 1 个 Medium（`@Param` 默认实例；跨层类型引用已随 `AppearanceSettingsParam` 移入 settings 解除）与 3 个 Low（日志导出无反馈、`onVisibleAreaChange` 重复刷新、列表 key；清理缓存错误路径与硬编码色已于 2026-12-16 修复），原 ARKTS-012 经查 core `Logger` 已封装 hilog，**撤回**。
 
 ---
 
@@ -280,7 +280,7 @@ grep -rEn "MyViewModelKeys" --include='*.ets' features/account/src/main/ets/
 
 - Medium（`AboutSection` 的 `@Param` 默认实例）：建议随 M4 修，单独提交；仅做目录调整则记录到 Refactor_Spec §11。
 - Medium（`MyPage.ets` 依赖 page 类型）：已随 M3/M4 解决——`AppearanceSettingsParam` 移入 `settings/model/AppearanceSettingsModels.ets`。
-- Low（`onVisibleAreaChange` 重复刷新、`exportLogs` 无反馈、`clearCache` 错误路径与硬编码色、账号列表 key）：均为行为变更，记录；要修则各自单独提交，不与目录调整混合。
+- Low（`onVisibleAreaChange` 重复刷新、`exportLogs` 无反馈、账号列表 key）：记录；`clearCache` 错误路径与硬编码色已于 2026-12-16 修复（`d8c5cdb` / `825719e`）。
 
 【已核对代码一致性】
 

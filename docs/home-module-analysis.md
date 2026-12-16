@@ -18,7 +18,7 @@
 | Critical | 0 |
 | High | 0 |
 | Medium | 0 |
-| Low | 5 |
+| Low | 1 |
 
 **整体评级：A**
 
@@ -28,7 +28,7 @@
 >
 > 结构迁移已解除原 M1（`UserGameSection` 双模式）与原 M3（home ↔ widget 双向依赖）：`UserGameSection` 已迁入 `common/basic`，改为 `roleBuilder` 插槽，Home 注入 `GameToolCard`、WidgetSettings 注入 `WidgetSlotOption`，两边不再互相 import。
 >
-> 债务点数 = 5×1 = **5**（2026-11-15 修复 M1 / M2 / M4 / M5、关闭 M3 与 M6 后；修复前 17）；源行数按 `HomePage.ets` 208 行计（与 README 口径一致，不含 ViewModel / 组件），密度 = 5 ÷ 2.08 ≈ **2.4**/百行。
+> 债务点数 = 1×1 = **1**（2026-12-16 复核：L1 / L2 / L4 / L5 已修，仅剩 L3；之前 5）；源行数按 `HomePage.ets` 208 行计（与 README 口径一致，不含 ViewModel / 组件），密度 = 1 ÷ 2.08 ≈ **0.5**/百行。
 
 ---
 
@@ -185,10 +185,10 @@ loadData()（:121-182）
 | # | 规则 ID | 问题 | 位置 | 说明 |
 | --- | --- | --- | --- | --- |
 | ~~L1~~ ✅ | — | **`loadData()` 无重入保护（2026-12-10 已修）**，且所有 `AccountSignal` 都触发完整冷启动流程** | `HomePage.ets:38-41`；`HomeViewModel.ets:121-182`（`:123` 置 LOADING、`:171` 重启定时器、`:177-181` 跑冷启动 Cookie 检查） | `AccountSignal.notify()` 除登录 / 账号详情外，还由三个材料目标配置 VM 在保存时发出（`GenshinMaterialTargetConfigViewModel.ets:187`、`StarRailMaterialTargetConfigViewModel.ets:196`、`ZZZMaterialTargetConfigViewModel.ets:217`）。每次都会把 `viewState` 重置为 LOADING（首页可见时骨架屏闪一下）、重启定时器、再跑一遍 `ColdStartCookieChecker`（受 7 天阈值约束，多数为空转）；`loadData` 无 in-flight 标记，与 `aboutToAppear` 的首次调用重叠时两轮各自写 `accounts` / `viewState`。✅ 已修（2026-12-10）：`loadData` 加 `isLoading` 标记，重叠调用直接丢弃；已有数据时不再置回 `LOADING`。AccountSignal 仍会跑完整流程，未拆轻量重载。`onDailyNotesSynced` 的重复触发已在 notification 文档 M4 记录，此处不重复计数 |
-| L2 | — | **卡片无障碍文本读出的是 gameId** | `HomeViewModel.ets:448-458`（构造 `GameRoleCardVM` 时把 `role.gameId` 同时传给 `gameId` 与 `gameName`）；`GameToolCard.ets:59`（`a11y_game_card` 用 `card.gameName`） | 读屏会读出 `genshin` / `starrail` / `zzz`；标题文字本身走 `getGameName(card.gameId)`（`GameToolCardHeader.ets:38`），不受影响。建议 `gameName` 改填 `getGameName(role.gameId)`，或 a11y 直接用 `getGameName(card.gameId)` |
+| ~~L2~~ ✅ | — | **卡片无障碍文本读出的是 gameId**（✅ 已修 `f02f586`：`GameToolCard.a11yText()` 改用 `getGameName(card.gameId)` 资源名） | `HomeViewModel.ets:448-458`（构造 `GameRoleCardVM` 时把 `role.gameId` 同时传给 `gameId` 与 `gameName`）；`GameToolCard.ets:59`（`a11y_game_card` 用 `card.gameName`） | 读屏会读出 `genshin` / `starrail` / `zzz`；标题文字本身走 `getGameName(card.gameId)`（`GameToolCardHeader.ets:38`），不受影响。建议 `gameName` 改填 `getGameName(role.gameId)`，或 a11y 直接用 `getGameName(card.gameId)` |
 | L3 | LIFE-001 | **`SkeletonBlock` 的 `animateTo(iterations: -1)` 无限动画无显式停止** | `SkeletonBlock.ets:17-20`（`aboutToAppear` 调 `startShimmer`）、`:22-36`（`iterations: -1` 在 `:29`） | 无 `aboutToDisappear` / stop。动画绑定在该节点上，骨架屏随 `viewState` 离开 LOADING 被销毁时动画随之结束，泄漏无证据（需真机确认）；按骨架屏无限动画统一口径记 Low（与 `CharactersSkeleton` 一致）。可在 `aboutToDisappear` 以 `duration: 0` 的 `animateTo` 复位 `shimmerOpacity` 作保险 |
-| L4 | — | **结构迁移残留**：未使用的类型别名、空废弃方法、过期文件头注释 | `HomeViewModel.ets:45`（`export type HomeViewState = ViewState;` 全仓无引用）、`:272`（`showNextCookieExpiredDialog()` 已 `@deprecated` 且无调用方）、`AccountRoleModels.ets:2`（文件头仍写 `HomeModels`） | 不影响运行；建议随 M8 拆分一并删除 / 改名，避免后来者误用 |
-| L5 | — | **`features/home` 的 `widgetbase` 依赖未使用** | `features/home/oh-package.json5` 的 `dependencies.widgetbase`；`features/home` 全目录无 `from 'widgetbase'` | 结构迁移后 Home 只依赖 `core` / `basic` / `dailynote` / `notification`；`widgetbase` 是残留依赖。建议删除，并同步 `docs/project-structure.md:71` 的依赖清单 |
+| ~~L4~~ ✅ | — | **结构迁移残留**：未使用的类型别名、空废弃方法、过期文件头注释（✅ 已修：`cc178c1` 删除 `HomeViewState`，`showNextCookieExpiredDialog` 已删除，`AccountRoleModels.ets` 文件头已更正） | `HomeViewModel.ets:45`（`export type HomeViewState = ViewState;` 全仓无引用）、`:272`（`showNextCookieExpiredDialog()` 已 `@deprecated` 且无调用方）、`AccountRoleModels.ets:2`（文件头仍写 `HomeModels`） | 不影响运行；建议随 M8 拆分一并删除 / 改名，避免后来者误用 |
+| ~~L5~~ ✅ | — | **`features/home` 的 `widgetbase` 依赖未使用**（✅ 已修：`features/home/oh-package.json5` 已无 `widgetbase` 依赖） | `features/home/oh-package.json5` 的 `dependencies.widgetbase`；`features/home` 全目录无 `from 'widgetbase'` | 结构迁移后 Home 只依赖 `core` / `basic` / `dailynote` / `notification`；`widgetbase` 是残留依赖。建议删除，并同步 `docs/project-structure.md:71` 的依赖清单 |
 
 ### 复核撤回 / 改判（2026-10-29）
 
@@ -254,7 +254,7 @@ loadData()（:121-182）
 ### 已知问题归属
 
 - Medium 0 项（M1 / M2 / M3 / M4 / M5 / M6 均已修复或关闭）。
-- Low 5 项：L1 / L2 / L3 / L4 / L5 记录，L4 / L5 可随 M8 顺手处理。
+- Low 1 项：L3 记录（SkeletonBlock 无限动画，按确认不改）；L1 / L2 / L4 / L5 已修。
 - 覆盖情况：Home 有 49 条单测（`HomeListDataSource` 新增 21 条，覆盖扁平化 / key / 折叠集合 / 数据源）；`syncDailyNote` / `syncIfNeeded` / `loadDailyNoteSnapshot` / `syncDescKey` / `getPrimaryColor` / `buildCardTapRoute` 仍无测试。
 
 ---

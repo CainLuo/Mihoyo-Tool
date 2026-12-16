@@ -15,11 +15,11 @@
 | Critical | 0 |
 | High | 0 |
 | Medium | 5 |
-| Low | 3 |
+| Low | 2 |
 
 **整体评级：A**（0 Critical + 0 High，Medium 5 ≤ 5）
 
-> 源行数 127（`LoginPage.ets`）；债务点数 = 0×3 + 5×2 + 3×1 = **13**；密度 = 13 ÷ 1.27 ≈ **10.2**/百行。
+> 源行数 127（`LoginPage.ets`）；债务点数 = 0×3 + 5×2 + 2×1 = **12**；密度 = 12 ÷ 1.27 ≈ **9.4**/百行（魔法数字 Low 已随 M12 收敛到 `LoginConstants`）。
 
 > Login 模块功能完整（手机号 / 二维码 / Cookie 三种登录方式），架构分层清晰（Page → ViewModel → Layout）；状态管理正确使用 V2，`@Event` 用法合法但与项目风格不统一。原「二维码轮询无取消标记」High 经基线 `105c8d3` 复核不成立（`b98abae` 已加 `qrGeneration` + `pollInFlight` 双保险），已撤回；原「Cookie 日志明文 token」Critical 经逐层核查同样不成立（`LoginViewModel.ets:350` 只记录 `error.message`，见下节），降为 Medium 加固建议。另有一条 Medium：错误提示直接展示原始异常文本、二维码请求失败被展示为「已过期」（M4）。因此本模块**无 Critical / 无 High**。
 
@@ -184,7 +184,7 @@ if (this.onTapTerms) { this.onTapTerms() }
   2. 二维码页不渲染 `errorMsg`，`QRCodeStat.ERROR` 与 `EXPIRED` 共用 `LoginQRCodeExpired`（`:29-33`），显示 `login_qrcode_expired` 文案——网络失败 / `qr_confirm_missing_token`（`:257`）/ `finalizeLogin` 失败都被告知为「二维码已过期」。
 - **影响**：失败本身用户能感知且可重试（刷新按钮可用），不阻断功能，故记 Medium；但错误原因不可读或被误导。
 - **建议**：VM 只产出错误码（`phone_empty` 等已是此形式，且被测试断言），由 View 层映射为 `$r('app.string.*')`（目前 View 层缺这一步）；QR 页为 `ERROR` 单独展示失败文案。保持错误码字符串不变即可不动测试断言（`LoginViewModel.test.ets:77/83/137/144`）；改动属行为变更，不在纯目录重构中夹带。
-- **状态**：🔶 部分修复（`bae5b61`）。`LoginErrorText` 新增 `toDisplayMessage()`，把 `phone_empty` / `code_empty` / `cookie_empty` 映射为「请输入手机号 / 请输入验证码 / 请输入 Cookie」，未识别的值原样展示；VM 错误码不变，测试断言不受影响。因资源文件冻结，文案暂为 `.ets` 内字面量，后续可替换为 `$r('app.string.*')`。注意当前 UI 中「获取验证码」「登录」按钮在输入为空时 `enabled(false)`，这三条哨兵错误码路径实际不可达，属防御性修复；core 技术串透传与 QR `ERROR` / `EXPIRED` 共用文案仍未处理。
+- **状态**：🔶 部分修复（`bae5b61`）。`LoginErrorText` 新增 `toDisplayMessage()`，把 `phone_empty` / `code_empty` / `cookie_empty` 映射为「请输入手机号 / 请输入验证码 / 请输入 Cookie」，未识别的值原样展示；VM 错误码不变，测试断言不受影响。三条空输入文案已在 `dc833f9` 改用资源 `login_error_phone_empty` / `login_error_code_empty` / `login_error_cookie_empty`；未识别的值仍原样展示（按用户 2026-12-16 决定保留原文）；二维码 `ERROR` 已独立为 `login_qrcode_error`（`e962210`）。注意当前 UI 中「获取验证码」「登录」按钮在输入为空时 `enabled(false)`，这三条哨兵错误码路径实际不可达，属防御性修复；core 技术串透传与 QR `ERROR` / `EXPIRED` 共用文案仍未处理。
 
 ---
 
@@ -192,7 +192,7 @@ if (this.onTapTerms) { this.onTapTerms() }
 
 | 规则 ID | 文件 | 问题 | 建议 |
 | --- | --- | --- | --- |
-| ARKTS-013 | `LoginViewModel.ets:57,65`（`-1` sentinel）、`:229`（`2000` 轮询间隔）、`:406`（`1000` 冷却计步） | 魔法数字 / 空值 sentinel 硬编码在方法体内 | 提取 `const QR_POLL_INTERVAL_MS = 2000`、`const COOLDOWN_TICK_MS = 1000`；timer 用 `type TimerId = number; const INVALID_TIMER: TimerId = -1;` |
+| ~~ARKTS-013~~ ✅ | `LoginViewModel.ets` | 魔法数字 / 空值 sentinel 硬编码在方法体内 | ✅ 已修（M12）：轮询 / 冷却间隔与空值 sentinel 收敛到 `constants/LoginConstants.ets` |
 | LIFE-004 | `LoginPage.ets:67-79` | `showAlertDialog` 无 dismiss 回调设置关闭标志，关闭时机依赖 `@Monitor` | 换 `customDialog` 获得明确的关闭回调（与 M3 的 STATE-012 一并处理） |
 | 重复逻辑 | `LoginPage.ets:34-43` vs `utils/LegalI18nRouter.ets:13-25` | 协议文件语言后缀在两处各写一份且规则不一致：Login 按「语言含 `Hant` 或地区 HK/TW/MO」判繁体、非中文一律 `-en`；`LegalI18nRouter` 只认 `zh-Hant*` / `zh-HK|TW|MO` 语言码、非中英文回落无后缀文件。同一设备上隐私同意页与登录页可能打开不同语言版本的协议 | Login 改用 `LegalI18nRouter.termsPath()` / `privacyPath()`（行为变更，单独提交） |
 

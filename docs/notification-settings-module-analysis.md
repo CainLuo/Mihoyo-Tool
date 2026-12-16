@@ -12,12 +12,12 @@
 | --- | --- |
 | Critical | 0 |
 | High | 0 |
-| Medium | 1 |
-| Low | 2 |
+| Medium | 0 |
+| Low | 0 |
 
 **整体评级：A**
 
-> 口径：skills `harmonyos-review` 官方 A-F 评级（0 Critical + 0 High，Medium ≤ 5）。旧百分制已废弃，原分 78/100 仅作历史参考。原 High「context 为 null」经两轮复核降为 Low：不会崩溃，且 `aboutToAppear` 先于首次 `build()` 执行，实际只有 `getHostContext()` 返回 `undefined` 时才会为 null。2026-10-27 复核补登 1 条 Medium（改阈值 / 一键满值只取消提醒、不重新调度）与 1 条 Low（`@Monitor` 路径未用已导出常量）。
+> 口径：skills `harmonyos-review` 官方 A-F 评级（0 Critical + 0 High，Medium ≤ 5）。旧百分制已废弃，原分 78/100 仅作历史参考。2026-12-16 复核：Medium（改阈值不重排）已于 2026-12-10 修复；两条 Low（context null、`@Monitor` 路径常量）已分别于 2026-12-11 与后续常量清理后关闭，当前 0 Medium / 0 Low。原 High「context 为 null」经两轮复核降为 Low：不会崩溃，且 `aboutToAppear` 先于首次 `build()` 执行，实际只有 `getHostContext()` 返回 `undefined` 时才会为 null。2026-10-27 复核补登 1 条 Medium（改阈值 / 一键满值只取消提醒、不重新调度）与 1 条 Low（`@Monitor` 路径未用已导出常量）。
 
 ---
 
@@ -45,7 +45,7 @@ NotificationSettings (@ComponentV2)
     └── NavDestination
         └── NotificationSection({ context: abilityContext })
             ├── @Local vm: NotificationSettingsViewModel；aboutToAppear → vm.loadSettings()
-            ├── @Monitor('vm.showLimitDialog') → promptAction.showDialog
+            ├── @Monitor('vm.shouldShowLimitDialog') → promptAction.showDialog
             ├── NotificationMasterToggle → vm.onToggleEnabled(context, isOn)   → 服务 requestPermission / onDailyNotesSynced / cancelAll
             ├── NotificationPermissionWarning（enabled && permissionDenied）
             ├── NotificationSlotUsage（reminderUsed / reminderLimit）
@@ -132,7 +132,7 @@ NotificationSettings (@ComponentV2)
 
 - Medium（改阈值 / 一键满值只取消不重排）：✅ **已修（2026-12-10）**。`onThresholdChange` 保存后先 `cancelByAccountGame` 再 `onDailyNotesSynced()`；`onFullValueShortcut` 循环内逐个 `cancelByAccountGame`，最后统一 `onDailyNotesSynced()`。改完立刻按新阈值重建提醒，不再等下次同步。
 - Low（`abilityContext` 为 null 时开关静默无响应，不崩溃）——✅ 已修（2026-12-11）：`NotificationMasterToggle` 增加宿主上下文回退，取不到时提示 `notification_toggle_unavailable`。
-- Low（`@Monitor` 路径未用常量）：**未修**，`NotificationSection` 仍在用字面量路径。
+- Low（`@Monitor` 路径未用常量）：✅ 已关闭（2026-12-16 复核）：VM 已移除未使用的路径常量，`NotificationSection` 直接监听真实字段 `vm.shouldShowLimitDialog`。
 - 结构提示（页面仅 40 行空壳）：保持现状，不拆。
 
 ### 校验记录

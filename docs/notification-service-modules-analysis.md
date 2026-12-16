@@ -209,14 +209,14 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 
 ### 已知问题归属
 
-- M2（✅ 已缓解 2026-12-10：设置页配额提示）/ M6（🔶 部分修复 2026-12-10：删账号清 key），全量对账需产品与存储设计。其余 Medium（M1 / M4 / M5 / M7 / M8 / M9）已修复。
-- Low 4 项：L1 / L2 / L3 / L4 记录。
+- M2（✅ 已缓解 2026-12-10：设置页配额提示；被跳过角色的可见性仍待产品决策）/ M6（✅ 已修 2026-12-10：删账号清 key + 全量差集对账）。其余 Medium（M1 / M4 / M5 / M7 / M8 / M9）已修复。
+- Low 0 项：L1 / L2 / L3 / L4 均已修复（见 §6 与 2026-12-15 记录）。
 - 覆盖情况：服务层有 **82 条单测**（`StaminaNotificationService` 26 · `StaminaThresholdCalculator` 37 · `NotificationStateStore` 6 · `NotificationSettingsStore` 5 · `NotificationSettingsViewModel` 5 · `CoalescingRunner` 3）。`StaminaNotificationService.test.ets` 只 import `NotificationModels`（+ `GameId`），**没有 import 服务本体**；`hashNotificationId` 的 6 条用例测的是测试文件内 `:18-24` 的本地副本，服务实现改动不会被发现。真实被测的是 `StaminaThresholdCalculator` 纯函数（32 条，真实 import）与 `NotificationStateStore` 的两个解码函数（6 条）。`onDailyNotesSynced` / `publishMergedNotification` / 状态对账**无测试**。
 
 ### 7.1 整体观察（skills report-template 要求）
 
-- **代码质量**：两个 preferences store 与 calculator 职责单一，命名一致；`StaminaSchedule` 统一了 STYLE_A / STYLE_B 的调度数据，daily_note 读取抽到 `StaminaNoteReader`，服务本体从 670 行降到 606 行（含 M1 复用判断、M4 串行化、M7 阈值跨越去重）。扣分项是写死的 bundle / ability（M5）与仍存在的 30 条上限静默跳过（M2）。
-- **架构**：服务 → 两个 preferences store → 纯函数 calculator 的单向依赖清晰；widget 通过 `WidgetSyncHook` 依赖倒置，不再形成 notification ↔ widget 循环。`onDailyNotesSynced` 已用 `CoalescingRunner` 串行化（M4）；缺口是状态表与系统提醒没有对账（M6）。
+- **代码质量**：两个 preferences store 与 calculator 职责单一，命名一致；`StaminaSchedule` 统一了 STYLE_A / STYLE_B 的调度数据，daily_note 读取抽到 `StaminaNoteReader`，服务本体从 670 行降到 606 行（含 M1 复用判断、M4 串行化、M7 阈值跨越去重）。写死的 bundle / ability 已随 M5 修复（`a785ca6`）；剩余扣分项是 30 条上限静默跳过（M2）。
+- **架构**：服务 → 两个 preferences store → 纯函数 calculator 的单向依赖清晰；widget 通过 `WidgetSyncHook` 依赖倒置，不再形成 notification ↔ widget 循环。`onDailyNotesSynced` 已用 `CoalescingRunner` 串行化（M4）；状态表与系统提醒的对账已于 2026-12-10 补齐（M6，删账号清 key + 全量差集清理）。
 - **安全**：权限声明完整，日志不含凭据；`cancelAll` 的"清空本应用全部代理提醒"是未来扩展时的误伤点（§5）。
 - **性能**：每轮同步 O(账号×角色)，且 `getReminderCount()` 在每个角色调度前都调一次 `getValidReminders()`（`:343`、`:515`），角色多时是 O(N) 次系统 IPC；可改为本轮只取一次、发布后本地自增。✅ 已修（2026-12-10）：新增 `ValidReminderCache`，每轮只查一次系统，配额按发布 / 取消本地增减，复用判断也读同一份快照。
 
@@ -357,4 +357,4 @@ grep -rn "notificationManager.cancel" --include="*.ets" features/notification
 ### 2026-12-16 状态补充
 
 - 2026-12-15 的 `6ea6853` / `1b136f2` / `b7b9ac6` / `faf1cea`（错误日志补错误码、`publishTimerReminder` 日志、状态存储与便签读取统一 `describeError`、权限请求改用调用方上下文）及 `90a1d23`（`StaminaLimits` 常量统一）已落在代码中，文档结论由 `943e29a` 同步。
-- 剩余 Medium 仍为 M2（30 条配额命中时只记 warn 并跳过角色，设置页配额提示已做）与 M6（状态表部分对账），按产品 / 存储设计待定；本轮无通知层代码改动。
+- 剩余 Medium 仅 M2（30 条配额命中时只记 warn 并跳过角色；设置页配额提示已做，被跳过角色是否展示待产品决策）；M6 状态对账已于 2026-12-10 完成（删账号清 key + 全量差集清理）；Low 0；本轮无通知层代码改动。

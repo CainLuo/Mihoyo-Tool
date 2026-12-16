@@ -46,10 +46,10 @@ ToolsViewModel.loadData()                                     :51-74
 | --- | --- |
 | Critical | 0 |
 | High | 0 |
-| Medium | 6 |
-| Low | 2 |
+| Medium | 2 |
+| Low | 1 |
 
-**整体评级：B**（0 High，但 Medium 6 > 5，不满足 A）
+**整体评级：A**（0 Critical + 0 High，Medium 2 ≤ 5；2026-12-16 复核：LIFE-002、加载失败错误态（原 Medium 6）、STRING-001、PARAM-DEFAULT、DEAD-PARAM 均已修，剩 DRY / N+1 两条 Medium 与 MONITOR-PATH 一条 Low）
 
 > 一句话结论：模块轻量、职责单一，V2 状态管理使用规范；无用户可感知的故障，原 High「`loadData()` 页面销毁后改写状态」经核实 Tools 作为 Tab 页常驻挂载、不会在切 Tab 时销毁，降为 Medium（LIFE-002）；另补登「加载失败显示为登录引导空态」。DAO 重复查询逻辑和硬编码箭头字符可在 P2 阶段清理。
 >
@@ -76,7 +76,7 @@ ToolsViewModel.loadData()                                     :51-74
 | PERF-008 | 列表项带 `key` | ✅ | `ToolsPage.ets:82` `(entry: GameEntryVM) => entry.gameId` |
 | ARKTS-012 | 日志走 hilog | ✅ | `hasComputeData` 失败走 `Logger.error`（`ToolsViewModel.ets:167`），无 `console.*` |
 | ARKTS-013 | 无 ≥100 魔法数字 | ✅ | 三文件无 ≥100 的字面量 |
-| KIT-005 / 错误态 | 失败有可见反馈 | ⚠️ Medium | `ToolsViewModel.ets:69-72` 失败后置 `EMPTY`，页面显示登录引导（已记 M6） |
+| KIT-005 / 错误态 | 失败有可见反馈 | ✅ 已修（2026-12-10） | `ToolsViewModel.loadData()` catch 已置 `ViewState.ERROR`，`ToolsPage` 显示 `PlaceholderView` 错误态 + 重试（原记 M6） |
 | TEST-001 | 核心逻辑有单测 | ✅ | `features/material/src/test/ToolsViewModel.test.ets` 4 条用例覆盖初始态；`loadData` / `buildGameEntries` 的异常与取消路径未覆盖（已知缺口） |
 
 > 合规结论：本模块无 High；Medium 6 / Low 2 均为可延后处理的技术债，与风险清单一致。
@@ -318,7 +318,7 @@ grep -rEn "'›'" --include='*.ets' features/material/src/main/ets/
 ### 已知问题归属
 
 - `LIFE-002`（Medium，原 High 降级）：`loadData()` 无代际标记——✅ 已修（2026-12-11），见 §5。
-- 加载失败落到登录引导（Medium 6）：行为变更，单独提交，M1 未修。
+- 加载失败落到登录引导（Medium 6）：✅ 已修（2026-12-10）：`loadData` 失败置 `ViewState.ERROR`，`ToolsPage` 显示 `PlaceholderView` 错误态 + 重试。当前剩余 Medium 为 DRY（`hasComputeData` 重复分支）与 N+1（批量查询待 core 支持），Low 为 MONITOR-PATH。
 - `N+1`（每个角色一次 `findOne`）：M1 已复用 DAO 实例、去掉每角色 new；批量查询需 core 增加 DAO 方法，留给 core / M7。
 - `STRING-001` / `PARAM-DEFAULT`：M1 已修复（资源化箭头、`@Require`）。
 - `MaterialCharacterSelectParam` 定义在 ViewModel、由 ToolsPage 直接 import：分层问题，随 M7 角色选择页重构迁移到 model。

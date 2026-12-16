@@ -13,14 +13,14 @@
 | --- | --- |
 | Critical | 0 |
 | High | 0 |
-| Medium | 3 |
-| Low | 4 |
+| Medium | 2 |
+| Low | 3 |
 
 **整体评级：A**
 
 > 口径：skills `harmonyos-review` 官方 A-F 评级（0 Critical + 0 High，Medium 3 ≤ 5）。旧百分制已废弃，原分 88/100 仅作历史参考。
 >
-> 源行数 167（`CharactersPage.ets`）；债务点数 = 0×3 + 3×2 + 4×1 = **10**；密度 = 10 ÷ 1.67 ≈ **6.0**/百行。
+> 源行数 167（`CharactersPage.ets`）；债务点数 = 0×3 + 2×2 + 3×1 = **7**；密度 = 7 ÷ 1.67 ≈ **4.2**/百行（2026-12-16 复核：M-3、L-4 已修）。
 >
 > 2026-10-27 复核：原 H-1「11 个 `@Monitor` 易产生竞态」所依据的「每个 Monitor 都调 `loadData()`」不成立（Monitor 中只有 `signal.version` 一处调用，另一处是 `aboutToAppear`，见 §6.1），11 个 Monitor 本身是可读性 / 结构债，降为 M-1；真正存在的并发风险是 `loadData()` 无代次保护（新增 M-3），按 Tools 文档 LIFE-002 同口径（常驻挂载、需交错才触发）记 Medium。评级由 B 升为 A。
 
@@ -245,7 +245,7 @@ private scroller: Scroller = new Scroller();
 |---|-----|------|------|------|
 | 1 | **M-1** | 11 个 @Monitor 装饰器密集使用，`notifyMenuState` 冗余上报、翻转布尔当事件，可读性差（原 H-1，无实际竞态，降级） | CharactersPage.ets:52-142 | 合并状态到 `MenuState` 对象，用单个 `@Monitor` + 条件分支替代 |
 | 2 | **M-2** | RefreshCooldownDialog 逻辑硬编码，且与 Home 逐行复制 | CharactersPage.ets:108-128 / HomePage.ets:72-91 | 提取为 `confirmRefreshCooldown()` 工具函数 |
-| 3 | **M-3** | `loadData()` 无代次 / 重入保护，交错执行时 `allRoles` 与 `allAccounts` 下标错位（LIFE-002） | CharactersViewModel.ets:122-152（`:127-131`） | generation 计数 + 局部数组一次性赋值 |
+| ~~3~~ ✅ | **M-3** | `loadData()` 无代次 / 重入保护，交错执行时 `allRoles` 与 `allAccounts` 下标错位（LIFE-002） | CharactersViewModel.ets:122-152（`:127-131`） | ✅ 已修 `1b33303`：generation 计数 + 局部数组一次性赋值，并补读取失败 ERROR 态与重试 |
 
 ### 🟢 低风险
 
@@ -254,7 +254,7 @@ private scroller: Scroller = new Scroller();
 | 1 | **L-1** | `_monitor: IMonitor` 参数未使用，虽有下划线前缀但可考虑用 `_` 替换 |
 | 2 | **L-2** | `notifyMenuState()` 方法名可简化为 `notifyMain()`（上下文已明确） |
 | 3 | **L-3** | `CharactersPage.ets:126` 用字符串加法而非模板字符串（原 M-3，纯风格问题，降为 Low） |
-| 4 | **L-4** | `CharacterCard.ets:25` 声明 `@Param roleUid` 但组件内从未读取，`CharactersContent.ets:91` 固定传 `''`——死参数 |
+| ~~4~~ ✅ | **L-4** | `CharacterCard.ets:25` 声明 `@Param roleUid` 但组件内从未读取，`CharactersContent.ets:91` 固定传 `''`——死参数（✅ 已修 `a6ebf46`） |
 
 ## 9. 与全局重构计划的关联
 
@@ -322,8 +322,8 @@ private scroller: Scroller = new Scroller();
 ### 已知问题归属
 
 - High：无（原 H-1 降为 M-1）。
-- Medium（11 个 `@Monitor` 结构债、RefreshCooldownDialog 复制、`loadData` 无代次）：记录；M-1 / M-3 属行为相关改动，不随目录重构提交。
-- Low（未使用参数命名、`notifyMenuState` 命名、字符串拼接、`CharacterCard.roleUid` 死参数）：不在本轮。
+- Medium（11 个 `@Monitor` 结构债、RefreshCooldownDialog 复制）：记录；M-3（`loadData` 无代次 + 读取失败错误态）已修（`1b33303`）。
+- Low（未使用参数命名、`notifyMenuState` 命名、字符串拼接）：不在本轮；L-4（`CharacterCard.roleUid` 死参数）已修（`a6ebf46`）。
 ### 复核记录（2026-12-16 第 7 轮：代次保护与未使用参数清理）
 
 | 检查项 | 结论 |

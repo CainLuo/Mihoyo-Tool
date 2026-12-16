@@ -17,10 +17,10 @@
 | --- | --- |
 | Critical | 0 |
 | High | 0 |
-| Medium | 6 |
-| Low | 1 |
+| Medium | 0 |
+| Low | 0 |
 
-**整体评级：A**
+**整体评级：A**（2026-12-16 复核：M1 / M3 / M6 / M9 / M11 于 2026-11-15 修复，M2 / M4 / M5 / M7 / M8 / M10 与 L1 于 2026-12-11 修复；M10 根页返回拦截待真机回归）
 
 > **2026-11-15 修复**：M1（删除无读取方的 `tabVersion`）、M3（按官方 `WindowStatusType` 枚举区分分屏 / 悬浮窗）、M9（窗口状态读取与尺寸监听补 try）、M11（补齐静默 catch 日志与 Promise 处理）、L4（删除"取消全部"死分支）、L5（`closeCustomDialog` / `showCurrentGeetest` 补 catch）、L6（`ComponentContent` 关闭后 `dispose()`）、L7（弹窗账号标签改用 `common_uid_format` / `common_dot_separator` 资源）已修复，提交见 `git log 2026-11-15`。M6 在 `504d607`（MainPage 478 → 277 行）时已随 `MainMenuItems.createTabItem()` 一并消除，本轮仅复核并关闭。
 >
