@@ -48,8 +48,22 @@ export struct LaunchPage {
     this.clearTimeout();
   }
 
+  /** 取 UIAbilityContext；上下文缺失时返回 null，不做无判空强转 */
+  private getAbilityContext(): common.UIAbilityContext | null {
+    const hostCtx = this.getUIContext().getHostContext();
+    if (hostCtx === undefined || hostCtx === null) {
+      return null;
+    }
+    return hostCtx as common.UIAbilityContext;
+  }
+
   private checkPrivacyAndProceed(): void {
-    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    const ctx = this.getAbilityContext();
+    if (ctx === null) {
+      Logger.error(TAG, 'checkPrivacyAndProceed: hostContext is null');
+      this.initFailed = true;
+      return;
+    }
     const agreed = this.viewModel.hasAgreed(ctx);
     if (agreed) {
       this.startBootstrap(ctx);
@@ -101,7 +115,11 @@ export struct LaunchPage {
 
   /** 重试：重新触发 Core 初始化（仍在进行中则复用同一任务），并重新计时 */
   private onRetry(): void {
-    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    const ctx = this.getAbilityContext();
+    if (ctx === null) {
+      Logger.error(TAG, 'onRetry: hostContext is null');
+      return;
+    }
     this.viewModel.retryInit(ctx).catch((_e: Error) => {});
     this.startBootstrap(ctx);
   }
