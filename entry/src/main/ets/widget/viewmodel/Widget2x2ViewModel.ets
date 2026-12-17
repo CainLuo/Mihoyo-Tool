@@ -13,7 +13,7 @@
  *   EntryFormAbility → parsePayload() → ParsedPayload → ViewModel.buildUIState() → UIState
  */
 
-import { Widget2x2UIState, Widget1x2RoleUIState, ParsedPayload, ParsedRole, WidgetDataHelper, getGameName } from 'widgetbase';
+import { Widget2x2UIState, Widget1x2RoleUIState, ParsedPayload, ParsedRole, WidgetDataHelper, getGameNameRes } from 'widgetbase';
 import { WidgetRoleStateBuilder, WidgetRoleLayout } from './WidgetRoleStateBuilder';
 
 /**
@@ -95,7 +95,7 @@ export class Widget2x2ViewModel {
     const state = new Widget1x2RoleUIState();
 
     state.gameId = role.gameId;
-    state.gameName = getGameName(role.gameId);
+    state.gameNameResource = getGameNameRes(role.gameId);
     state.accountUid = role.roleId;
     state.currentStamina = role.currentStamina;
     state.maxStamina = role.maxStamina;

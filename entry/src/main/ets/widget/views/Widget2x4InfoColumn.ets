@@ -22,7 +22,7 @@ export struct Widget2x4InfoColumn {
     // 原型：gap: 2px，体力区域 margin-top: 4px
     Column() {
       // 游戏名 14fp
-      Text(this.role.gameName)
+      Text(this.role.gameNameResource)
         .fontSize(14)
         .fontWeight(500)
         .fontColor(WidgetColors.WHITE)
@@ -86,7 +86,7 @@ struct Widget2x4InfoColumnPreview {
 
   aboutToAppear(): void {
     this.role.gameId = 'genshin';
-    this.role.gameName = '原神';
+    this.role.gameNameResource = $r('app.string.widget_game_genshin');
     this.role.roleName = '旅行者 · Lv.60';
     this.role.roleIdWithPrefix = 'UID 123456789';
     this.role.currentStamina = 140;

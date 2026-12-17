@@ -136,8 +136,8 @@ export class ExpeditionAvatar {
 export class Widget1x2RoleUIState {
   /** 游戏 ID（genshin/starrail/zzz） */
   gameId: string = WidgetGameId.GENSHIN;
-  /** 游戏名称（已在 ViewModel 中转换） */
-  gameName: string = '';
+  /** 游戏名称资源（已在 ViewModel 中转换） */
+  gameNameResource: ResourceStr = '';
   /** 所属米游社账号 ID（卡片点击直达详情页时需要） */
   accountId: string = '';
   /** 游戏角色 UID */
@@ -171,8 +171,6 @@ export class Widget1x2UIState {
  */
 export class WidgetRoleUIState {
   gameId: string = WidgetGameId.GENSHIN;
-  /** 游戏名称 key（用于转换） */
-  gameName: string = '';
   /** 已转换的游戏名称资源（组件直接使用） */
   gameNameResource: ResourceStr = '';
   gameColor: ResourceColor = '';

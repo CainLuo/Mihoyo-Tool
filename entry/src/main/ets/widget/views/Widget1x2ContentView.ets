@@ -43,7 +43,7 @@ export struct Widget1x2ContentView {
       Column() {
         // 第一行：游戏名 + UID
         Row({ space: theme.value4 }) {
-          Text(this.state.gameName)
+          Text(this.state.gameNameResource)
             .fontSize(theme.font10)
             .fontWeight(FontWeight.Medium)
             .fontColor(WidgetColors.WHITE)
@@ -94,7 +94,7 @@ struct Widget1x2ContentViewPreview {
 
   aboutToAppear(): void {
     this.state.gameId = 'genshin';
-    this.state.gameName = '原神';
+    this.state.gameNameResource = $r('app.string.widget_game_genshin');
     this.state.accountUid = '123456789';
     this.state.currentStamina = 140;
     this.state.maxStamina = 160;

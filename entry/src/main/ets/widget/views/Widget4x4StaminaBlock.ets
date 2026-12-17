@@ -8,7 +8,7 @@
  */
 
 import { WidgetRoleUIState, WidgetGameId, StaminaColorType, WidgetColors,
-  formatRecoveryTimeText, getStaminaColorByType } from 'widgetbase';
+  formatRecoveryTimeText, getStaminaColorByType, getStaminaLabelRes } from 'widgetbase';
 
 @Component
 export struct Widget4x4StaminaBlock {
@@ -21,13 +21,8 @@ export struct Widget4x4StaminaBlock {
   }
 
   /** 获取体力标签文字 */
-  private getStaminaLabel(): string {
-    if (this.role.gameId === WidgetGameId.STARRAIL) {
-      return '开拓力';
-    } else if (this.role.gameId === WidgetGameId.ZZZ) {
-      return '电量';
-    }
-    return '原粹树脂';
+  private getStaminaLabel(): Resource {
+    return getStaminaLabelRes(this.role.gameId);
   }
 
   build() {
@@ -64,7 +59,7 @@ export struct Widget4x4StaminaBlock {
       // 星铁：后备开拓力
       if (this.role.gameId === WidgetGameId.STARRAIL && this.role.reserveStamina.length > 0) {
         Row() {
-          Text('后备开拓力')
+          Text($r('app.string.widget_reserve_stamina_label'))
             .fontSize(11)
             .fontColor(WidgetColors.WHITE)
             .opacity(0.35)

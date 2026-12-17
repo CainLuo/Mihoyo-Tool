@@ -123,6 +123,38 @@
     {
       "name": "widget_updated_days_ago_short",
       "value": "%d d ago"
+    },
+    {
+      "name": "widget_reserve_stamina_label",
+      "value": "Reserved Trailblaze Power"
+    },
+    {
+      "name": "widget_zzz_video_store",
+      "value": "Video Store"
+    },
+    {
+      "name": "widget_zzz_card_sign",
+      "value": "Scratch Card"
+    },
+    {
+      "name": "widget_zzz_weekly",
+      "value": "Weekly Points"
+    },
+    {
+      "name": "widget_zzz_bounty",
+      "value": "Bounty Commissions"
+    },
+    {
+      "name": "widget_store_doing",
+      "value": "Open now"
+    },
+    {
+      "name": "widget_store_done",
+      "value": "Settled"
+    },
+    {
+      "name": "widget_store_closed",
+      "value": "Closed"
     }
   ]
 }

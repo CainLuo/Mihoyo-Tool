@@ -17,7 +17,7 @@ export struct Widget4x4ExpeditionBlock {
 
   build() {
     Column() {
-      Text('探索派遣')
+      Text($r('app.string.widget_expedition'))
         .fontSize(10)
         .fontColor(WidgetColors.WHITE)
         .opacity(0.3)

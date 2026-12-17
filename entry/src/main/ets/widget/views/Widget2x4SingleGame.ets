@@ -109,7 +109,7 @@ struct Widget2x4SingleGamePreview {
 
   aboutToAppear(): void {
     this.role.gameId = WidgetGameId.GENSHIN;
-    this.role.gameName = '原神';
+    this.role.gameNameResource = $r('app.string.widget_game_genshin');
     this.role.gameColor = WidgetColors.GENSHIN_PRIMARY;
     this.role.roleId = '123456789';
     this.role.roleIdWithPrefix = 'UID 123456789';

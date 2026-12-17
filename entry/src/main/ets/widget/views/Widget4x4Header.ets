@@ -13,8 +13,8 @@ export struct Widget4x4Header {
   /** 游戏主题色（左侧圆点） */
   gameColor: ResourceColor = '';
 
-  /** 游戏名称 */
-  gameName: string = '';
+  /** 游戏名称资源 */
+  gameName: ResourceStr = '';
 
   /** 角色 UID（含前缀） */
   roleIdWithPrefix: string = '';
@@ -70,7 +70,7 @@ struct Widget4x4HeaderPreview {
     Column() {
       Widget4x4Header({
         gameColor: $r('app.color.game_color_genshin'),
-        gameName: '原神',
+        gameName: $r('app.string.widget_game_genshin'),
         roleIdWithPrefix: 'UID 123456789'
       })
     }

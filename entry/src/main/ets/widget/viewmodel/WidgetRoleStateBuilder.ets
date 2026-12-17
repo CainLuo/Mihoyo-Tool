@@ -12,7 +12,7 @@
  * 纯函数、无 UI 依赖，行为与原三份实现逐行一致。
  */
 
-import { WidgetRoleUIState, WidgetExtraRow, ParsedRole, ParsedExtraRow, WidgetDataHelper, WidgetGameId, getGameName, getGameColor, getGameNameRes } from 'widgetbase';
+import { WidgetRoleUIState, WidgetExtraRow, ParsedRole, ParsedExtraRow, WidgetDataHelper, WidgetGameId, getGameColor, getGameNameRes } from 'widgetbase';
 
 /**
  * 卡片布局形态（决定额外数据行的截断规则）
@@ -37,7 +37,6 @@ export class WidgetRoleStateBuilder {
     const state = new WidgetRoleUIState();
 
     state.gameId = role.gameId;
-    state.gameName = getGameName(role.gameId);
     state.gameNameResource = getGameNameRes(role.gameId);
     state.gameColor = getGameColor(role.gameId);
     state.roleId = role.roleId;

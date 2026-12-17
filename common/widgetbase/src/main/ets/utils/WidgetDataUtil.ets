@@ -325,7 +325,7 @@ export class WidgetDataHelper {
 
             const color = valueHighlight ? WidgetColors.ZZZ_PRIMARY : WidgetColors.STAMINA_MEDIUM;
             // 绝区零 note_list 的 value 已经是最终显示格式，标记为 "raw" 避免后续转换
-            rows.push(WidgetDataHelper.createExtraRow(name, value, color, true));
+            rows.push(WidgetDataHelper.createExtraRow(name, value, color));
           }
           Logger.info('WIDGET', `[parseZZZNoteList] parsed ${rows.length} rows from note_list`);
           return; // note_list 解析成功，直接返回
@@ -358,7 +358,7 @@ export class WidgetDataHelper {
       if (saleState.length > 0) {
         const displayValue = saleState === 'SaleStateDoing' ? '正在营业' : 
                              saleState === 'SaleStateDone' ? '已结算' : '未营业';
-        rows.push(WidgetDataHelper.createExtraRow('录像店经营', displayValue, WidgetColors.STAMINA_MEDIUM, true));
+        rows.push(WidgetDataHelper.createExtraRow('录像店经营', displayValue, WidgetColors.STAMINA_MEDIUM));
       }
     }
 
@@ -366,7 +366,7 @@ export class WidgetDataHelper {
     const cardSign = String(data['card_sign'] ?? '');
     if (cardSign.length > 0) {
       const displayValue = cardSign === 'CardSignDone' ? '已完成' : '未完成';
-      rows.push(WidgetDataHelper.createExtraRow('饼铺盲盒/刮刮卡', displayValue, WidgetColors.STAMINA_MEDIUM, true));
+      rows.push(WidgetDataHelper.createExtraRow('饼铺盲盒/刮刮卡', displayValue, WidgetColors.STAMINA_MEDIUM));
     }
 
     // 周常积分
@@ -375,7 +375,7 @@ export class WidgetDataHelper {
       const curPoint = WidgetDataHelper.parseIntSafe(weeklyTask['cur_point'], 0);
       const maxPoint = WidgetDataHelper.parseIntSafe(weeklyTask['max_point'], 0);
       if (maxPoint > 0) {
-        rows.push(WidgetDataHelper.createExtraRow('丽都周纪积分', `${curPoint}/${maxPoint}`, WidgetColors.ZZZ_PRIMARY, true));
+        rows.push(WidgetDataHelper.createExtraRow('丽都周纪积分', `${curPoint}/${maxPoint}`, WidgetColors.ZZZ_PRIMARY));
       }
     }
 
@@ -385,7 +385,7 @@ export class WidgetDataHelper {
       const num = WidgetDataHelper.parseIntSafe(bountyCommission['num'], 0);
       const total = WidgetDataHelper.parseIntSafe(bountyCommission['total'], 0);
       if (total > 0) {
-        rows.push(WidgetDataHelper.createExtraRow('悬赏委托', `${num}/${total}`, WidgetColors.ZZZ_PRIMARY, true));
+        rows.push(WidgetDataHelper.createExtraRow('悬赏委托', `${num}/${total}`, WidgetColors.ZZZ_PRIMARY));
       }
     }
   }
@@ -426,8 +426,19 @@ export class WidgetDataHelper {
     }
 
     // ── 绝区零 ──
-    // 绝区零使用 note_list 中的中文名称，直接返回
-    // 如：'饼铺盲盒/刮刮卡/占卜'、'录像店经营'、'悬赏委托'、'丽都周纪积分'
+    if (label === '录像店经营') {
+      return $r('app.string.widget_zzz_video_store');
+    }
+    if (label === '饼铺盲盒/刮刮卡' || label === '饼铺盲盒/刮刮卡/占卜') {
+      return $r('app.string.widget_zzz_card_sign');
+    }
+    if (label === '丽都周纪积分') {
+      return $r('app.string.widget_zzz_weekly');
+    }
+    if (label === '悬赏委托') {
+      return $r('app.string.widget_zzz_bounty');
+    }
+    // note_list 中其他名称直接返回
     return label;
   }
 
@@ -453,6 +464,21 @@ export class WidgetDataHelper {
     }
     if (value === 'open') {
       return $r('app.string.widget_store_open');
+    }
+    if (value === '正在营业') {
+      return $r('app.string.widget_store_doing');
+    }
+    if (value === '已结算') {
+      return $r('app.string.widget_store_done');
+    }
+    if (value === '未营业') {
+      return $r('app.string.widget_store_closed');
+    }
+    if (value === '已完成') {
+      return $r('app.string.widget_card_done');
+    }
+    if (value === '未完成') {
+      return $r('app.string.widget_card_not_done');
     }
     return value;
   }

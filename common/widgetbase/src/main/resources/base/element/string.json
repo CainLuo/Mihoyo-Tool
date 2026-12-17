@@ -123,6 +123,38 @@
     {
       "name": "widget_updated_days_ago_short",
       "value": "%d天前"
+    },
+    {
+      "name": "widget_reserve_stamina_label",
+      "value": "后备开拓力"
+    },
+    {
+      "name": "widget_zzz_video_store",
+      "value": "录像店经营"
+    },
+    {
+      "name": "widget_zzz_card_sign",
+      "value": "刮刮卡/占卜"
+    },
+    {
+      "name": "widget_zzz_weekly",
+      "value": "丽都周纪积分"
+    },
+    {
+      "name": "widget_zzz_bounty",
+      "value": "悬赏委托"
+    },
+    {
+      "name": "widget_store_doing",
+      "value": "正在营业"
+    },
+    {
+      "name": "widget_store_done",
+      "value": "已结算"
+    },
+    {
+      "name": "widget_store_closed",
+      "value": "未营业"
     }
   ]
 }

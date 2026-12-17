@@ -123,6 +123,38 @@
     {
       "name": "widget_updated_days_ago_short",
       "value": "%d天前"
+    },
+    {
+      "name": "widget_reserve_stamina_label",
+      "value": "後備開拓力"
+    },
+    {
+      "name": "widget_zzz_video_store",
+      "value": "錄像店經營"
+    },
+    {
+      "name": "widget_zzz_card_sign",
+      "value": "刮刮卡/占卜"
+    },
+    {
+      "name": "widget_zzz_weekly",
+      "value": "麗都週紀積分"
+    },
+    {
+      "name": "widget_zzz_bounty",
+      "value": "懸賞委託"
+    },
+    {
+      "name": "widget_store_doing",
+      "value": "正在營業"
+    },
+    {
+      "name": "widget_store_done",
+      "value": "已結算"
+    },
+    {
+      "name": "widget_store_closed",
+      "value": "未營業"
     }
   ]
 }

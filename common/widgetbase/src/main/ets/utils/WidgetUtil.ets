@@ -18,17 +18,6 @@ export class WidgetGameId {
 }
 
 /**
- * 根据游戏 ID 返回游戏名称字符串
- * 注意：卡片渲染进程不支持 $r()，使用硬编码字符串
- */
-export function getGameName(gameId: string): string {
-  if (gameId === WidgetGameId.GENSHIN) { return '原神'; }
-  if (gameId === WidgetGameId.STARRAIL) { return '崩坏：星穹铁道'; }
-  if (gameId === WidgetGameId.ZZZ) { return '绝区零'; }
-  return '未知游戏';
-}
-
-/**
  * 根据游戏 ID 返回游戏主色（Resource 类型）
  * 使用 $r() 引用 color.json 中的颜色资源
  */

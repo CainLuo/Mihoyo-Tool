@@ -77,7 +77,6 @@ struct Widget2x2SingleGamePreview {
   aboutToAppear(): void {
     // 初始化预览数据
     this.role.gameId = WidgetGameId.GENSHIN;
-    this.role.gameName = '原神';
     this.role.gameNameResource = $r('app.string.widget_game_genshin');
     this.role.gameColor = WidgetColors.GENSHIN_PRIMARY;
     this.role.roleId = '123456789';
