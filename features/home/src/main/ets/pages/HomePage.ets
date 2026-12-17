@@ -78,7 +78,7 @@ export struct HomePage {
     this.vm.networkErrorMsg = ''
     const ctx = this.uiCtx
     if (ctx === null) { return }
-    showFeedback(ctx, FeedbackType.ERROR, msg)
+    showFeedback(ctx, FeedbackType.ERROR, $r('app.string.feedback_refresh_error'))
   }
 
   @Monitor('vm.isRefreshCoolingDown')

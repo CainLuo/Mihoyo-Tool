@@ -11,7 +11,7 @@
  * 状态机：
  *   loading → data    有本地数据
  *   loading → empty   无本地数据
- *   （无 error 状态，网络失败通过 networkErrorMsg 通知 View 弹 Alert）
+ *   （无 error 状态，网络失败通过 networkErrorMsg 信号通知 View 弹多语言提示）
  *
  * 拆分说明（M8，2026-11-01）：
  *   数据读取   → HomeDataLoader
@@ -86,7 +86,7 @@ export class HomeViewModel {
   @Trace accounts: MihoyoAccountVM[] = [];
   @Trace isRefreshing: boolean = false;
 
-  /** 非空时 View 弹系统 Alert，弹完后 View 应将其清空 */
+  /** 非空时 View 弹错误提示，弹完后 View 应将其清空（原文只写日志，不进入 UI） */
   @Trace networkErrorMsg: string = '';
 
   /** 手动刷新冷却信号（切换时触发 View 弹 Dialog） */
@@ -252,24 +252,25 @@ export class HomeViewModel {
       this.refreshResult = 'success';
     } catch (error) {
       const msg = error instanceof Error ? error.message : `${error}`;
-      this.networkErrorMsg = msg;
+      Logger.warn(TAG, `performRefresh failed: ${msg}`);
+      this.networkErrorMsg = 'sync failed';
       this.refreshResult = 'error';
     } finally {
       this.isRefreshing = false;
     }
   }
 
-  /** 按需同步：委托 HomeSyncCoordinator，手动模式下上报错误 */
+  /** 按需同步：委托 HomeSyncCoordinator，手动模式下上报错误信号 */
   private async syncIfNeeded(auto: boolean): Promise<void> {
-    await HomeSyncCoordinator.syncIfNeeded(auto, (msg: string) => {
-      this.networkErrorMsg = msg;
+    await HomeSyncCoordinator.syncIfNeeded(auto, () => {
+      this.networkErrorMsg = 'sync failed';
     });
   }
 
-  /** 全量同步：委托 HomeSyncCoordinator，手动模式下上报错误 */
+  /** 全量同步：委托 HomeSyncCoordinator，手动模式下上报错误信号 */
   private async syncAllDailyNotes(auto: boolean): Promise<void> {
-    await HomeSyncCoordinator.syncAllDailyNotes(auto, (msg: string) => {
-      this.networkErrorMsg = msg;
+    await HomeSyncCoordinator.syncAllDailyNotes(auto, () => {
+      this.networkErrorMsg = 'sync failed';
     });
   }
 

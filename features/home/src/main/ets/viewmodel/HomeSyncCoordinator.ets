@@ -69,7 +69,7 @@ export class HomeSyncCoordinator {
   }
 
   /** 按需同步：遍历所有账号角色，只对需要同步的角色触发同步 */
-  static async syncIfNeeded(isAutoSync: boolean, onError: (msg: string) => void): Promise<void> {
+  static async syncIfNeeded(isAutoSync: boolean, onError: () => void): Promise<void> {
     const accounts = await CoreInitializer.bbsRepository.getAllAccounts();
     for (let ai = 0; ai < accounts.length; ai++) {
       const account = accounts[ai];
@@ -88,7 +88,7 @@ export class HomeSyncCoordinator {
         }
         const errorMsg = await HomeSyncCoordinator.syncDailyNote(account, role, isAutoSync);
         if (errorMsg !== '') {
-          onError(errorMsg);
+          onError();
         }
       }
     }
@@ -97,7 +97,7 @@ export class HomeSyncCoordinator {
   }
 
   /** 遍历所有账号角色，逐一调用 syncDailyNote 进行全量同步 */
-  static async syncAllDailyNotes(isAutoSync: boolean, onError: (msg: string) => void): Promise<void> {
+  static async syncAllDailyNotes(isAutoSync: boolean, onError: () => void): Promise<void> {
     const accounts = await CoreInitializer.bbsRepository.getAllAccounts();
     for (let ai = 0; ai < accounts.length; ai++) {
       const account = accounts[ai];
@@ -106,7 +106,7 @@ export class HomeSyncCoordinator {
         const role = roles[ri];
         const errorMsg = await HomeSyncCoordinator.syncDailyNote(account, role, isAutoSync);
         if (errorMsg !== '') {
-          onError(errorMsg);
+          onError();
         }
       }
     }

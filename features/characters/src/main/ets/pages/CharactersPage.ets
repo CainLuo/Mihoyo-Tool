@@ -82,7 +82,7 @@ export struct CharactersPage {
     this.vm.networkErrorMsg = '';
     const ctx = this.uiCtx;
     if (ctx === null) { return; }
-    showFeedback(ctx, FeedbackType.ERROR, msg);
+    showFeedback(ctx, FeedbackType.ERROR, $r('app.string.feedback_refresh_error'));
   }
 
   /** 人机验证通过 / 重新生成设备指纹后重新同步角色 */

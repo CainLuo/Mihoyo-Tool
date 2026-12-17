@@ -69,6 +69,7 @@ export class CharactersViewModel {
     }
     return GameId.GENSHIN;
   }
+  /** 非空时 View 弹错误提示（原文只写日志，不进入 UI） */
   @Trace networkErrorMsg: string = '';
   @Trace isRefreshCoolingDown: boolean = false;
   /** 手动刷新结果信号：'success' | 'error' | ''，View 层监听后调用 showFeedback */
@@ -256,7 +257,7 @@ export class CharactersViewModel {
     } catch (error) {
       const msg = error instanceof Error ? error.message : `${error}`;
       Logger.error(TAG, `${from} failed: ${msg}`);
-      this.networkErrorMsg = msg;
+      this.networkErrorMsg = 'sync failed';
       this.refreshResult = 'error';
     } finally {
       this.isRefreshing = false;
