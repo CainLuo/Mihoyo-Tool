@@ -203,6 +203,30 @@
     {
       "name": "device_fp_regenerate_failed",
       "value": "Failed to regenerate the device fingerprint. Please try again later."
+    },
+    {
+      "name": "home_account_avatar_desc",
+      "value": "Account avatar"
+    },
+    {
+      "name": "home_game_count_format",
+      "value": "%d games"
+    },
+    {
+      "name": "home_no_data_hint",
+      "value": "No data yet, tap to sync"
+    },
+    {
+      "name": "home_placeholder_button",
+      "value": "Bind Account"
+    },
+    {
+      "name": "home_placeholder_desc",
+      "value": "Bind a miHoYo account to view stats for Genshin Impact, Honkai: Star Rail and more"
+    },
+    {
+      "name": "home_placeholder_title",
+      "value": "No account bound yet"
     }
   ]
 }

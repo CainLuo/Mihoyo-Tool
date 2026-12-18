@@ -1,6 +1,34 @@
 {
   "string": [
     {
+      "name": "module_desc",
+      "value": "模組描述"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "描述"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "米悠悠"
+    },
+    {
+      "name": "EntryAbility_label_uat",
+      "value": "米悠悠-UAT"
+    },
+    {
+      "name": "EntryAbility_label_mock",
+      "value": "米悠悠-Mock"
+    },
+    {
+      "name": "EntryFormAbility_label",
+      "value": "米悠悠卡片"
+    },
+    {
+      "name": "EntryFormAbility_desc",
+      "value": "米悠悠遊戲體力卡片"
+    },
+    {
       "name": "permission_reason_agent_reminder",
       "value": "用於在遊戲體力值達到設定值時推送本地提醒通知"
     },
@@ -123,6 +151,10 @@
     {
       "name": "device_fp_regenerate_short",
       "value": "重新生成"
+    },
+    {
+      "name": "widget_debug_mode",
+      "value": "調試模式"
     }
   ]
 }

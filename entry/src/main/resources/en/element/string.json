@@ -1,6 +1,34 @@
 {
   "string": [
     {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "MiYouYou"
+    },
+    {
+      "name": "EntryAbility_label_uat",
+      "value": "MiYouYou-UAT"
+    },
+    {
+      "name": "EntryAbility_label_mock",
+      "value": "MiYouYou-Mock"
+    },
+    {
+      "name": "EntryFormAbility_label",
+      "value": "MiYouYou Widget"
+    },
+    {
+      "name": "EntryFormAbility_desc",
+      "value": "MiYouYou game stamina widget"
+    },
+    {
       "name": "permission_reason_agent_reminder",
       "value": "Used to push local reminders when game stamina reaches the set value"
     },
@@ -123,6 +151,10 @@
     {
       "name": "device_fp_regenerate_short",
       "value": "Regenerate"
+    },
+    {
+      "name": "widget_debug_mode",
+      "value": "DEBUG MODE"
     }
   ]
 }

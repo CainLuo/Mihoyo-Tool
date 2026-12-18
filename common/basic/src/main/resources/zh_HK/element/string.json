@@ -199,6 +199,34 @@
     {
       "name": "device_fp_regenerate_failed",
       "value": "重新生成設備指紋失敗，請稍後再試"
+    },
+    {
+      "name": "characters_switch_account_title",
+      "value": "切換帳號"
+    },
+    {
+      "name": "home_account_avatar_desc",
+      "value": "帳號頭像"
+    },
+    {
+      "name": "home_game_count_format",
+      "value": "%d 個遊戲"
+    },
+    {
+      "name": "home_no_data_hint",
+      "value": "暫無數據，點擊同步"
+    },
+    {
+      "name": "home_placeholder_button",
+      "value": "去綁定帳號"
+    },
+    {
+      "name": "home_placeholder_desc",
+      "value": "綁定米遊社帳號後，即可查看原神、星穹鐵道等遊戲的戰績數據"
+    },
+    {
+      "name": "home_placeholder_title",
+      "value": "還沒有綁定帳號"
     }
   ]
 }
