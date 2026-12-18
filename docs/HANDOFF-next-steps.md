@@ -3,7 +3,8 @@
 > **用途**：换一台电脑、换一个 OpenCode 会话后，读完这一份就能知道「现在在哪、还剩什么、下一步怎么做」。
 > **最后更新**：2026-12-18
 > **工作分支**：`bugfix/refactor-entry-module`（不要直接在 `main` 上改）
-> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `a6b74e8`（2026-12-18，卡片硬编码文案改用多语言资源），此前 8 个提交尚未 push。
+> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `a2f4100`（2026-12-18，Widget 额外数据行内部 key 改为英文标识），此前未 push 的提交已全部 push。
+> **2026-12-18 后续修复**：`a377743` 通知文案改用多语言资源（`StaminaNotificationService` 8 处硬编码文案，补齐 6 条三语资源）；`df64e2c` 货币数量单位改用多语言资源（中文 万/亿，英文 K/M/B，`material` 新增 2 条单测）；`a2f4100` `WidgetDataUtil` 绝区零降级行内部 key 改为英文标识。`material` 121 / `widgetbase` 102 条单测通过，`assembleHap`（default/debug）BUILD SUCCESSFUL；未在模拟器人工点验。
 > **2026-12-17~18 修复**：`293f4c3` 首页 / 角色页同步失败提示改用多语言资源（网络错误原文只写日志，页面统一显示 `feedback_refresh_error`）；`a6b74e8` Widget 卡片硬编码文案（游戏名、体力标签、探索派遣、绝区零备用数据行）改用资源，补齐 base / en / zh_HK 资源。`home` 53 / `characters` 35 / `widgetbase` 102 / `entry` 49 条单测通过，`assembleHap`（default/debug）BUILD SUCCESSFUL；未在模拟器人工点验。
 > **2026-12-10 更新**：L4 已通过编译、`notification@default` **88 条**与全量 14 模块 **920 条**单测；`uat` 与 `default` 构建均通过（`default` 曾因签名绝对路径在 `SignHap` 失败，已在 `a816a5b` 改为相对路径，2026-12-10 复测通过）。GAP-13 已关闭（材料卡片只做展示，非需求）。删账号现在会取消该账号的通知并清掉卡片配置里的 slot（`AccountCleanupHook`），改阈值 / 一键满值后会立即重建提醒。**真机 6 步仍未验证**（`hdc list targets` 为空，无设备）。
 > **2026-12-10 第二轮代码修复**：Cookie 过期弹框改为串行（M8 关闭）；本地 DB 读失败改置 `ViewState.ERROR` + 重试（工具页 / 角色选择页 / 三游戏材料页）；工具页多账号默认落到有该游戏角色的账号；元素背景色取色大小写回归已修。`basic` 35 条、`material` 119 条单测通过，`assembleHap` 通过。
@@ -77,8 +78,8 @@ git log -1 --oneline
 | Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
 | 通知服务层 | M2（配额静默跳过）已缓解：设置页打开时用量达上限会弹提示；M6（状态表不对账）已修：删账号时按账号前缀清 key + 全量差集对账；Low 0（L4 已于 `fe721e2` 修复；L1/L2/L3 于 2026-12-15 修复，未真机验证） |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
-| 文档核对 | 8 份重点文档 **已全部完成**（2026-12-09）；2026-12-18 已同步最近两个提交的修复记录 |
-| **分支 / 发版** | 本分支比 `main` 领先 **209** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
+| 文档核对 | 8 份重点文档 **已全部完成**（2026-12-09）；2026-12-18 已同步至 `a2f4100`（含通知 / 材料 / Widget 修复记录与 shared-layer / notification-service / material-list 计数修正） |
+| **分支 / 发版** | 本分支比 `main` 领先（以 `git rev-list --count main..HEAD` 为准；2026-12-18 代码修复后为 **213** 个提交）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
 | 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 真机回归 35 项；③ 补 3 条主链路 UI 用例并在模拟器执行；④ 新功能按 [`new-features.md`](./new-features.md) 接力（本轮不做） |
 
 ---
@@ -100,6 +101,9 @@ git pull
 
 | 提交 | 内容 |
 | --- | --- |
+| `a2f4100` | Widget 额外数据行内部 key 改为英文标识 |
+| `df64e2c` | 货币数量单位改用多语言资源 |
+| `a377743` | 通知文案改用多语言资源 |
 | `a6b74e8` | Widget 卡片硬编码文案改用多语言资源 |
 | `293f4c3` | 首页 / 角色页同步失败提示改用多语言资源 |
 | `c266286` | 复盘并修正过时的状态、计数与结论 |
@@ -117,7 +121,7 @@ git pull
 
 ### 1.1 分支与发版状态
 
-- `main` 是当前 HEAD 的祖先：本分支 = `main` + **209 个提交**（以 `git rev-list --count main..HEAD` 为准），**尚未合并回 `main`**。
+- `main` 是当前 HEAD 的祖先：本分支 = `main` + **213 个提交**（2026-12-18 代码修复后，以 `git rev-list --count main..HEAD` 为准），**尚未合并回 `main`**。
 - `main` 最新是 `d40d9d0 chore: release v2.0.1`；`AppScope/app.json5` 的 `versionName` 仍是 `2.0.1`。
 - `CHANGELOG.md` 的 `v2.1.1（未发布，2026-11-13）` 已写好，但版本号没改、没打 tag。
 - 所以「重构代码完成」≠「项目已发版」：还差合并、版本号、真机回归。
@@ -198,6 +202,7 @@ done
 **基线**：`0d71bf1` 上全量 **909 条全绿**（`notification` 82 条、`entry` 49 条）；L4 后 911 条。
 **2026-12-16 复跑**：全量 14 模块 **921 条全绿**（basic 35 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 88 · settings 9 · widget 81 · core 250 · entry 49）。
 **2026-12-17~18 相关模块复跑**：`home` 53 / `characters` 35 / `widgetbase` 102 / `entry` 49 全绿，合计覆盖 `293f4c3`、`a6b74e8`。
+**2026-12-18 复跑与新增**：`material` 119 → **121 条**（货币单位英文档位用例），`widgetbase` 102 条通过；按各模块最近一次结果合计 **923 条**（`notification` 88 条为 2026-12-16 结果，本次未改其单测；`assembleHap` 通过）。
 
 ### 2.4 设备
 
@@ -267,7 +272,7 @@ Widget 侧各批修复已全部提交，债务清零。细节见
 | # | 项 | 结果 |
 | --- | --- | --- |
 | 1 | `notification@default` 单测 | ✅ **88 条全绿**（`test_result.txt`：Tests run 88, Pass 88） |
-| 2 | 全量 14 模块单测 | ✅ **921 条全绿**（2026-12-16 复跑）：basic 35 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 88 · settings 9 · widget 81 · core 250 · entry 49 |
+| 2 | 全量 14 模块单测 | ✅ **923 条**（2026-12-16 全量复跑 921 条全绿；2026-12-18 `material` 121 条通过，新增 2 条）：basic 35 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 121 · notification 88 · settings 9 · widget 81 · core 250 · entry 49 |
 | 3 | `uat` 构建 | ✅ 通过（unsigned） |
 | 3 | `default` 构建 | ✅ 通过（2026-12-10 复测，产出 `entry-default-signed.hap`；签名路径已在 `a816a5b` 改为相对路径） |
 | 4 | 设备实测（§4.4） | ⬜ 真机 6 步未做：本机已连接模拟器 Mate 90 Pro（`127.0.0.1:5555`，HarmonyOS 7.0.0 / API 26），但模拟器代理提醒配额为 0，定时提醒需真机 |
@@ -426,7 +431,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 - ✅ 结构迁移：`entry` / `common` / `features` 三层 + 11 个 feature HAR
 - ✅ M0–M15 模块重构、主要 High / Medium 修复（GAP-01/02/03/04/05/06/08/09/10/12/14/17）
-- ✅ 14 模块单测（`0d71bf1` 基线 909 条，L4 后 911，缺陷修复后 **921**，2026-12-16 复跑全绿）
+- ✅ 14 模块单测（`0d71bf1` 基线 909 条，L4 后 911，缺陷修复后 **921**，2026-12-16 复跑全绿；2026-12-18 `material` 新增 2 条后合计 **923**）
 - ✅ Widget 子系统债务清零（0/0/0/0）
 
 **还不能算「项目完成」**：
@@ -503,7 +508,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 - [ ] `git log --oneline | grep fe721e2` 能找到 L4 提交（已确认）；工作区干净（2026-12-09：仍有 2 个锁文件变动与未跟踪的 `mock-service-vapor/`，按约定不提交）
 - [x] 有 DevEco Studio 与 HarmonyOS SDK，`DEVECO_SDK_HOME` / `JAVA_HOME` 已设置（2026-12-09）
 - [x] `notification@default` 单测 88 条通过（2026-12-10）
-- [x] 全量 14 模块 921 条通过（2026-12-16）
+- [x] 全量 14 模块 923 条通过（2026-12-16 跑 921，2026-12-18 `material` +2）
 - [x] default / uat 构建通过（2026-12-09：签名路径改为相对路径后均通过）
 - [ ] 真机按 §4.4 验证 6 步
 - [x] 更新 `notification-service-modules-analysis.md` 的 L4 与计数（2026-12-16，Low 0）

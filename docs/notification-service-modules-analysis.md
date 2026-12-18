@@ -1,7 +1,7 @@
 # 通知服务层分析（M5 · 服务层）
 
-> **审查对象**：`features/notification/src/main/ets/model/` —— 7 个文件 / 1,330 行（2026-11-15 重新统计）
-> （`StaminaNotificationService` 570 · `NotificationSettingsStore` 132 · `NotificationModels` 194 · `NotificationStateStore` 182 · `StaminaThresholdCalculator` 116 · `StaminaNoteReader` 88 · `CoalescingRunner` 48）
+> **审查对象**：`features/notification/src/main/ets/model/` —— 9 个文件 / 1,726 行（2026-12-18 重新统计）
+> （`StaminaNotificationService` 801 · `NotificationStateStore` 278 · `NotificationModels` 194 · `StaminaThresholdCalculator` 145 · `NotificationSettingsStore` 137 · `StaminaNoteReader` 89 · `CoalescingRunner` 48 · `NotificationIds` 22 · `ErrorUtil` 12）
 > **审查日期**：2026-10-24（2026-10-29 结构迁移后复核，见 §10 第 5 轮）
 > **审查者**：AI 助手（`skills/harmonyos-review` checklist + `skills/arkts-rules` 规则）
 > **代码版本**：`e00e579`（结构迁移后）。文中 `:行号` 未注明文件时指 `StaminaNotificationService.ets`；其他文件按 `features/notification/src/main/ets/` 下的路径给出
@@ -22,7 +22,7 @@
 
 **整体评级：A**（0 Critical + 0 High，Medium 2 ≤ 5）
 
-> 服务层的设计是合理的：用 `reminderAgentManager` 注册**系统级代理提醒**（App 被杀也能弹），纯函数 `StaminaThresholdCalculator` 单独可测，设置与状态分两个 preferences 文件互不污染，并且有 82 条单测（`StaminaNotificationService` 26 · `StaminaThresholdCalculator` 37 · `NotificationStateStore` 6 · `NotificationSettingsStore` 5 · `NotificationSettingsViewModel` 5 · `CoalescingRunner` 3）。**注意**：前者并未 import 服务本体，而是复制了一份 `hashNotificationId` 逻辑来测（见 §7），真实覆盖集中在阈值计算与模型常量。
+> 服务层的设计是合理的：用 `reminderAgentManager` 注册**系统级代理提醒**（App 被杀也能弹），纯函数 `StaminaThresholdCalculator` 单独可测，设置与状态分两个 preferences 文件互不污染，并且有 88 条单测（`StaminaNotificationService` 28 · `StaminaThresholdCalculator` 37 · `NotificationStateStore` 10 · `NotificationSettingsStore` 5 · `NotificationSettingsViewModel` 5 · `CoalescingRunner` 3）。**注意**：前者并未 import 服务本体，而是复制了一份 `hashNotificationId` 逻辑来测（见 §7），真实覆盖集中在阈值计算与模型常量。
 >
 > 主要问题在"静默跳过"：~~每次便签同步都会**先取消再重建**提醒（本该生效的 `shouldReschedule` 判断在生产代码里被注释掉了）~~（M1，✅ 2026-11-17 已复用未变化的提醒），~~已达阈值的角色每次同步都会被重发一次即时通知（状态表读不回 `reminderId = -1` 的条目）~~（M7，✅ 2026-11-15 已按阈值跨越去重）、~~延迟又按缓存快照计算、未扣除已流逝时间，提醒会被推迟~~（M8，✅ 已扣除）；30 条上限命中时只在日志里留一行，设置页只能看到槽位用量，看不到是哪些角色被跳过。
 >
@@ -202,7 +202,7 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 ### 验收
 
 1. 编译通过；`codeLinter` 不新增违规。
-2. DevEco Local Test：`features/notification/src/test/StaminaNotificationService.test.ets`（26 条，L4 后 28 条）+ `StaminaThresholdCalculator.test.ets`（37 条）等 6 个测试文件通过（模块合计 82 条，L4 后 84 条）；注意服务测试不依赖系统 Kit，不能替代真机行为回归。
+2. DevEco Local Test：`features/notification/src/test/StaminaNotificationService.test.ets`（28 条）+ `StaminaThresholdCalculator.test.ets`（37 条）等 6 个测试文件通过（模块合计 88 条，2026-12-16 复跑）；注意服务测试不依赖系统 Kit，不能替代真机行为回归。
    ✅ **2026-12-09 已执行**：模块 **84 条全绿**（`test_result.txt`：Tests run 84, Pass 84, Ignore 0）；全量 14 模块 **911 条全绿**（本模块 84 · core 250 · material 119 · widgetbase 102 · widget 77 · home 53 · entry 49 · characters 35 · basic 34 · chardetail 34 · account 28 · dailynote 27 · legal 10 · settings 9）。
 3. 冒烟：开启通知 → 调低阈值触发提醒 → 关闭通知 → 代理提醒与已发布的即时通知全部消失（L4 已提交 `fe721e2`，编译与单测已过，**真机 6 步待验证**）→ 重启应用后设置保持 → 多账号多角色下观察 30 条上限行为。
 4. uat / mock 包各点一次通知，确认拉起的是当前包（M5）。
@@ -211,7 +211,7 @@ NotificationSettingsViewModel（2 处：:83 / :139）
 
 - M2（✅ 已缓解 2026-12-10：设置页配额提示；被跳过角色的可见性仍待产品决策）/ M6（✅ 已修 2026-12-10：删账号清 key + 全量差集对账）。其余 Medium（M1 / M4 / M5 / M7 / M8 / M9）已修复。
 - Low 0 项：L1 / L2 / L3 / L4 均已修复（见 §6 与 2026-12-15 记录）。
-- 覆盖情况：服务层有 **82 条单测**（`StaminaNotificationService` 26 · `StaminaThresholdCalculator` 37 · `NotificationStateStore` 6 · `NotificationSettingsStore` 5 · `NotificationSettingsViewModel` 5 · `CoalescingRunner` 3）。`StaminaNotificationService.test.ets` 只 import `NotificationModels`（+ `GameId`），**没有 import 服务本体**；`hashNotificationId` 的 6 条用例测的是测试文件内 `:18-24` 的本地副本，服务实现改动不会被发现。真实被测的是 `StaminaThresholdCalculator` 纯函数（32 条，真实 import）与 `NotificationStateStore` 的两个解码函数（6 条）。`onDailyNotesSynced` / `publishMergedNotification` / 状态对账**无测试**。
+- 覆盖情况：服务层有 **88 条单测**（`StaminaNotificationService` 28 · `StaminaThresholdCalculator` 37 · `NotificationStateStore` 10 · `NotificationSettingsStore` 5 · `NotificationSettingsViewModel` 5 · `CoalescingRunner` 3）。`StaminaNotificationService.test.ets` 只 import `NotificationModels`（+ `GameId`），**没有 import 服务本体**；`hashNotificationId` 的 6 条用例测的是测试文件内 `:18-24` 的本地副本，服务实现改动不会被发现。真实被测的是 `StaminaThresholdCalculator` 纯函数（32 条，真实 import）与 `NotificationStateStore` 的两个解码函数（6 条）。`onDailyNotesSynced` / `publishMergedNotification` / 状态对账**无测试**。
 
 ### 7.1 整体观察（skills report-template 要求）
 
@@ -358,3 +358,12 @@ grep -rn "notificationManager.cancel" --include="*.ets" features/notification
 
 - 2026-12-15 的 `6ea6853` / `1b136f2` / `b7b9ac6` / `faf1cea`（错误日志补错误码、`publishTimerReminder` 日志、状态存储与便签读取统一 `describeError`、权限请求改用调用方上下文）及 `90a1d23`（`StaminaLimits` 常量统一）已落在代码中，文档结论由 `943e29a` 同步。
 - 剩余 Medium 仅 M2（30 条配额命中时只记 warn 并跳过角色；设置页配额提示已做，被跳过角色是否展示待产品决策）；M6 状态对账已于 2026-12-10 完成（删账号清 key + 全量差集清理）；Low 0；本轮无通知层代码改动。
+
+### 复核记录（2026-12-18 第 11 轮：通知文案资源化）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `a377743`：`StaminaNotificationService` 内硬编码的通知标题 / 正文 / 副文本 / 合并通知标题与摘要 / 合并通知行 / 阈值提醒正文 / 代理提醒「关闭」按钮共 8 处改用字符串资源；STYLE_A 复用已有 `notification_content_title_style_a` / `_body_style_a` / `_sub_style_a`，新增 `notification_content_merged_title` / `_merged_text` / `_merged_brief` / `_merged_line` / `_merged_timer_body` / `_close_button`（base / en / zh_HK 三语）；新增 `getResourceStringFormat()` 按占位符取当前语言字符串，无上下文时用英文 fallback |
+| 未改 | 运行时文案与原中文一致；API 返回值的匹配逻辑（`SaleState*` / `CardSign*`）、`@Preview` 示例文案不在本次范围；通知栏实际显示文案未在设备验证 |
+| 文件规模 | `model/` 9 文件 / 1,726 行；单测仍为 88 条（本次未新增用例） |
+| 门禁 | `assembleHap`（product=default，buildMode=debug）BUILD SUCCESSFUL |

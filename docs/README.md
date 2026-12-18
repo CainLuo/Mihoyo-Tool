@@ -1,8 +1,8 @@
 # entry 模块分析索引
 
-> **覆盖范围**：15 个模块的 `src/main/ets` 共 **527 个 `.ets`** —— `core`（125）· `entry`（49：5 页面 + 2 views + 3 ViewModel + 30 widget + 3 ability + 5 utils）· `common/basic`（38）· `common/widgetbase`（9）· `features/`（`chardetail` 71 · `material` 51 · `widget` 42 · `account` 40 · `dailynote` 27 · `notification` 26 · `home` 14 · `characters` 13 · `verification` 9 · `legal` 8 · `settings` 5）；另含各模块 `module.json5` 契约与 `*/src/test` 单测（14 模块 / 921 条用例，2026-12-16 复跑全绿，2026-12-17~18 相关模块复跑通过；历史基线 909）
+> **覆盖范围**：15 个模块的 `src/main/ets` 共 **527 个 `.ets`** —— `core`（125）· `entry`（49：5 页面 + 2 views + 3 ViewModel + 30 widget + 3 ability + 5 utils）· `common/basic`（38）· `common/widgetbase`（9）· `features/`（`chardetail` 71 · `material` 51 · `widget` 42 · `account` 40 · `dailynote` 27 · `notification` 26 · `home` 14 · `characters` 13 · `verification` 9 · `legal` 8 · `settings` 5）；另含各模块 `module.json5` 契约与 `*/src/test` 单测（14 模块 / 923 条用例，2026-12-16 全量复跑全绿，2026-12-17~18 相关模块复跑通过；历史基线 909）
 > **文档数量**：20 份单页面分析 + 3 份家族/模板合并分析 + 4 份跨层/子系统分析 + 3 份专项（去重/组件索引/测试套件）= **30 份分析**，另加 1 份 2026-11-06 收尾审计（[refactor-completion-audit.md](./refactor-completion-audit.md)）、1 份真机回归清单（[device-regression-checklist.md](./device-regression-checklist.md)）与 1 份交接文档（[HANDOFF-next-steps.md](./HANDOFF-next-steps.md)）
-> **最后更新**：2026-12-18（同步 2026-12-17~18 修复：`293f4c3` 首页 / 角色页同步失败提示改用多语言资源；`a6b74e8` Widget 卡片硬编码文案（游戏名、体力标签、探索派遣、绝区零备用数据行）改用资源并补齐三语资源；此前 2026-12-16 已复盘修正各文档过时状态与计数，全量 14 模块 921 条单测复跑全绿）
+> **最后更新**：2026-12-18（同步 2026-12-17~18 修复：`293f4c3` 首页 / 角色页同步失败提示改用多语言资源；`a6b74e8` Widget 卡片硬编码文案改用资源；`a377743` 通知文案改用多语言资源；`df64e2c` 货币数量单位改用多语言资源（中文 万/亿，英文 K/M/B）；`a2f4100` Widget 额外数据行内部 key 改为英文标识；同步 shared-layer / notification-service / material-list 计数与状态；2026-12-16 已复盘修正各文档过时状态与计数）
 > **评分口径**：`skills/harmonyos-review` 官方 A-F 评级（统一，见第 1 节）
 > **配套方案**：重构执行以 [`entry/Refactor_Spec.md`](../entry/Refactor_Spec.md) 为准（模块划分、契约冻结、缺陷分诊见其 §4 / §11）
 
@@ -69,9 +69,9 @@
 | 模块 | 页面 / 文件 | 分析文档 | 评级 | C | H | M | L | 源行数 | 债务点数 | 密度/百行 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 应用框架 | `MainPage.ets` | [main-module-analysis.md](./main-module-analysis.md) | **A** | 0 | 0 | 0 | 0 | 304 | 0 | 0 |
-| **共享层 (M0)** | `common/basic/`（36 文件 + `Index.ets`；config / constants / model / shares / signals / theme / utils） | [shared-layer-modules-analysis.md](./shared-layer-modules-analysis.md) | **A** | 0 | 0 | 5 | 7 | 2066 | 17 | 0.82 |
+| **共享层 (M0)** | `common/basic/`（38 文件 + `Index.ets`；config / constants / model / shares / signals / theme / utils） | [shared-layer-modules-analysis.md](./shared-layer-modules-analysis.md) | **A** | 0 | 0 | 5 | 0 | 2199 | 10 | 0.45 |
 | **Widget 子系统 (M14)** | `WidgetProvider/Service + Widget1x2/2x2/4x4`（6 页） | [widget-subsystem-modules-analysis.md](./widget-subsystem-modules-analysis.md) | **A** | 0 | 0 | 0 | 0 | 9439 | 0 | 0 |
-| **通知服务层 (M5)** | `features/notification/.../model/`（8 文件） | [notification-service-modules-analysis.md](./notification-service-modules-analysis.md) | **A** | 0 | 0 | 2 | 0 | 1456 | 4 | 0.27 |
+| **通知服务层 (M5)** | `features/notification/.../model/`（9 文件） | [notification-service-modules-analysis.md](./notification-service-modules-analysis.md) | **A** | 0 | 0 | 2 | 0 | 1726 | 4 | 0.23 |
 | 首页 | `HomePage.ets` | [home-module-analysis.md](./home-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 208 | 1 | 0.5 |
 | 工具页 | `ToolsPage.ets` | [tools-module-analysis.md](./tools-module-analysis.md) | **A** | 0 | 0 | 2 | 1 | 132 | 5 | 3.8 |
 | **Ability (M15)** | `EntryAbility.ets / EntryBackupAbility.ets` | [ability-and-startup-modules-analysis.md](./ability-and-startup-modules-analysis.md) | **A** | 0 | 0 | 5 | 4 | — | 14 | — |
@@ -86,7 +86,7 @@
 | 我的 | `MyPage.ets` | [my-module-analysis.md](./my-module-analysis.md) | **A** | 0 | 0 | 1 | 3 | 150 | 5 | 3.3 |
 | 日常详情×3 | `Genshin/StarRail/ZZZDailyDetailPage.ets` | [daily-detail-modules-analysis.md](./daily-detail-modules-analysis.md) | **A** | 0 | 0 | 2 | 0 | 383 | 4 | 1.0 |
 | 材料计算 | `MaterialCalcPage.ets` | [material-calc-module-analysis.md](./material-calc-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 113 | 1 | 0.9 |
-| 材料清单×3 | `Genshin/StarRail/ZZZMaterialListPage.ets` | [material-list-modules-analysis.md](./material-list-modules-analysis.md) | **A** | 0 | 0 | 2 | 4 | 558 | 8 | 1.4 |
+| 材料清单×3 | `Genshin/StarRail/ZZZMaterialListPage.ets` | [material-list-modules-analysis.md](./material-list-modules-analysis.md) | **A** | 0 | 0 | 2 | 3 | 558 | 7 | 1.3 |
 | 账号详情 | `AccountDetailPage.ets` | [account-detail-module-analysis.md](./account-detail-module-analysis.md) | **A** | 0 | 0 | 2 | 1 | 147 | 5 | 3.4 |
 | 小组件设置 | `WidgetSettingsPage.ets` | [widget-settings-module-analysis.md](./widget-settings-module-analysis.md) | **A** | 0 | 0 | 2 | 1 | 65 | 5 | 7.7 |
 | 隐私同意 | `PrivacyConsentPage.ets` | [privacy-consent-page-module-analysis.md](./privacy-consent-page-module-analysis.md) | **A** | 0 | 0 | 1 | 1 | 129 | 3 | 2.3 |
@@ -165,7 +165,7 @@
 | --- | --- | --- |
 | **深度分析** | Main、Home、Characters、Tools、Login、My | 含结构树、依赖清单、机制剖析、逐条 `file:line` |
 | **标准分析** | 其余 14 份页面级独立文档 | 含结构树、合规检查、风险清单，证据锚点较少 |
-| **系统层分析** | 共享层（M0）、通知服务层（M5）、Ability & 启动链路（M15）、Widget 子系统（M14） | 按文件清单 + 中心节点 + 调用链组织；共享层为 37 文件 2,066 行（`common/basic/` 36 + `Index.ets`），服务层 7 文件 1,395 行 |
+| **系统层分析** | 共享层（M0）、通知服务层（M5）、Ability & 启动链路（M15）、Widget 子系统（M14） | 按文件清单 + 中心节点 + 调用链组织；共享层为 39 文件 2,199 行（`common/basic/` 38 + `Index.ets`），服务层 9 文件 1,726 行 |
 | **家族合并分析** | MaterialList×3、MaterialTargetConfig×3、DailyDetail×3、Widget 子系统×6 | 一份文档覆盖多份高度雷同的模板代码，行数按文件合计（widget 为 6 页 596 行，另含 4 VM / 10 组件 / 4 模型 / 16 工具与 2 个 ability，共 42 文件 7,494 行） |
 | **专题** | component-deduplication-review、components-inventory-analysis、test-suite-analysis | 跨页面 / 全局索引维度，不重复单页结论；组件索引覆盖 195 文件 14,931 行，测试索引覆盖 20 文件 286 用例 |
 
@@ -174,7 +174,7 @@
 1. **深度不完全一致**。早期文档（Home / Characters）用 12 章节模板，中期为控制生成长度压缩到 7 章节，导致部分文档偏薄。**2026-10-26 复核已统一章节骨架与计数口径**：27 份模块文档（20 单页 + 3 家族 + 4 系统层）均含「执行摘要（C/H/M/L）→ 文件/组件清单 → 结构或调用链 → 合规检查 → 风险清单 → 重构执行备注」，并逐份重算了行数、计数与 `file:line` 锚点；Login / Tools / My / Main 四份补齐了缺失的「合规检查」章节，Home 补齐后新增 1 条 Medium（首页组件反向依赖 widget；2026-10-29 结构迁移把 `UserGameSection` 迁入 `common/basic` 并改为 `roleBuilder` 插槽，该 Medium 已解除）。
 2. **证据锚点已机器化核对**：全部文档引用的 `*.ets:行号` 均落在真实文件与行数范围内，引用的文件路径全部存在；表格里的「文件名 → 行数」逐行与 `wc -l` 对过（30/30 一致）。复核方法见文末《7. 全目录复核记录》。
 3. **债务点数为人工分类**，不是 `codeLinter` 或静态工具输出。同一问题在不同文档中可能被判为 High 或 Medium（例如"异步失败后仍照常推进"在 `AppearanceSettingsPage` 记为 High——用户会被 `pop()` 带走且无任何提示；在 `PrivacyConsentPage` 记为 Medium——用户看到的是正常进入主界面），判断依据是**用户是否能感知到故障**。跨文档横向比较时请以评级为准，不要逐一对比点数值。
-4. **评级不代表有测试保护**。Local Test 已扩展到 14 个模块 / 921 条用例（2026-12-16 复跑全绿），29 个 ViewModel 全部有测试（含 AppearanceSettings、NotificationSettings、WidgetSettings、三个游戏的 MaterialList / MaterialTargetConfig / CharDetail / DailyDetail 与 4 个 Widget VM）；widget / notification 的 4 个 Store 也已改为可注入并补测。设备端 `ohosTest` 于 2026-11-19 首次跑通（`core` 154 条 + `entry` 2 条，模拟器全绿），但组件层与部分服务层仍无自动化执行结果，A 级只说明代码问题少，不代表重构后能被测试接住。完整测试资产与剩余缺口见 [refactor-completion-audit.md](./refactor-completion-audit.md)。
+4. **评级不代表有测试保护**。Local Test 已扩展到 14 个模块 / 923 条用例（2026-12-16 全量复跑 921 条全绿，2026-12-18 `material` 新增 2 条后合计 923），29 个 ViewModel 全部有测试（含 AppearanceSettings、NotificationSettings、WidgetSettings、三个游戏的 MaterialList / MaterialTargetConfig / CharDetail / DailyDetail 与 4 个 Widget VM）；widget / notification 的 4 个 Store 也已改为可注入并补测。设备端 `ohosTest` 于 2026-11-19 首次跑通（`core` 154 条 + `entry` 2 条，模拟器全绿），但组件层与部分服务层仍无自动化执行结果，A 级只说明代码问题少，不代表重构后能被测试接住。完整测试资产与剩余缺口见 [refactor-completion-audit.md](./refactor-completion-audit.md)。
 
 ---
 

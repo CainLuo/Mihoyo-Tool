@@ -14,13 +14,13 @@
 | Critical | 0 |
 | High | 0 |
 | Medium | 2 |
-| Low | 4 |
+| Low | 3 |
 
 **整体评级：A**
 
 > 口径：skills `harmonyos-review` 官方 A-F 评级（0 Critical + 0 High，Medium ≤ 5）。旧百分制已废弃，原分 92/100 仅作历史参考。
 >
-> **债务点数**：2×2 + 4×1 = 8；密度 8 ÷ (558/100) ≈ 1.4（源行数为三页合计 3×186）。
+> **债务点数**：2×2 + 3×1 = 7；密度 7 ÷ (558/100) ≈ 1.3（源行数为三页合计 3×186；M-LIST-6 已于 2026-12-18 关闭）。
 
 ---
 
@@ -183,7 +183,7 @@
 | **低** | M-LIST-3 | 三页日志文案重复且偏调试 | ✅ 已关闭（M7）：页面不再打日志，`sync` / `config` / 空态回调集中到 `MaterialListScaffold`。 |
 | **低** | M-LIST-4 | 死导入 / 死代码 | ✅ 已关闭（M7）：删除星铁 / ZZZ 的 `GameId` 死导入、三页 `Logger` 死导入、三个 VM 的 `refresh()` / `isRefreshing`、`GenshinMaterialListViewModel.formatCurrencyAmount`。 |
 | **低** | M-LIST-5 | 星铁 VM 调试残留 | ✅ 已关闭（M7）：删除 `avatarId === '1510'` 分段循环与空 `if` 体。 |
-| **低** | M-LIST-6 | 数量单位"万/亿"硬编码 | 🔶 部分关闭（M7）：三份重复实现合并为 `utils/MaterialAmountUtil.formatCurrencyAmount`；中文单位文案未改，英文环境仍显示「万 / 亿」，留待文案资源化。 |
+| **低** | M-LIST-6 | 数量单位"万/亿"硬编码 | ✅ 已关闭（2026-12-18，`df64e2c`）：`MaterialAmountUtil` 改为按语言取单位资源（base 万/亿、zh_HK 萬/億、en K/M/B），调用方（`MaterialGridCard` / `MaterialGridItem`）从 `UIContext` 读取单位；英文档位按千进位；单测补英文单位用例。 |
 
 ### 5.2 改进建议
 
@@ -242,7 +242,7 @@
 ### 已知问题归属
 
 - Medium（重新计算失败静默，M-LIST-2）：补 toast / 错误态属行为变更，单独提交，不夹带在重构里。
-- Low（万/亿中文单位，M-LIST-6 剩余部分）：需补资源字符串，属 UI 文案变更，单独提交。
+- ~~Low（万/亿中文单位，M-LIST-6 剩余部分）~~：✅ 已修（2026-12-18，`df64e2c`），单位资源化（base / zh_HK / en 三语），详见文末第 8 轮复核记录。
 - ~~信息（拆分 `GenshinMaterialListViewModel`）~~：✅ 已执行（GAP-08，2026-11-12）。
 
 【已核对代码一致性】
@@ -262,3 +262,12 @@
 | --- | --- |
 | 修复 | `210abf0`：原神 / 星铁 / 绝区零三个材料汇总页监听 `vm.syncErrorMsg`，失败时用 Snackbar 提示：`no_selection` → `material_list_sync_no_selection`，`no_config` → `material_list_sync_no_config`，其他 → `material_character_select_failed`；material 三语新增前者两个 key |
 | 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL |
+
+### 复核记录（2026-12-18 第 8 轮：货币数量单位资源化）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `df64e2c`：`MaterialAmountUtil.formatCurrencyAmount(amount, units)` 改为接收单位配置；新增 `loadCurrencyAmountUnits(uiCtx)` 从 `material_amount_unit_small` / `_medium` / `_large` 资源读取当前语言单位（base 万/亿、zh_HK 萬/億、en K/M/B），英文有三档时按千进位；`MaterialGridCard` / `MaterialGridItem` 改用新接口，资源不可用时回退为原始数字 |
+| 单测 | `MaterialAmountUtil.test.ets` 原有断言改为传入中文单位配置，新增英文 K/M/B 两档用例；`material@default` 119 → **121 条全绿** |
+| 门禁 | `assembleHap`（product=default，buildMode=debug）BUILD SUCCESSFUL |
+| 未验证 | 材料汇总页中英文环境下数字单位的实际界面显示未人工点验 |

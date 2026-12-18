@@ -563,4 +563,13 @@ entryformability/EntryFormAbility.ets      卡片生命周期入口
 | 门禁 | `widgetbase@default` 102 条、`entry@default` 49 条单测通过；`assembleHap`（default/debug）BUILD SUCCESSFUL |
 | 未验证 | 6 张卡片的资源展示未在模拟器 / 真机逐项人工点验 |
 
+### 复核记录（2026-12-18 第 15 轮：额外数据行内部 key 英文标识）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `a2f4100`：绝区零 `note_list` 降级路径的 label / value 不再写中文，改为内部 key（`ExtraRowType.ZZZ_VIDEO_STORE` / `ZZZ_CARD_SIGN` / `ZZZ_WEEKLY` / `ZZZ_BOUNTY`；值 `store_doing` / `store_done` / `store_closed` / `done` / `not_done`），展示时仍由 `getExtraRowLabelResource` / `getExtraRowValueDisplay` 转成资源；保留对 API `note_list` 返回中文名称 / 中文值的匹配以完成翻译 |
+| 单测 | `WidgetDataUtil.test.ets` 中绝区零降级路径用例同步改为断言英文 key；`widgetbase@default` **102 条全绿** |
+| 顺带关闭 | 第 14 轮记录的 `MaterialAmountUtil` 万 / 亿硬编码已在 `df64e2c` 改为资源单位，详见 `material-list-modules-analysis.md` 第 8 轮 |
+| 门禁 | `assembleHap`（product=default，buildMode=debug）BUILD SUCCESSFUL；卡片界面未人工点验 |
+
 【已核对代码一致性】

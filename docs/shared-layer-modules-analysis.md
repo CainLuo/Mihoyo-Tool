@@ -1,6 +1,6 @@
 # 共享层分析（M0）
 
-> **分析对象**：`common/basic/src/main/ets/{config,constants,model,shares,signals,theme,utils}` —— 36 个文件 / 2,012 行；另含 `common/basic/Index.ets` 54 行（统一导出入口，别名 `basic`），合计 **37 文件 / 2,066 行**。
+> **分析对象**：`common/basic/src/main/ets/{config,constants,model,shares,signals,theme,utils}` —— 38 个文件 / 2,143 行；另含 `common/basic/Index.ets` 56 行（统一导出入口，别名 `basic`），合计 **39 文件 / 2,199 行**（2026-12-18 重新统计）。
 > **分析日期**：2026-10-29
 > **代码版本**：`e00e579`
 > **HarmonyOS SDK**：`6.0.2(22)`（`targetSdkVersion` / `compatibleSdkVersion`，见根 `build-profile.json5`）
@@ -19,11 +19,11 @@
 | Critical | 0 |
 | High | 0 |
 | Medium | 5 |
-| Low | 7 |
+| Low | 0 |
 
 **整体评级：A**（0 Critical、0 High，Medium 5 ≤ 5）
 
-**债务点数**：5×2 + 7×1 = **17**；源行数 2,066（37 个共享层文件）；密度 17 ÷ 20.66 ≈ **0.82 / 百行**
+**债务点数**：5×2 + 0×1 = **10**；源行数 2,199（39 个共享层文件）；密度 10 ÷ 21.99 ≈ **0.45 / 百行**（Low 已于 2026-12-15 复核前全部修复，见 §9）
 
 > **判级说明**：M1 / M2 / M5 / M6 是"协议脆弱 / 治理缺失"类技术债，当前代码没有触发路径（如 `Index.ets:23-25` 先 `RouterUtil.init` 再 push；DialogDedup 5 处调用均已释放），按 README §1「Medium = 技术债」口径计入。已移出共享层的大文件（`MaterialComputeService`、`GeetestSignal`/`GeetestCenter`、`DeviceFpCenter`、`AppearanceManager`）的风险项不再计入 M0，其遗留问题对共享层有影响时在相应条目中引用。Medium 5 ≤ 5，满足 A 级条件。
 
@@ -424,5 +424,14 @@ config     ← EntryAbility（取 APP_ENV 传给 CoreInitializer.initCore）
 | 行数校准 | `model` 278 → 321（`AccountRoleModels` 192 → 233、`AccountOptionModel` 34 → 35、`SegmentedTabItemModel` 19 → 20）；`signals` 161 → 151（`WidgetSyncHook` 43 → 33）；`utils` 563 → 620（`ColorUtil` 109 → 114、`GameIdUtil` 77 → 78、`TimeFormatUtil` 85 → 83）；`Index.ets` 52 → 54 |
 | 摘要同步 | 分析对象 / 债务点数行改为 37 文件 / 2,066 行，密度 17 ÷ 20.66 ≈ **0.82**；§1.10 写明 `SnackbarParamsModel` / `SnackbarContent` 仅内部使用、不从 `Index.ets` 导出 |
 | 计数 | 不变：0 Critical / 0 High / 5 Medium / 7 Low，评级 **A**，债务 17 |
+
+### 复核记录（2026-12-18 第 15 轮：文件计数与摘要同步）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 机器核对 | `find common/basic/src/main -name '*.ets'` 实测 **38 文件 / 2,143 行**；加 `common/basic/Index.ets` 56 行 = **39 文件 / 2,199 行**（第 14 轮记录为 36 / 2,012 + 54） |
+| 摘要同步 | 顶部「分析对象」改为 38 / 2,143 + `Index.ets` 56 = 39 / 2,199；Low 按 §9 修复状态改为 **0**；债务重算 5×2 + 0 = **10**，密度 10 ÷ 21.99 ≈ **0.45 / 百行**；评级仍为 **A**（0 Critical、0 High、Medium 5） |
+| 未改 | §1 逐文件行数表未逐行重算；Medium 条目明细维持原判（M1 已修，M2–M5 记录/规则，M6 部分已修，M7 / M8 已移出共享层） |
+| 文档同步 | `docs/README.md` 共享层行与 §4 系统层说明同步为 39 文件 / 2,199 行、L 0、债务 10 |
 
 【已核对代码一致性】

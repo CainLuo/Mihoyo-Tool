@@ -4,7 +4,7 @@
 > **审计对象**：`bugfix/refactor-entry-module` 分支上的三层结构（`entry` / `common` / `features`）与 M0–M15 模块重构结果
 > **审计方式**：逐项跑构建 / codeLinter / Local Test，并回代码核对已登记缺陷是否仍然存在
 > **配套文档**：[`entry/Refactor_Spec.md`](../entry/Refactor_Spec.md)（执行台账）、[`structure-migration-plan.md`](./structure-migration-plan.md)（结构迁移）、[`project-structure.md`](./project-structure.md)（当前目录结构）
-> **结论**：代码重构已完成，编译与单元测试执行已通过（2026-12-16 复跑 **921 条**）；**GAP-01 / 02 / 03 / 04 / 05 / 06 已修复**，模拟器主链路冒烟、设备端 ohosTest 与 UI 启动冒烟均已跑；但**真机冒烟仍未完整**，收尾债务仍在。
+> **结论**：代码重构已完成，编译与单元测试执行已通过（2026-12-16 复跑 921 条，2026-12-18 `material` 新增 2 条后合计 **923 条**）；**GAP-01 / 02 / 03 / 04 / 05 / 06 已修复**，模拟器主链路冒烟、设备端 ohosTest 与 UI 启动冒烟均已跑；但**真机冒烟仍未完整**，收尾债务仍在。
 
 ---
 
@@ -17,7 +17,7 @@
 | 编译（uat / Debug） | ✅ 通过 | clean 后 `assembleHap` 成功 |
 | ohosTest 编译 | ✅ 通过 | 原 67 个错误已随结构迁移消失 |
 | codeLinter | ✅ 通过（2026-11-06 快照） | 381 个 `.ets`：0 error / 1 warn / 1 suggestion；同口径当前 397 个 `.ets`，新增文件后需重跑确认基线 |
-| Local Test | ✅ 通过 | 14 个模块、**921 用例全绿**（2026-12-16 复跑）；29 个 `viewmodel/` 类全部有测试；widget / notification 的 Store 已可注入并补测，见 §2.3.1 |
+| Local Test | ✅ 通过 | 14 个模块、**923 用例**（2026-12-16 全量复跑 921 条全绿，2026-12-18 `material` 新增 2 条）；29 个 `viewmodel/` 类全部有测试；widget / notification 的 Store 已可注入并补测，见 §2.3.1 |
 | 设备端单测（ohosTest） | ✅ 已执行（2026-11-19） | `core/src/ohosTest` 12 个套件 / **154 条** DAO / Repository 用例，加 entry 侧 2 条，在 Mate 80 Pro Max 模拟器全部通过；见 §2.3.2 |
 | UI 测试 | ✅ 已执行（2026-11-19） | 2 条冒烟通过（启动冒烟 + hypium 模板）；9 个稳定控件 id；还差 3 条主链路，见 §2.3.3 |
 | 真机 / 模拟器冒烟 | 🔶 部分执行 | 2026-11-07 模拟器跑完主链路；隐私弹窗、真实登录、折叠屏、人机验证、卡片空态未覆盖，见 §2.4 |
@@ -91,14 +91,14 @@ hvigorw test --mode module -p module=<module>@default -p product=default
 | `dailynote` | 27 | 27 | 0 | 三个游戏便签 VM + Loader / 派遣 / 模型 |
 | `home` | 53 | 53 | 0 | VM + Presenter / DataLoader / SyncCoordinator / 扁平列表数据源 |
 | `legal` | 10 | 10 | 0 | — |
-| `material` | 119 | 119 | 0 | 4 个 VM + 计算 / 目标配置 / 选角 / 工具函数 |
+| `material` | 121 | 121 | 0 | 4 个 VM + 计算 / 目标配置 / 选角 / 工具函数（2026-12-18 新增 2 条货币单位英文档位用例） |
 | `notification` | 88 | 88 | 0 | 阈值 / 模型 + 设置 VM + 两个 Store + 去重判定 + 并发合并 + L4 撤回 |
 | `settings` | 9 | 9 | 0 | 外观设置 VM + 模型 |
 | `widget` | 81 | 81 | 0 | 配置 / 数据 / payload / 预览 / 设置 VM + 配置 Store / 推送分类 |
 | `widgetbase` | 102 | 102 | 0 | 解析 / 数据工具 / 额外行 |
 | `common/basic` | 35 | 35 | 0 | 角色排序 / 游戏 ID / 弹框去重 / 透明色 / 账号模型 / 渲染指纹（含标题行） |
 | `core` | 250 | 250 | 0 | 解析器 / DSUtil / RowModels / Retcode / ApiErrorHandler / Header / Domain / ColdStart |
-| **合计** | **921** | **921** | **0** | 14 个模块（2026-12-16 复跑） |
+| **合计** | **923** | **923** | **0** | 14 个模块（2026-12-16 复跑 921 + 2026-12-18 `material` 新增 2） |
 
 仍没有测试目录的模块：`features/verification`（页面 / 服务依赖设备能力）。
 
@@ -314,6 +314,9 @@ codeLinter 命令见 §2.2。
 | 2026-12-05 | L4：关闭通知总开关 / 单游戏开关时撤回已发布通知，通知 ID 抽到 `NotificationIds.buildNotificationId` 供发布与撤回共用；`notification` 77 → 84 条，全量 911 条（`fe721e2`） |
 | 2026-12-17 | 首页 / 角色页同步失败提示改用多语言资源（`293f4c3`）：网络错误原文只写日志，页面统一显示 `feedback_refresh_error`；`home` 53 / `characters` 35 条单测通过 |
 | 2026-12-18 | Widget 卡片硬编码文案改用多语言资源（`a6b74e8`）：游戏名、体力标签、探索派遣、绝区零备用数据行改用资源，补齐 base / en / zh_HK 32 条；`widgetbase` 102 / `entry` 49 条单测通过，`assembleHap` 通过；同步 `HANDOFF` / `README` / 各模块文档 |
+| 2026-12-18 | 通知文案改用多语言资源（`a377743`）：`StaminaNotificationService` 通知标题 / 正文 / 副文本 / 合并通知 / 按钮改用字符串资源，补齐 6 条三语资源；`assembleHap` 通过 |
+| 2026-12-18 | 货币数量单位改用多语言资源（`df64e2c`）：中文 万/亿、英文 K/M/B；`material` 119 → 121 条单测全绿，`assembleHap` 通过 |
+| 2026-12-18 | Widget 额外数据行内部 key 改为英文标识（`a2f4100`）：`WidgetDataUtil` 绝区零降级行改用英文 key，单测同步；`widgetbase` 102 条通过，`assembleHap` 通过 |
 
 【已核对代码一致性】
 ### 2026-12-16 状态补充
@@ -323,3 +326,4 @@ codeLinter 命令见 §2.2。
 - 设备验证：本地模拟器已换为 Mate 90 Pro（HarmonyOS 7.0.0 / API 26），已用 `bash run.sh uat` 完成构建、unsigned HAP 安装与启动；UI 行为改动尚未逐项人工回归。
 - 文档：相关模块分析文档与 `README.md` / `HANDOFF-next-steps.md` / 本审计已同步。
 - 2026-12-17~18 补充：`293f4c3` 首页 / 角色页同步失败提示改用 `feedback_refresh_error` 资源（错误原文只记日志）；`a6b74e8` 卡片硬编码文案（游戏名、体力标签、探索派遣、绝区零备用行）资源化，三语资源补齐；`home` 53 / `characters` 35 / `widgetbase` 102 / `entry` 49 通过，`assembleHap` 通过，未在模拟器人工点验。文档计数同步为 527 个 `.ets`。
+- 2026-12-18 后续：`a377743` 通知文案资源化；`df64e2c` 货币单位资源化（`material` 121 条通过）；`a2f4100` Widget 内部 key 改英文标识（`widgetbase` 102 条通过）；`assembleHap` 通过；全量合计 923 条；通知 / 材料 / Widget 改动未在设备人工点验。
