@@ -278,7 +278,11 @@ export class StaminaNotificationService {
               // 发布代理提醒，到期后触发合并通知
               await this.publishTimerReminder(
                 schedule,
-                `${schedule.staminaName}已达阈值 ${schedule.threshold}/${schedule.maxStamina}`,
+                this.getResourceStringFormat(
+                  'notification_content_merged_timer_body',
+                  [schedule.staminaName, schedule.threshold, schedule.maxStamina],
+                  `${schedule.staminaName} reached threshold ${schedule.threshold}/${schedule.maxStamina}`,
+                ),
                 reminders,
               );
             }
@@ -523,6 +527,11 @@ export class StaminaNotificationService {
       `maxStamina=${schedule.maxStamina} delaySeconds=${schedule.delaySeconds}`,
     );
 
+    const body = this.getResourceStringFormat(
+      'notification_content_body_style_a',
+      [schedule.staminaName, schedule.currentStamina, schedule.maxStamina],
+      `${schedule.staminaName} reached ${schedule.currentStamina}/${schedule.maxStamina}`,
+    );
     if (schedule.delaySeconds <= 0) {
       if (!await this.shouldPublishImmediate(schedule)) {
         Logger.info(
@@ -531,18 +540,21 @@ export class StaminaNotificationService {
         );
         return;
       }
-      const title = `${schedule.gameName} · ${schedule.displayName}`;
-      const body = `${schedule.staminaName}已达 ${schedule.currentStamina}/${schedule.maxStamina}，请及时消耗`;
-      const sub = `${schedule.server} · UID ${schedule.roleUid}`;
+      const title = this.getResourceStringFormat(
+        'notification_content_title_style_a',
+        [schedule.gameName, schedule.displayName],
+        `${schedule.gameName} · ${schedule.displayName}`,
+      );
+      const sub = this.getResourceStringFormat(
+        'notification_content_sub_style_a',
+        [schedule.server, schedule.roleUid],
+        `${schedule.server} · UID ${schedule.roleUid}`,
+      );
       await this.publishImmediateNotification(schedule, title, body, sub);
     } else {
       // 体力回落到阈值以下：清除去重标记，下次跨越阈值时重新通知
       await this.clearNotifyMarker(schedule.key);
-      await this.publishTimerReminder(
-        schedule,
-        `${schedule.staminaName}已达 ${schedule.currentStamina}/${schedule.maxStamina}，请及时消耗`,
-        reminders,
-      );
+      await this.publishTimerReminder(schedule, body, reminders);
     }
   }
 
@@ -583,20 +595,32 @@ export class StaminaNotificationService {
     try {
       const lines: string[] = [];
       for (const schedule of schedules) {
-        lines.push(
-          `${schedule.gameName} · ${schedule.displayName}：` +
+        lines.push(this.getResourceStringFormat(
+          'notification_content_merged_line',
+          [schedule.gameName, schedule.displayName, schedule.staminaName,
+            schedule.currentStamina, schedule.maxStamina],
+          `${schedule.gameName} · ${schedule.displayName}: ` +
           `${schedule.staminaName} ${schedule.currentStamina}/${schedule.maxStamina}`,
-        );
+        ));
       }
+      const mergedTitle = this.getResourceString('notification_content_merged_title', 'Stamina Reminder');
+      const mergedText = this.getResourceStringFormat(
+        'notification_content_merged_text', [schedules.length],
+        `${schedules.length} roles reached the stamina threshold`,
+      );
+      const mergedBrief = this.getResourceStringFormat(
+        'notification_content_merged_brief', [schedules.length],
+        `${schedules.length} roles`,
+      );
       // 使用固定 ID 发布合并通知
       const notifId = buildNotificationId(MERGED_NOTIFICATION_KEY);
       const wa = await wantAgent.getWantAgent(this.createNotificationWantAgentInfo(notifId));
 
       const multiLineContent: notificationManager.NotificationMultiLineContent = {
-        title: '体力提醒',
-        text: `共 ${schedules.length} 个角色体力已达标`,
-        briefText: `${schedules.length} 个角色`,
-        longTitle: '体力提醒',
+        title: mergedTitle,
+        text: mergedText,
+        briefText: mergedBrief,
+        longTitle: mergedTitle,
         lines: lines,
       };
       const content: notificationManager.NotificationContent = {
@@ -678,7 +702,7 @@ export class StaminaNotificationService {
         abilityName: ABILITY_NAME,
       };
       const closeBtn: reminderAgentManager.ActionButton = {
-        title: '关闭',
+        title: this.getResourceString('notification_content_close_button', 'Close'),
         type: reminderAgentManager.ActionButtonType.ACTION_BUTTON_TYPE_CLOSE,
       };
 
@@ -761,6 +785,16 @@ export class StaminaNotificationService {
       return this.context?.resourceManager.getStringByNameSync(key) ?? fallback;
     } catch (e) {
       Logger.warn(TAG, `getResourceString failed for ${key}: ${describeError(e)}`);
+      return fallback;
+    }
+  }
+
+  /** 取当前语言字符串并按占位符格式化；context 未初始化或资源缺失时返回 fallback */
+  private getResourceStringFormat(key: string, args: (string | number)[], fallback: string): string {
+    try {
+      return this.context?.resourceManager.getStringByNameSync(key, ...args) ?? fallback;
+    } catch (e) {
+      Logger.warn(TAG, `getResourceStringFormat failed for ${key}: ${describeError(e)}`);
       return fallback;
     }
   }

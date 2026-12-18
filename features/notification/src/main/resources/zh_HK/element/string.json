@@ -127,6 +127,30 @@
     {
       "name": "notification_toggle_unavailable",
       "value": "無法取得應用上下文，請重新開啟通知設定頁"
+    },
+    {
+      "name": "notification_content_merged_title",
+      "value": "體力提醒"
+    },
+    {
+      "name": "notification_content_merged_text",
+      "value": "共 %d 個角色體力已達標"
+    },
+    {
+      "name": "notification_content_merged_brief",
+      "value": "%d 個角色"
+    },
+    {
+      "name": "notification_content_merged_line",
+      "value": "%s · %s：%s %d/%d"
+    },
+    {
+      "name": "notification_content_merged_timer_body",
+      "value": "%s已達閾值 %d/%d"
+    },
+    {
+      "name": "notification_content_close_button",
+      "value": "關閉"
     }
   ]
 }

@@ -127,6 +127,30 @@
     {
       "name": "notification_toggle_unavailable",
       "value": "Cannot get app context. Please reopen notification settings"
+    },
+    {
+      "name": "notification_content_merged_title",
+      "value": "Stamina Reminder"
+    },
+    {
+      "name": "notification_content_merged_text",
+      "value": "%d roles reached the stamina threshold"
+    },
+    {
+      "name": "notification_content_merged_brief",
+      "value": "%d roles"
+    },
+    {
+      "name": "notification_content_merged_line",
+      "value": "%s · %s: %s %d/%d"
+    },
+    {
+      "name": "notification_content_merged_timer_body",
+      "value": "%s reached threshold %d/%d"
+    },
+    {
+      "name": "notification_content_close_button",
+      "value": "Close"
     }
   ]
 }

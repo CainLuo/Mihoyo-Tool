@@ -127,6 +127,30 @@
     {
       "name": "notification_toggle_unavailable",
       "value": "无法获取应用上下文，请重新打开通知设置页"
+    },
+    {
+      "name": "notification_content_merged_title",
+      "value": "体力提醒"
+    },
+    {
+      "name": "notification_content_merged_text",
+      "value": "共 %d 个角色体力已达标"
+    },
+    {
+      "name": "notification_content_merged_brief",
+      "value": "%d 个角色"
+    },
+    {
+      "name": "notification_content_merged_line",
+      "value": "%s · %s：%s %d/%d"
+    },
+    {
+      "name": "notification_content_merged_timer_body",
+      "value": "%s已达阈值 %d/%d"
+    },
+    {
+      "name": "notification_content_close_button",
+      "value": "关闭"
     }
   ]
 }
