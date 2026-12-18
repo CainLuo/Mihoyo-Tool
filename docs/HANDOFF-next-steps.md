@@ -1,12 +1,13 @@
 # 开发交接与下一步（全项目）
 
 > **用途**：换一台电脑、换一个 OpenCode 会话后，读完这一份就能知道「现在在哪、还剩什么、下一步怎么做」。
-> **最后更新**：2026-12-16
+> **最后更新**：2026-12-18
 > **工作分支**：`bugfix/refactor-entry-module`（不要直接在 `main` 上改）
-> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `102244e`（2026-12-16，复核清理冗余代码）。
+> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `a6b74e8`（2026-12-18，卡片硬编码文案改用多语言资源），此前 8 个提交尚未 push。
+> **2026-12-17~18 修复**：`293f4c3` 首页 / 角色页同步失败提示改用多语言资源（网络错误原文只写日志，页面统一显示 `feedback_refresh_error`）；`a6b74e8` Widget 卡片硬编码文案（游戏名、体力标签、探索派遣、绝区零备用数据行）改用资源，补齐 base / en / zh_HK 资源。`home` 53 / `characters` 35 / `widgetbase` 102 / `entry` 49 条单测通过，`assembleHap`（default/debug）BUILD SUCCESSFUL；未在模拟器人工点验。
 > **2026-12-10 更新**：L4 已通过编译、`notification@default` **88 条**与全量 14 模块 **920 条**单测；`uat` 与 `default` 构建均通过（`default` 曾因签名绝对路径在 `SignHap` 失败，已在 `a816a5b` 改为相对路径，2026-12-10 复测通过）。GAP-13 已关闭（材料卡片只做展示，非需求）。删账号现在会取消该账号的通知并清掉卡片配置里的 slot（`AccountCleanupHook`），改阈值 / 一键满值后会立即重建提醒。**真机 6 步仍未验证**（`hdc list targets` 为空，无设备）。
 > **2026-12-10 第二轮代码修复**：Cookie 过期弹框改为串行（M8 关闭）；本地 DB 读失败改置 `ViewState.ERROR` + 重试（工具页 / 角色选择页 / 三游戏材料页）；工具页多账号默认落到有该游戏角色的账号；元素背景色取色大小写回归已修。`basic` 35 条、`material` 119 条单测通过，`assembleHap` 通过。
-> **2026-12-15~16 代码修复**：账号 / 登录/ 角色详情 / 卡片配置提示改用三语资源；`WidgetSettingsViewModel` 摘要改为返回 slots，由 `WidgetConfigDone` 用 `getGameNameByStr` 按当前语言渲染（单测同步更新）；`MyViewModel.clearCache()` 失败给提示并补日志，确认框按钮色改用主题色；角色详情解析/读取失败改多语言提示并补错误态重试；材料汇总重算失败提示、切换账号弹窗节点释放、`MainPage` 弹窗打开失败释放、隐私同意页与启动页上下文判空、`EntryAbility` 错误日志保留异常信息、首页无障碍读游戏名、通知 `describeError` 统一等；`run.sh` 自动识别本地手机模拟器（当前 Mate 90 Pro）并配置 `JAVA_HOME`、`--no-daemon`。本轮相关模块分析文档已同步。`assembleHap`（default/debug）通过，`account` 29 / `widget` 81 / `chardetail` 34 条单测通过。`MyViewModel.loadAccounts()` 失败显示空态按用户决定不改；`backup_config.json` 明文 Cookie 备份按用户确认保留；首页 / 角色页把 `error.message` 原文弹 Snackbar 仍待人决定。`102244e` 复核清理了本轮冗余（角色详情页未使用变量 / 空态视图去重、Widget 摘要行合并、`MyViewModel` 错误提取与日志大小保留旧值、`run.sh` 探测保护）；2026-12-16 复盘文档并修正各模块计数与状态，全量 14 模块单测 **921 条全绿**。
+> **2026-12-15~16 代码修复**：账号 / 登录/ 角色详情 / 卡片配置提示改用三语资源；`WidgetSettingsViewModel` 摘要改为返回 slots，由 `WidgetConfigDone` 用 `getGameNameByStr` 按当前语言渲染（单测同步更新）；`MyViewModel.clearCache()` 失败给提示并补日志，确认框按钮色改用主题色；角色详情解析/读取失败改多语言提示并补错误态重试；材料汇总重算失败提示、切换账号弹窗节点释放、`MainPage` 弹窗打开失败释放、隐私同意页与启动页上下文判空、`EntryAbility` 错误日志保留异常信息、首页无障碍读游戏名、通知 `describeError` 统一等；`run.sh` 自动识别本地手机模拟器（当前 Mate 90 Pro）并配置 `JAVA_HOME`、`--no-daemon`。本轮相关模块分析文档已同步。`assembleHap`（default/debug）通过，`account` 29 / `widget` 81 / `chardetail` 34 条单测通过。`MyViewModel.loadAccounts()` 失败显示空态按用户决定不改；`backup_config.json` 明文 Cookie 备份按用户确认保留；首页 / 角色页把 `error.message` 原文弹 Snackbar 已于 `293f4c3` 改为多语言提示。`102244e` 复核清理了本轮冗余（角色详情页未使用变量 / 空态视图去重、Widget 摘要行合并、`MyViewModel` 错误提取与日志大小保留旧值、`run.sh` 探测保护）；2026-12-16 复盘文档并修正各模块计数与状态，全量 14 模块单测 **921 条全绿**。
 > **2026-12-10 第三轮代码修复**：首页 `HomeDataLoader` 原神派遣 / 洞天宝钱 / 委托三行的恒真判断改为按字段是否存在展示；`getDailyNoteLastSyncTime` 空 catch 补日志；`MainDialogArbiter` 的 `getHostContext()` 强转改为判空取 `UIAbilityContext`。`home` 53 条单测 + `assembleHap` 通过，仍未在设备查看。
 > 真机验证失败时直接在 `fe721e2` 上修或 revert，不要带着红灯继续 P1。
 > **测试口径**：除必须依赖设备的项（代理提醒真实到点 / 响铃、通知栏表现、桌面卡片渲染与增删），所有测试一律在**模拟器**完成——单测、`ohosTest`、UI 用例、安装启动、即时通知。不要因为没真机就跳过模拟器能跑的验证。
@@ -76,8 +77,8 @@ git log -1 --oneline
 | Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
 | 通知服务层 | M2（配额静默跳过）已缓解：设置页打开时用量达上限会弹提示；M6（状态表不对账）已修：删账号时按账号前缀清 key + 全量差集对账；Low 0（L4 已于 `fe721e2` 修复；L1/L2/L3 于 2026-12-15 修复，未真机验证） |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
-| 文档核对 | 本轮 8 份重点文档 **已全部完成**（2026-12-09） |
-| **分支 / 发版** | 本分支比 `main` 领先 **130+** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
+| 文档核对 | 8 份重点文档 **已全部完成**（2026-12-09）；2026-12-18 已同步最近两个提交的修复记录 |
+| **分支 / 发版** | 本分支比 `main` 领先 **209** 个提交（以 `git rev-list --count main..HEAD` 为准）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
 | 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 真机回归 35 项；③ 补 3 条主链路 UI 用例并在模拟器执行；④ 新功能按 [`new-features.md`](./new-features.md) 接力（本轮不做） |
 
 ---
@@ -99,16 +100,24 @@ git pull
 
 | 提交 | 内容 |
 | --- | --- |
-| `fe721e2` | 通知 L4：关闭开关时撤回已发布通知（**未编译验证**） |
-| `0d71bf1` | 补齐 2×2 / 2×4 / 4×4 页面级 `@Preview` |
-| `0889a4e` | 缩短 `onAddForm` 卡片添加链路并补耗时日志 |
-| `67b2998` | 清理无调用方的 `WidgetSyncAbility` 与 Mock 死代码 |
-| `cd5520e` | 1×2 卡片点击直达便笺详情页 |
-| `878d18b` | 点击卡片打开应用并刷新卡片 |
+| `a6b74e8` | Widget 卡片硬编码文案改用多语言资源 |
+| `293f4c3` | 首页 / 角色页同步失败提示改用多语言资源 |
+| `c266286` | 复盘并修正过时的状态、计数与结论 |
+| `ec5d52d` | 同步分栏阈值 560vp 的导航模式用例 |
+| `102244e` | 清理最近修复中的冗余代码与边界问题 |
+| `68566ac` | 同步 2026-12-15~16 修复记录与状态 |
+| `e60b701` | 卡片配置完成页摘要按当前语言显示游戏名 |
+| `825719e` | 清理缓存确认框按钮颜色跟随主题 |
+| `5a8859c` | `run.sh` 自动识别模拟器并配置 Java 环境 |
+| `8ae65d4` | 角色详情读取失败改用多语言提示并提供重试 |
+| `d8c5cdb` | 清理缓存失败时提示用户并刷新日志大小 |
+| `79ae262` | 启动页获取上下文时判空 |
+
+> 更早的提交（`fe721e2` 通知 L4、`0d71bf1` 页面级预览等）见 `git log`。
 
 ### 1.1 分支与发版状态
 
-- `main` 是当前 HEAD 的祖先：本分支 = `main` + **130+ 个提交**（以 `git rev-list --count main..HEAD` 为准），**尚未合并回 `main`**。
+- `main` 是当前 HEAD 的祖先：本分支 = `main` + **209 个提交**（以 `git rev-list --count main..HEAD` 为准），**尚未合并回 `main`**。
 - `main` 最新是 `d40d9d0 chore: release v2.0.1`；`AppScope/app.json5` 的 `versionName` 仍是 `2.0.1`。
 - `CHANGELOG.md` 的 `v2.1.1（未发布，2026-11-13）` 已写好，但版本号没改、没打 tag。
 - 所以「重构代码完成」≠「项目已发版」：还差合并、版本号、真机回归。
@@ -128,7 +137,7 @@ git pull
 | `structure-migration-plan.md` | ✅ 2026-12-09 已核对（路由 20 / 21、entry 目录、Local Test 已跑通） |
 | `structure-proposal.md` | ✅ 2026-12-09 已核对（Ability 3 个、路由 21 条、core 为 HAR） |
 
-上述 8 份及后续模块分析文档已在 2026-12-15~16 追加复核记录（见各文档末尾；2026-12-16 复盘修正了过时状态与计数）。
+上述 8 份及后续模块分析文档已在 2026-12-15~16 追加复核记录（见各文档末尾；2026-12-16 复盘修正了过时状态与计数）；2026-12-18 同步了首页 / 角色页多语言与卡片文案资源化的记录。
 
 ---
 
@@ -186,9 +195,9 @@ for d in common/basic common/widgetbase features/account features/characters \
 done
 ```
 
-**基线**：`0d71bf1` 上全量 **909 条全绿**（`notification` 82 条、`entry` 49 条）。
-本次 L4 新增 2 条，预期 `notification` 84 条、全量 **911 条**。
+**基线**：`0d71bf1` 上全量 **909 条全绿**（`notification` 82 条、`entry` 49 条）；L4 后 911 条。
 **2026-12-16 复跑**：全量 14 模块 **921 条全绿**（basic 35 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 88 · settings 9 · widget 81 · core 250 · entry 49）。
+**2026-12-17~18 相关模块复跑**：`home` 53 / `characters` 35 / `widgetbase` 102 / `entry` 49 全绿，合计覆盖 `293f4c3`、`a6b74e8`。
 
 ### 2.4 设备
 
@@ -258,11 +267,11 @@ Widget 侧各批修复已全部提交，债务清零。细节见
 | # | 项 | 结果 |
 | --- | --- | --- |
 | 1 | `notification@default` 单测 | ✅ **88 条全绿**（`test_result.txt`：Tests run 88, Pass 88） |
-| 2 | 全量 14 模块单测 | ✅ **920 条全绿**：basic 34 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 88 · settings 9 · widget 81 · core 250 · entry 49 |
+| 2 | 全量 14 模块单测 | ✅ **921 条全绿**（2026-12-16 复跑）：basic 35 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 119 · notification 88 · settings 9 · widget 81 · core 250 · entry 49 |
 | 3 | `uat` 构建 | ✅ 通过（unsigned） |
 | 3 | `default` 构建 | ✅ 通过（2026-12-10 复测，产出 `entry-default-signed.hap`；签名路径已在 `a816a5b` 改为相对路径） |
 | 4 | 设备实测（§4.4） | ⬜ 真机 6 步未做：本机已连接模拟器 Mate 90 Pro（`127.0.0.1:5555`，HarmonyOS 7.0.0 / API 26），但模拟器代理提醒配额为 0，定时提醒需真机 |
-| 5 | 文档计数 | ⏳ 等真机验证通过后再把 L4 标为已修复、执行摘要 Low 4 → 3 |
+| 5 | 文档计数 | ✅ 2026-12-16 已同步：`notification-service-modules-analysis.md` 将 L4 标为已修、执行摘要 Low 0（真机 6 步仍待验证） |
 
 编译与单测已排除 L4 的静态风险；关闭开关后通知栏是否清空只能真机确认。
 
@@ -292,9 +301,9 @@ Widget 侧各批修复已全部提交，债务清零。细节见
 
 #### P0-1 通知 L4 验证（本文档 §4）
 
-编译与单测已完成（§4.3）。剩余真机 6 步；通过后把
+编译与单测已完成（§4.3），相关文档已在 2026-12-16 把
 [`notification-service-modules-analysis.md`](./notification-service-modules-analysis.md)
-的 L4 行标记为已修复、执行摘要 Low 4 → 3。
+的 L4 标为已修复、执行摘要 Low 0。剩余真机 6 步（§4.4）；通过后补真机验证记录。
 
 ### P1 · 通知事件模型扩展（体力 → 派遣 / 参量质变仪）
 
@@ -381,7 +390,7 @@ $HDC shell "aa test -b com.cainluo.miyoyo.tools -m core_test \
 
 #### P2-4 codeLinter
 
-审计基线：2026-11-06 的 381 个 `.ets`，0 error + 1 warning + 1 suggestion（`CharactersContent` 的 `@ReusableV2` 已评估忽略）。当前同口径为 397 个 `.ets`，本轮改动后需重跑，确认不新增违规。
+审计基线：2026-11-06 的 381 个 `.ets`，0 error + 1 warning + 1 suggestion（`CharactersContent` 的 `@ReusableV2` 已评估忽略）。当前同口径为 527 个 `.ets`（2026-12-18 实测，`src/main` 不含测试），本轮改动后需重跑，确认不新增违规。
 
 ### P3 · 功能缺口与模块债务
 

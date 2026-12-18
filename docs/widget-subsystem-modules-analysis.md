@@ -554,4 +554,13 @@ entryformability/EntryFormAbility.ets      卡片生命周期入口
 | 验证 | `entry` 单测 47 → **49** 条全绿；default 构建通过；页面结构与 `form_config.json` 未改 |
 | 计数 | 0 Critical / 0 High / 0 Medium / 0 Low，评级 A；债务 **0** |
 
+### 复核记录（2026-12-18 第 14 轮：卡片硬编码文案资源化）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `a6b74e8`：`common/widgetbase`（`WidgetDataUtil` / `WidgetUtil` / `WidgetUIStateModels`）与 `features/widget`、`entry/widget/views` 中硬编码的游戏名、体力标签、探索派遣、绝区零备用数据行改用字符串资源；补齐 base / en / zh_HK 各 32 条资源 |
+| 未改 | `WidgetDataUtil` 内部用于匹配业务数据的 key 仍为中文（展示已资源化）；`MaterialAmountUtil` 的万 / 亿单位仍为硬编码，待后续单独处理 |
+| 门禁 | `widgetbase@default` 102 条、`entry@default` 49 条单测通过；`assembleHap`（default/debug）BUILD SUCCESSFUL |
+| 未验证 | 6 张卡片的资源展示未在模拟器 / 真机逐项人工点验 |
+
 【已核对代码一致性】

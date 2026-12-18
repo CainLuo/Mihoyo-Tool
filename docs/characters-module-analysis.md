@@ -330,3 +330,12 @@ private scroller: Scroller = new Scroller();
 | --- | --- |
 | 修复 | `1b33303`：`CharactersViewModel.loadData()` 增加代次保护，旧请求返回后不覆盖新状态；读取失败进入 `ViewState.ERROR`，`CharactersContent` 错误态展示 `common_load_failed_*` + 重试（调用 `vm.loadData()`）；`a6ebf46`：删除 `CharacterCard` 未使用的 `roleUid` 参数，调用方同步 |
 | 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL |
+
+### 复核记录（2026-12-17 第 8 轮：同步失败提示资源化）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `293f4c3`：`CharactersViewModel` 网络错误只记日志，`networkErrorMsg` 仅作非空信号；`CharactersPage` 同步失败提示改用 `app.string.feedback_refresh_error`，不再直接展示 `error.message` 原文 |
+| 门禁 | `characters@default` 35 条单测通过；`assembleHap`（default/debug）BUILD SUCCESSFUL |
+| 未验证 | 模拟器 / 真机未人工点验错误提示 |
+

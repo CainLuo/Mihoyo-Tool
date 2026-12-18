@@ -377,3 +377,12 @@ grep -c "it(" features/home/src/test/HomeViewModel.test.ets
 | --- | --- |
 | 修复 | `f02f586`：`GameToolCard` 无障碍文本改用游戏名称（`getGameNameByStr`），不再把 gameId 读给读屏；`cc178c1`：删除未使用的 `HomeViewState` 类型别名 |
 | 门禁 | `assembleHap`（default/debug）BUILD SUCCESSFUL |
+
+### 复核记录（2026-12-17 第 15 轮：同步失败提示资源化）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 修复 | `293f4c3`：`HomeSyncCoordinator` / `HomeViewModel` 网络错误只记日志，`networkErrorMsg` 仅作非空信号；`HomePage` 同步失败提示改用 `app.string.feedback_refresh_error`，不再直接展示 `error.message` 原文 |
+| 门禁 | `home@default` 53 条单测通过；`assembleHap`（default/debug）BUILD SUCCESSFUL |
+| 未验证 | 模拟器 / 真机未人工点验错误提示 |
+

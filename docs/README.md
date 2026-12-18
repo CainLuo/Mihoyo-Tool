@@ -1,8 +1,8 @@
 # entry 模块分析索引
 
-> **覆盖范围**：15 个模块的 `src/main/ets` 共 **521 个 `.ets` / 约 59k 行** —— `core`（124）· `entry`（47：5 页面 + 2 views + 3 ViewModel + 30 widget + 3 ability + 4 utils）· `common/basic`（36）· `common/widgetbase`（9）· `features/`（`chardetail` 71 · `material` 51 · `widget` 42 · `account` 40 · `dailynote` 27 · `notification` 25 · `home` 14 · `characters` 13 · `verification` 9 · `legal` 8 · `settings` 5）；另含各模块 `module.json5` 契约与 `*/src/test` 单测（14 模块 / 921 条用例，2026-12-16 复跑全绿；历史基线 909）
+> **覆盖范围**：15 个模块的 `src/main/ets` 共 **527 个 `.ets`** —— `core`（125）· `entry`（49：5 页面 + 2 views + 3 ViewModel + 30 widget + 3 ability + 5 utils）· `common/basic`（38）· `common/widgetbase`（9）· `features/`（`chardetail` 71 · `material` 51 · `widget` 42 · `account` 40 · `dailynote` 27 · `notification` 26 · `home` 14 · `characters` 13 · `verification` 9 · `legal` 8 · `settings` 5）；另含各模块 `module.json5` 契约与 `*/src/test` 单测（14 模块 / 921 条用例，2026-12-16 复跑全绿，2026-12-17~18 相关模块复跑通过；历史基线 909）
 > **文档数量**：20 份单页面分析 + 3 份家族/模板合并分析 + 4 份跨层/子系统分析 + 3 份专项（去重/组件索引/测试套件）= **30 份分析**，另加 1 份 2026-11-06 收尾审计（[refactor-completion-audit.md](./refactor-completion-audit.md)）、1 份真机回归清单（[device-regression-checklist.md](./device-regression-checklist.md)）与 1 份交接文档（[HANDOFF-next-steps.md](./HANDOFF-next-steps.md)）
-> **最后更新**：2026-12-16（同步 2026-12-15~16 修复：清理缓存错误路径 / 角色详情错误态与重试 / 卡片摘要多语言 / 账号与登录文案资源化 / 弹窗节点释放 / 上下文判空 / EntryAbility 日志 / 通知 describeError 等；2026-12-16 复盘修正各文档过时状态与计数，全量 14 模块 921 条单测复跑全绿）
+> **最后更新**：2026-12-18（同步 2026-12-17~18 修复：`293f4c3` 首页 / 角色页同步失败提示改用多语言资源；`a6b74e8` Widget 卡片硬编码文案（游戏名、体力标签、探索派遣、绝区零备用数据行）改用资源并补齐三语资源；此前 2026-12-16 已复盘修正各文档过时状态与计数，全量 14 模块 921 条单测复跑全绿）
 > **评分口径**：`skills/harmonyos-review` 官方 A-F 评级（统一，见第 1 节）
 > **配套方案**：重构执行以 [`entry/Refactor_Spec.md`](../entry/Refactor_Spec.md) 为准（模块划分、契约冻结、缺陷分诊见其 §4 / §11）
 
@@ -93,7 +93,7 @@
 | 通知设置 | `NotificationSettingsPage.ets` | [notification-settings-module-analysis.md](./notification-settings-module-analysis.md) | **A** | 0 | 0 | 0 | 0 | 40 | 0 | 0 |
 | 启动页 | `LaunchPage.ets` | [launch-module-analysis.md](./launch-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 173 | 1 | 0.6 |
 | 入口 | `Index.ets` | [index-module-analysis.md](./index-module-analysis.md) | **A** | 0 | 0 | 0 | 0 | 33 | 0 | 0 |
-| WebView | `WebViewPage.ets` | [webview-page-module-analysis.md](./webview-page-module-analysis.md) | **A** | 0 | 0 | 1 | 2 | 101 | 4 | 4.0 |
+| WebView | `WebViewPage.ets` | [webview-page-module-analysis.md](./webview-page-module-analysis.md) | **A** | 0 | 0 | 0 | 2 | 101 | 2 | 2.0 |
 | 测试页 | `TestPage.ets` | [test-page-module-analysis.md](./test-page-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 106 | 1 | 0.9 |
 
 > 计数与评级取自各模块分析文档的「执行摘要」，改评级时两边同步；「源行数」口径随文档而定（部分文档含 ViewModel / 组件）。
