@@ -1,6 +1,6 @@
 # Index 模块独立分析文档
 
-> 生成时间：2026-10-24 | 作用 scope：`entry/src/main/ets/pages/Index.ets`（34 行）| **不修改代码**
+> 生成时间：2026-10-24 | 作用 scope：`entry/src/main/ets/pages/Index.ets`（33 行，2026-12-18 复核）| **不修改代码**
 > 代码版本：`105c8d3`（本文档分析基线，2026-10-24 复核）
 
 ---
@@ -26,7 +26,7 @@
 
 | 文件 | 类型 | 行数 | 职责 |
 |------|------|------|------|
-| `Index.ets` | Entry / @ComponentV2 | 34 | 应用唯一入口——初始化路由栈 + 启动引导流程 |
+| `Index.ets` | Entry / @ComponentV2 | 33 | 应用唯一入口——初始化路由栈 + 启动引导流程 |
 
 **直接导入依赖**：AppRoutes（常量路由表）、RouterUtil（路由工具类）、Launch/PrivacyConsentPage/Main（页面组件）。
 

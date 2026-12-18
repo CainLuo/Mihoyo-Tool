@@ -1,20 +1,21 @@
 # 测试套件分析（专项）
 
-> **分析对象**：`entry/src/test/` —— **20 个文件 / 2,312 行 / 286 条 `it` 用例**
-> **分析日期**：2026-10-24
+> **分析对象**：单测已按模块拆分到 14 个模块的 `src/test/`（`entry/src/test/` 9 文件 / 49 条 + 各模块 `src/test/`），合计 **923 条 `it` 用例**（2026-12-18 复核）
+> **分析日期**：2026-10-24（下表为当时的 `entry/src/test/` 基线：20 个文件 / 2,312 行 / 286 条用例）
 > **代码版本**：`105c8d3`
 > **性质**：专项（测试资产索引 + 覆盖缺口），**不单独评级**
 > **为什么需要这份文档**：`Refactor_Spec` 把"Local Test 全绿"写成每个模块的验收门禁，但仓库里**没有一处**说明这套测试实际覆盖了什么、当前能不能跑。本文件补齐这一层。
+> **2026-12-18 现状**：测试已迁移并补齐到 14 模块 / 923 条（basic 35 · widgetbase 102 · account 29 · characters 35 · chardetail 34 · dailynote 27 · home 53 · legal 10 · material 121 · notification 88 · settings 9 · widget 81 · core 250 · entry 49）；2026-12-16 全量复跑 921 条全绿，2026-12-18 `material` 121 / `widgetbase` 102 复跑通过；原红色基线 T1 / T6 均已修复。
 
 ---
 
-## 1. 现状一句话
+## 1. 现状一句话（2026-10-24 基线；现状态见页首 2026-12-18 说明）
 
-**286 条用例，当前一条也跑不起来**：`List.test.ets` 汇总的 19 个套件里，`HomeViewModel.test.ets:4` 从 `../main/ets/components/home/HomeModels` 导入，而该文件实际是 `models/HomeModels.ets`（`components/home/` 下没有 `HomeModels`）；**且 `GAME_GENSHIN` / `GAME_STARRAIL` / `GAME_ZZZ` 在 entry 与 core 中都没有定义**（`models/HomeModels.ets` 只导出 4 个 VM 类），只改路径仍编译不过。除此之外，`HomeViewModel.test.ets` 自身的 `KEYS` 以及另外 4 个测试文件也引用了源码中已不存在的符号（见 §2 标红行与 T1 / T6）。任一处都会让整个 Local Test 套件编译失败——这就是 `Refactor_Spec` §0.4 记的"已知红色基线"（§8 Q-9 / Q-10）。
+**基线时 286 条用例，一条也跑不起来**（历史记录，T1 / T6 已修复）：`List.test.ets` 汇总的 19 个套件里，`HomeViewModel.test.ets:4` 从 `../main/ets/components/home/HomeModels` 导入，而该文件实际是 `models/HomeModels.ets`（`components/home/` 下没有 `HomeModels`）；**且 `GAME_GENSHIN` / `GAME_STARRAIL` / `GAME_ZZZ` 在 entry 与 core 中都没有定义**（`models/HomeModels.ets` 只导出 4 个 VM 类），只改路径仍编译不过。除此之外，`HomeViewModel.test.ets` 自身的 `KEYS` 以及另外 4 个测试文件也引用了源码中已不存在的符号（见 §2 标红行与 T1 / T6）。任一处都会让整个 Local Test 套件编译失败——这就是 `Refactor_Spec` §0.4 记的"已知红色基线"（§8 Q-9 / Q-10）。
 
 ---
 
-## 2. 文件清单（20 / 2,312 行 / 286 用例）
+## 2. 文件清单（2026-10-24 基线：20 / 2,312 行 / 286 用例）
 
 | 文件 | 行数 | 用例数 | 被测对象 |
 | --- | --- | --- | --- |
@@ -57,13 +58,13 @@
 | widget utils（16） | `WidgetPayloadParser` · `WidgetDataHelper` · `WidgetExtraRowConfig` · `WidgetExtraRowType` | `WidgetPayloadBuilder`(358) · `WidgetDataStoreBuilder`(365) · `WidgetImageDownloader`(479) · `WidgetUpdateNotifier`(146) 等（另 `widget/models/WidgetDataStore`(452) 同样无测试；`WidgetUtils` 只被借用 `WIDGET_GAME_ID` 常量） |
 | notification（5） | `StaminaThresholdCalculator` · `NotificationModels` 常量 | `StaminaNotificationService`（调度逻辑与 `hashNotifId` 均未直接测，见 §2）· 两个 Store |
 | 共享层（52） | 仅被间接引用（`ViewStates` / `LoginTabEnum` / 3 个 models） | `utils/` 22 个文件全部无直接测试 |
-| 组件（195） | — | 全部无测试（`@Preview` 是唯一的手工验证手段） |
+| 组件（188） | — | 全部无测试（`@Preview` 是唯一的手工验证手段）；188 个组件 13,881 行（各 feature `views/`） |
 | Ability（4） | — | 全部无测试（只能冒烟） |
 
 ### 3.3 关键结论
 
-- **重构的主战场（组件目录）完全没有测试**：195 个组件 14,931 行，靠"编译 + 冒烟"兜底。
-- **有测试的 10 个 ViewModel 恰好是 M1–M12 的主要对象**，所以 §2.5 的"路径冻结"实质是在保护这 10 个文件；但其中 5 个（Home / AccountDetail / Characters / GenshinCharacterDetail / GenshinDailyDetail）的测试已与实现脱节（§2 标红行），修好之前这 5 个模块的"Local Test 通过"不可兑现。
+- **重构的主战场（组件目录）完全没有测试**：188 个组件 13,881 行（2026-10-24 基线为 195 个 / 14,931 行），靠"编译 + 冒烟"兜底。
+- **有测试的 10 个 ViewModel 恰好是 M1–M12 的主要对象**（基线时）；2026-12-18 已扩展到 14 模块 / 923 条、29 个 ViewModel 全部有测试，原 5 个与实现脱节的测试（Home / AccountDetail / Characters / GenshinCharacterDetail / GenshinDailyDetail）均已修复。
 - **M14 的 3 个 High 所在文件基本无测试**（见 [widget-subsystem-modules-analysis.md](./widget-subsystem-modules-analysis.md) §6 / §7）：H1 `WidgetUpdateNotifier`、H2 `EntryFormAbility` / `WidgetMockData` 无测试；H3 链路中只有 `WidgetPayloadParser` 有单测（只测解析，不涉及新鲜度渲染）。
 
 ---
@@ -72,9 +73,9 @@
 
 | 项 | 事实 | 影响 |
 | --- | --- | --- |
-| 套件类型 | `entry/src/test` 是 **Local Test**（宿主机运行，不能碰 `@kit.*` 系统 API） | 只能测纯逻辑；任何依赖 preferences / reminderAgent / UI 的代码都测不到 |
-| 入口 | `List.test.ets` 的 `testsuite()` 依次调用 19 个套件 | 任一文件编译失败 → 整套失败（当前即如此） |
-| CLI | `hvigorw tasks --mode module -p module=entry@default` 只有 `tasks` / `taskTree` / `init`，**没有 test 任务** | 只能在 DevEco Studio 里 Run Test（`Refactor_Spec` §0.3） |
+| 套件类型 | 各模块 `src/test` 是 **Local Test**（宿主机运行，不能碰 `@kit.*` 系统 API）；2026-10-24 基线时全部在 `entry/src/test` | 只能测纯逻辑；任何依赖 preferences / reminderAgent / UI 的代码都测不到 |
+| 入口 | 基线时 `entry/src/test/List.test.ets` 的 `testsuite()` 依次调用 19 个套件 | 任一文件编译失败 → 整套失败（基线时即如此，已修复） |
+| CLI | 2026-10-24 基线时 `hvigorw tasks --mode module -p module=entry@default` 没有 test 任务；2026-12-18 单测已按模块拆分，可执行 `hvigorw --mode module -p module=<module>@default -p product=default test --no-daemon`（14 模块 / 923 条） | 当前可在命令行直接跑单测 |
 | 脚本 | `test-entry.sh` 只 `assembleHap` entry@ohosTest HAP（编译验证）；`test-core.sh` 改为执行 `core@default` 本地单测 | `test-entry.sh` 仍不是测试执行器 |
 | ohosTest | `entry/src/ohosTest/ets/test/core/*` 的 12 个 core 用例副本已于 2026-11-14 删除（与 `core/src/test` 重复，仅 import 路径不同）；entry 侧只保留 `Ability.test` + `ui/MainFlow.test`。2026-11-19 已补齐 `testrunner/OpenHarmonyTestRunner`、`TestAbility`、`module.json5` 与资源，`core@ohosTest` 154 条 / `entry@ohosTest` 2 条均可在模拟器执行且全绿（§7） | 设备端门禁已可执行；仍需真机复跑 |
 
@@ -84,12 +85,12 @@
 
 | # | 问题 | 影响 | 建议 |
 | --- | --- | --- | --- |
-| T1 | `HomeViewModel.test.ets:4` 导入路径失效，且导入的 `GAME_GENSHIN` / `GAME_STARRAIL` / `GAME_ZZZ` 全仓无定义；`:103/107` 的 `HomeViewModel.KEYS` 也不存在 | **286 条用例全部无法编译**，"Local Test 全绿"门禁形同不存在 | 只改路径到 `models/HomeModels` **不够**：还要把 `GAME_*` 换成 core 的 `GameId` 枚举、`KEYS.*` 换成 `HOME_VM_*` 常量——需要 §8 Q-9 批准，因为 `entry/src/test` 在作用域外 |
-| T2 | 14 个 ViewModel 无测试 | 重构这些模块时只有冒烟 | 需 §8 Q-1 批准新增测试；否则只能把冒烟清单写细（各模块文档的"验收"节已给出） |
+| T1 | ~~`HomeViewModel.test.ets:4` 导入路径失效……~~ ✅ 已修复（2026-12-18 复核）：测试已迁入模块 `src/test`，`HomeViewModel.test.ets` 16 条通过 | 原为 **286 条用例全部无法编译** | — |
+| T2 | 14 个 ViewModel 无测试（基线时） | 重构这些模块时只有冒烟 | ✅ 已修复（2026-12-18 复核）：29 个 ViewModel 全部有测试，合计 923 条 |
 | T3 | 组件层 0 测试 | 拆分组件（M9/M10/M7）几乎没有自动回归 | 同上；短期靠 `@Preview` + 真机冒烟 |
 | T4 | 测试与实现的耦合是"相对路径 + 导出名" | 任何文件移动/改名都会打断测试 | 已成为 §2.5 白名单；重构时必须保留 facade |
 | T5 | `LocalUnit.test.ets` 是模板残留 | 1 条 `assertContain('abc','b')`，不验证任何业务 | 可保留（成本为零），但不要把它计入覆盖率 |
-| T6 | 另外 4 个测试文件引用已不存在 / 未导出的符号（明细见 §2 标红行）：`AccountDetailViewModel` / `CharactersViewModel` / `GenshinCharacterDetailViewModel` 的 `KEYS`；`CharactersViewModel.test.ets:2` 的 `AccountOption`、`:53` 的 `gameTabs`；`GenshinCharacterDetailViewModel.test.ets:58-79` 的 `propertyTypeToResource`；`GenshinDailyDetailViewModel.test.ets:34-82` 的 `formatSeconds` / `formatTransformer`；以及 3 个文件里共 6 处给 `string` 参数传 number | 与 T1 同样阻塞整套编译；`Refactor_Spec` §0.4 / Q-10 目前只列了其中 AccountDetail 与 GenshinDailyDetail 两处 | 测试侧对齐现有导出（常量 / `models/AccountOption` / `utils/GenshinPropertyUtil` / `utils/TimeFormatUtil`），不动产品代码；需 Q-10 批准，与 T1 合并为一个提交（Q-11） |
+| T6 | ~~另外 4 个测试文件引用已不存在 / 未导出的符号……~~ ✅ 已修复（2026-12-18 复核）：测试侧已对齐现有导出，全量单测通过 | 原与 T1 同样阻塞整套编译 | — |
 
 ---
 
@@ -137,5 +138,14 @@
 | 安装顺序 | `onDeviceTest` 会卸载整包，`core_test` / `entry_test` 不能各跑一次。先 `onDeviceTest` 装主 HAP + 一个测试模块，另一个用 `hdc install -r` 追加 |
 | 产品代码改动 | 无。以上全部是测试资产修复 |
 | 已知噪音 | `onDeviceTest` 末尾 `getInitCoverageData failed, SyntaxError: ...` 属 hvigor coverage 插件问题，不影响用例执行与统计 |
+
+### 复核记录（2026-12-18 第 7 轮：现状同步）
+
+| 检查项 | 结论 |
+| --- | --- |
+| 测试分布 | 14 个模块有 `src/test`（core 16 文件 250 · entry 9 文件 49 · basic 6/35 · widgetbase 7/102 · account 5/29 · characters 4/35 · chardetail 6/34 · dailynote 7/27 · home 6/53 · legal 2/10 · material 15/121 · notification 7/88 · settings 3/9 · widget 12/81），合计 923 条 | 
+| 运行结果 | 2026-12-16 全量复跑 921 条全绿；2026-12-18 `material` 121 / `widgetbase` 102 复跑通过（`material` 新增 2 条货币单位用例） |
+| 历史基线 | §2 / §3 表格与 T1–T6 为 2026-10-24 `entry/src/test` 基线记录；T1 / T6 红色阻塞项已修复 |
+| 设备端 | `core@ohosTest` 154 条 + `entry@ohosTest` 2 条（2026-11-19 模拟器首跑全绿） |
 
 【已核对代码一致性】

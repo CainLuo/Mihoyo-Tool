@@ -1,10 +1,11 @@
 # 组件全量索引（专项）
 
 > **索引对象**：各 feature module 下的 `src/main/ets/views/`（原 `entry/src/main/ets/components/`，已迁移至 `features/*/src/main/ets/views/`）
-> **索引日期**：2026-10-24
+> **索引日期**：2026-10-24（§1 / §2 逐目录数据为基线 `105c8d3`）
 > **代码版本**：`105c8d3`
 > **性质**：索引 / 去重专项，**不单独评级**（评级见各页面模块文档）
 > **为什么需要这份文档**：此前的 24 份页面级文档（20 份独立 + 3 个家族 + 1 份 widget 子系统）是按"页面 → 它直接依赖的组件"组织的，组件实际被**跨模块复用**，此前没有一处能回答"这个文件属于哪份文档 / 有没有第二份实现"。逐文件覆盖的缺口就在这里。
+> **2026-12-18 现状**：`features/*/src/main/ets/views/` 共 **188 个文件 / 13,881 行** —— `account` 32 / 1,740 · `characters` 9 / 825 · `chardetail` 60 / 3,576 · `dailynote` 17 / 1,234 · `home` 8 / 492 · `legal` 2 / 220 · `material` 18 / 2,152 · `notification` 15 / 832 · `settings` 1 / 86 · `verification` 2 / 232 · `widget` 24 / 2,492（含 `preview/` 11 / 967）。下表与 §2 / §3 行数为迁移前基线。
 
 ---
 
@@ -35,7 +36,7 @@
 | `widgetsettings/`（→ `features/widget/views/`） | 13 → 0 | — | M0-M15 后目录重命名为 `features/widget/views/`，内容已迁移。原 `widgetsettings/preview/` 子目录现为 `features/widget/views/preview/` |
 | `widgetsettings/preview/`（→ `features/widget/views/preview/`） | 11 → 0 | — | M0-M15 后已并入父目录；预览数据来自 `features/widget/model/WidgetPreviewModels`，颜色取自 `common/widgetbase/WidgetUIStateModels`（原 `WidgetUIStates`） |
 
-> 目录合计 195 文件 / 14,931 行；`chardetail` 全家族 59 文件 / 3,613 行，是最大的组件簇。
+> 目录合计（2026-10-24 基线）195 文件 / 14,931 行；`chardetail` 全家族 59 文件 / 3,613 行，是最大的组件簇。**当前**（2026-12-18）`features/*/views/` 为 188 文件 / 13,881 行，见页首现状说明。
 
 ---
 

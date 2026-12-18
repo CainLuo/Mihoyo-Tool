@@ -236,27 +236,33 @@ export function accountSwitchDialogBuilder(params: AccountSwitchDialogParams) {
 ### 6.1 目录结构
 
 ```
-entry/src/main/ets/
+entry/src/main/ets/        # 应用壳层（框架页 + Widget + Ability）
 ├── entryability/          # EntryAbility 入口
 ├── entryformability/      # FormAbility 入口
-├── pages/                 # Normal Page（@Entry）
-│   ├── MainPage.ets
-│   └── GameDetailPage.ets
-├── views/                 # 子组件（非 @Entry）
-│   ├── GameCardView.ets
-│   └── StatRow.ets
-├── widget/                # Widget 专属模块（与 pages/ 完全隔离）
-│   ├── pages/             # Widget 页面
-│   │   ├── Widget2x2.ets
-│   │   └── Widget4x4.ets
-│   ├── views/             # Widget 组件
-│   │   ├── Widget2x2SingleGame.ets
-│   │   └── WidgetExtraDataRows.ets
-│   └── viewmodel/         # ViewModel
-│       └── Widget2x2ViewModel.ets
-├── viewmodel/             # Normal Page ViewModel
-├── utils/                 # 工具函数
-└── constants/             # 常量定义
+├── entrybackupability/    # BackupAbility 入口
+├── pages/                 # 框架页（Index / LaunchPage / MainPage / TestPage）
+├── views/test/            # 测试页子组件（TestRow / TestSectionHeader）
+├── viewmodel/             # 框架页 ViewModel（Launch / MainPage / Test）
+├── utils/                 # 框架页工具（MainDialogArbiter / MainMenuItems 等）
+└── widget/                # Widget 专属模块（与 pages/ 完全隔离）
+    ├── pages/             # Widget 页面
+    │   ├── Widget2x2.ets
+    │   └── Widget4x4.ets
+    ├── views/             # Widget 组件
+    │   ├── Widget2x2SingleGame.ets
+    │   └── WidgetExtraDataRows.ets
+    └── viewmodel/         # ViewModel
+        └── Widget2x2ViewModel.ets
+
+common/basic/            # 共享层（主题 / 模型 / 公共组件 / 工具，HAR）
+common/widgetbase/       # Widget 共享数据与工具（HAR）
+features/<module>/       # 11 个业务 feature 模块（HAR）
+└── src/main/ets/
+    ├── pages/             # 模块页面（@Entry 路由目标）
+    ├── views/             # 模块子组件（组件索引口径）
+    ├── viewmodel/         # 模块 ViewModel
+    ├── model/ · utils/    # 模型与工具
+    └── service/           # 服务（如 notification）
 ```
 
 ### 6.2 文件名规则
@@ -294,7 +300,7 @@ export struct CardView { }
 ### 7.2 代码量限制
 
 - Widget Component 的 build() 行数严格遵循第二章阈值，但建议更激进：
-  - **Widget4x4SingleGame (337 → 131 行)** → ✅ 已拆为 Header / StaminaBlock / ExtraRowsGroup / ExpeditionBlock 四个 V1 子组件
+  - **Widget4x4SingleGame (337 → 136 行，2026-12-18 复核)** → ✅ 已拆为 Header / StaminaBlock / ExtraRowsGroup / ExpeditionBlock 四个 V1 子组件
   - **Widget2x4SingleGame (282 → 152 行)** → ✅ 已拆出 InfoColumn，并复用 WidgetDataRow / WidgetExpeditionAvatar
   - **Widget1x2ContentView (121 行)** → ✅ 已评估：组件体约 62 行、单一职责、三游戏共用，**不拆分**
 - 上述阈值低于通用标准的原因是：Widget 渲染在独立进程中，代码量直接影响内存占用和响应速度。
@@ -319,8 +325,8 @@ export struct CardView { }
 
 | 优先级 | 标准 | 当前实例 |
 |--------|------|----------|
-| **P0 / W-V1** | >300 行，立即重构 | 暂无（MainPage 478 → 277、Widget4x4SingleGame 337 → 131 已完成） |
-| **P1 / W-V2** | 100–300 行，本周内 | Widget2x4SingleGame (282 → 152，✅ 已完成) [Widget], Widget4x4 (133，✅ 已评估不拆分) [Widget Page], Widget2x4 (130，✅ 已评估不拆分) [Widget Page], Widget2x2 (129，✅ 已评估不拆分) [Widget Page], TestPage (105，✅ 已评估不拆分) [Normal], Widget1x2ContentView (121，✅ 已评估不拆分) [Widget], WidgetExtraDataRows (115 → 108，✅ 已接入共享数据行) [Widget] |
+| **P0 / W-V1** | >300 行，立即重构 | 暂无（MainPage 478 → 373、Widget4x4SingleGame 337 → 136 已完成） |
+| **P1 / W-V2** | 100–300 行，本周内 | Widget2x4SingleGame (282 → 152，✅ 已完成) [Widget], Widget4x4 (183，✅ 已评估不拆分) [Widget Page], Widget2x4 (176，✅ 已评估不拆分) [Widget Page], Widget2x2 (179，✅ 已评估不拆分) [Widget Page], TestPage (102，✅ 已评估不拆分) [Normal], Widget1x2ContentView (121，✅ 已评估不拆分) [Widget], WidgetExtraDataRows (115 → 108，✅ 已接入共享数据行) [Widget] |
 | **P2 / W-V3** | 80–100 行，下迭代 | LaunchPage (91，✅ 已评估不拆分) [Normal], Widget1x2Genshin/StarRail/ZZZ (99，✅ 已评估不拆分) [Widget], Widget2x2StarRailStamina (91，✅ 已评估不拆分) [Widget], Widget2x2SingleGame (99，✅ 已评估不拆分) [Widget] |
 | **P3** | <80 行但结构复杂，优化为主 | Index.ets (33) [Normal] |
 

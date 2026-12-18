@@ -2,7 +2,7 @@
 
 > **覆盖范围**：15 个模块的 `src/main/ets` 共 **527 个 `.ets`** —— `core`（125）· `entry`（49：5 页面 + 2 views + 3 ViewModel + 30 widget + 3 ability + 5 utils）· `common/basic`（38）· `common/widgetbase`（9）· `features/`（`chardetail` 71 · `material` 51 · `widget` 42 · `account` 40 · `dailynote` 27 · `notification` 26 · `home` 14 · `characters` 13 · `verification` 9 · `legal` 8 · `settings` 5）；另含各模块 `module.json5` 契约与 `*/src/test` 单测（14 模块 / 923 条用例，2026-12-16 全量复跑全绿，2026-12-17~18 相关模块复跑通过；历史基线 909）
 > **文档数量**：20 份单页面分析 + 3 份家族/模板合并分析 + 4 份跨层/子系统分析 + 3 份专项（去重/组件索引/测试套件）= **30 份分析**，另加 1 份 2026-11-06 收尾审计（[refactor-completion-audit.md](./refactor-completion-audit.md)）、1 份真机回归清单（[device-regression-checklist.md](./device-regression-checklist.md)）与 1 份交接文档（[HANDOFF-next-steps.md](./HANDOFF-next-steps.md)）
-> **最后更新**：2026-12-18（同步 2026-12-17~18 修复：`293f4c3` 首页 / 角色页同步失败提示改用多语言资源；`a6b74e8` Widget 卡片硬编码文案改用资源；`a377743` 通知文案改用多语言资源；`df64e2c` 货币数量单位改用多语言资源（中文 万/亿，英文 K/M/B）；`a2f4100` Widget 额外数据行内部 key 改为英文标识；同步 shared-layer / notification-service / material-list 计数与状态；2026-12-16 已复盘修正各文档过时状态与计数）
+> **最后更新**：2026-12-18（同步 2026-12-17~18 修复：`293f4c3` 首页 / 角色页同步失败提示改用多语言资源；`a6b74e8` Widget 卡片硬编码文案改用资源；`a377743` 通知文案改用多语言资源；`df64e2c` 货币数量单位改用多语言资源（中文 万/亿，英文 K/M/B）；`a2f4100` Widget 额外数据行内部 key 改为英文标识；`3c69ac1` 补齐 common/basic、material、entry 的 en/zh_HK 缺失翻译键；`76179e7` Widget 1x2 卡片 UID 与 DEBUG MODE 文案改用资源；同步 shared-layer / notification-service / material-list 计数与状态；同步 9 份旧文档、本表源行数并修正 HANDOFF 领先提交数；2026-12-16 已复盘修正各文档过时状态与计数）
 > **评分口径**：`skills/harmonyos-review` 官方 A-F 评级（统一，见第 1 节）
 > **配套方案**：重构执行以 [`entry/Refactor_Spec.md`](../entry/Refactor_Spec.md) 为准（模块划分、契约冻结、缺陷分诊见其 §4 / §11）
 
@@ -68,33 +68,33 @@
 
 | 模块 | 页面 / 文件 | 分析文档 | 评级 | C | H | M | L | 源行数 | 债务点数 | 密度/百行 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 应用框架 | `MainPage.ets` | [main-module-analysis.md](./main-module-analysis.md) | **A** | 0 | 0 | 0 | 0 | 304 | 0 | 0 |
+| 应用框架 | `MainPage.ets` | [main-module-analysis.md](./main-module-analysis.md) | **A** | 0 | 0 | 0 | 0 | 373 | 0 | 0 |
 | **共享层 (M0)** | `common/basic/`（38 文件 + `Index.ets`；config / constants / model / shares / signals / theme / utils） | [shared-layer-modules-analysis.md](./shared-layer-modules-analysis.md) | **A** | 0 | 0 | 5 | 0 | 2199 | 10 | 0.45 |
 | **Widget 子系统 (M14)** | `WidgetProvider/Service + Widget1x2/2x2/4x4`（6 页） | [widget-subsystem-modules-analysis.md](./widget-subsystem-modules-analysis.md) | **A** | 0 | 0 | 0 | 0 | 9439 | 0 | 0 |
 | **通知服务层 (M5)** | `features/notification/.../model/`（9 文件） | [notification-service-modules-analysis.md](./notification-service-modules-analysis.md) | **A** | 0 | 0 | 2 | 0 | 1726 | 4 | 0.23 |
 | 首页 | `HomePage.ets` | [home-module-analysis.md](./home-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 208 | 1 | 0.5 |
-| 工具页 | `ToolsPage.ets` | [tools-module-analysis.md](./tools-module-analysis.md) | **A** | 0 | 0 | 2 | 1 | 132 | 5 | 3.8 |
+| 工具页 | `ToolsPage.ets` | [tools-module-analysis.md](./tools-module-analysis.md) | **A** | 0 | 0 | 2 | 1 | 138 | 5 | 3.6 |
 | **Ability (M15)** | `EntryAbility.ets / EntryBackupAbility.ets` | [ability-and-startup-modules-analysis.md](./ability-and-startup-modules-analysis.md) | **A** | 0 | 0 | 5 | 4 | — | 14 | — |
-| 登录 | `LoginPage.ets` | [login-module-analysis.md](./login-module-analysis.md) | **A** | 0 | 0 | 5 | 2 | 127 | 12 | 9.4 |
-| 角色详情·星铁 | `StarRailCharacterDetailPage.ets` | [starrail-character-detail-module-analysis.md](./starrail-character-detail-module-analysis.md) | **A** | 0 | 0 | 1 | 6 | 116 | 8 | 6.9 |
-| 角色列表 | `CharactersPage.ets` | [characters-module-analysis.md](./characters-module-analysis.md) | **A** | 0 | 0 | 2 | 3 | 167 | 7 | 4.2 |
-| 外观设置 | `AppearanceSettingsPage.ets` | [appearance-settings-page-module-analysis.md](./appearance-settings-page-module-analysis.md) | **A** | 0 | 0 | 1 | 1 | 162 | 3 | 1.9 |
-| 角色详情·原神 | `GenshinCharacterDetailPage.ets` | [genshin-character-detail-module-analysis.md](./genshin-character-detail-module-analysis.md) | **A** | 0 | 0 | 1 | 3 | 129 | 5 | 3.9 |
-| 角色详情·ZZZ | `ZZZCharacterDetailPage.ets` | [zzz-character-detail-module-analysis.md](./zzz-character-detail-module-analysis.md) | **A** | 0 | 0 | 1 | 5 | 116 | 7 | 6.0 |
-| 材料选角色 | `MaterialCharacterSelectPage.ets` | [material-character-select-module-analysis.md](./material-character-select-module-analysis.md) | **A** | 0 | 0 | 3 | 3 | 493 | 9 | 1.8 |
-| 目标配置×3 | `Genshin/StarRail/ZZZMaterialTargetConfigPage.ets` | [material-target-config-modules-analysis.md](./material-target-config-modules-analysis.md) | **A** | 0 | 0 | 2 | 3 | 1098 | 7 | 0.6 |
-| 我的 | `MyPage.ets` | [my-module-analysis.md](./my-module-analysis.md) | **A** | 0 | 0 | 1 | 3 | 150 | 5 | 3.3 |
-| 日常详情×3 | `Genshin/StarRail/ZZZDailyDetailPage.ets` | [daily-detail-modules-analysis.md](./daily-detail-modules-analysis.md) | **A** | 0 | 0 | 2 | 0 | 383 | 4 | 1.0 |
+| 登录 | `LoginPage.ets` | [login-module-analysis.md](./login-module-analysis.md) | **A** | 0 | 0 | 5 | 2 | 128 | 12 | 9.4 |
+| 角色详情·星铁 | `StarRailCharacterDetailPage.ets` | [starrail-character-detail-module-analysis.md](./starrail-character-detail-module-analysis.md) | **A** | 0 | 0 | 1 | 6 | 118 | 8 | 6.8 |
+| 角色列表 | `CharactersPage.ets` | [characters-module-analysis.md](./characters-module-analysis.md) | **A** | 0 | 0 | 2 | 3 | 161 | 7 | 4.3 |
+| 外观设置 | `AppearanceSettingsPage.ets` | [appearance-settings-page-module-analysis.md](./appearance-settings-page-module-analysis.md) | **A** | 0 | 0 | 1 | 1 | 165 | 3 | 1.8 |
+| 角色详情·原神 | `GenshinCharacterDetailPage.ets` | [genshin-character-detail-module-analysis.md](./genshin-character-detail-module-analysis.md) | **A** | 0 | 0 | 1 | 3 | 131 | 5 | 3.8 |
+| 角色详情·ZZZ | `ZZZCharacterDetailPage.ets` | [zzz-character-detail-module-analysis.md](./zzz-character-detail-module-analysis.md) | **A** | 0 | 0 | 1 | 5 | 118 | 7 | 5.9 |
+| 材料选角色 | `MaterialCharacterSelectPage.ets` | [material-character-select-module-analysis.md](./material-character-select-module-analysis.md) | **A** | 0 | 0 | 3 | 3 | 384 | 9 | 2.3 |
+| 目标配置×3 | `Genshin/StarRail/ZZZMaterialTargetConfigPage.ets` | [material-target-config-modules-analysis.md](./material-target-config-modules-analysis.md) | **A** | 0 | 0 | 2 | 3 | 805 | 7 | 0.9 |
+| 我的 | `MyPage.ets` | [my-module-analysis.md](./my-module-analysis.md) | **A** | 0 | 0 | 1 | 3 | 133 | 5 | 3.8 |
+| 日常详情×3 | `Genshin/StarRail/ZZZDailyDetailPage.ets` | [daily-detail-modules-analysis.md](./daily-detail-modules-analysis.md) | **A** | 0 | 0 | 2 | 0 | 174 | 4 | 2.3 |
 | 材料计算 | `MaterialCalcPage.ets` | [material-calc-module-analysis.md](./material-calc-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 113 | 1 | 0.9 |
-| 材料清单×3 | `Genshin/StarRail/ZZZMaterialListPage.ets` | [material-list-modules-analysis.md](./material-list-modules-analysis.md) | **A** | 0 | 0 | 2 | 3 | 558 | 7 | 1.3 |
-| 账号详情 | `AccountDetailPage.ets` | [account-detail-module-analysis.md](./account-detail-module-analysis.md) | **A** | 0 | 0 | 2 | 1 | 147 | 5 | 3.4 |
-| 小组件设置 | `WidgetSettingsPage.ets` | [widget-settings-module-analysis.md](./widget-settings-module-analysis.md) | **A** | 0 | 0 | 2 | 1 | 65 | 5 | 7.7 |
-| 隐私同意 | `PrivacyConsentPage.ets` | [privacy-consent-page-module-analysis.md](./privacy-consent-page-module-analysis.md) | **A** | 0 | 0 | 1 | 1 | 129 | 3 | 2.3 |
+| 材料清单×3 | `Genshin/StarRail/ZZZMaterialListPage.ets` | [material-list-modules-analysis.md](./material-list-modules-analysis.md) | **A** | 0 | 0 | 2 | 3 | 216 | 7 | 3.2 |
+| 账号详情 | `AccountDetailPage.ets` | [account-detail-module-analysis.md](./account-detail-module-analysis.md) | **A** | 0 | 0 | 2 | 1 | 193 | 5 | 2.6 |
+| 小组件设置 | `WidgetSettingsPage.ets` | [widget-settings-module-analysis.md](./widget-settings-module-analysis.md) | **A** | 0 | 0 | 2 | 1 | 105 | 5 | 4.8 |
+| 隐私同意 | `PrivacyConsentPage.ets` | [privacy-consent-page-module-analysis.md](./privacy-consent-page-module-analysis.md) | **A** | 0 | 0 | 1 | 1 | 153 | 3 | 2.0 |
 | 通知设置 | `NotificationSettingsPage.ets` | [notification-settings-module-analysis.md](./notification-settings-module-analysis.md) | **A** | 0 | 0 | 0 | 0 | 40 | 0 | 0 |
-| 启动页 | `LaunchPage.ets` | [launch-module-analysis.md](./launch-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 173 | 1 | 0.6 |
+| 启动页 | `LaunchPage.ets` | [launch-module-analysis.md](./launch-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 191 | 1 | 0.5 |
 | 入口 | `Index.ets` | [index-module-analysis.md](./index-module-analysis.md) | **A** | 0 | 0 | 0 | 0 | 33 | 0 | 0 |
-| WebView | `WebViewPage.ets` | [webview-page-module-analysis.md](./webview-page-module-analysis.md) | **A** | 0 | 0 | 0 | 2 | 101 | 2 | 2.0 |
-| 测试页 | `TestPage.ets` | [test-page-module-analysis.md](./test-page-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 106 | 1 | 0.9 |
+| WebView | `WebViewPage.ets` | [webview-page-module-analysis.md](./webview-page-module-analysis.md) | **A** | 0 | 0 | 0 | 2 | 114 | 2 | 1.8 |
+| 测试页 | `TestPage.ets` | [test-page-module-analysis.md](./test-page-module-analysis.md) | **A** | 0 | 0 | 0 | 1 | 102 | 1 | 1.0 |
 
 > 计数与评级取自各模块分析文档的「执行摘要」，改评级时两边同步；「源行数」口径随文档而定（部分文档含 ViewModel / 组件）。
 
@@ -107,8 +107,8 @@
 - [naming-rename-map.md](./naming-rename-map.md) —— 2026-10-28 全量改名映射（文件 / 类型 / 常量 / 布尔 / 方法 / 资源 / 测试）；本目录文档中的文件名已按此表更新，`file:line` 行号仍为基线 `105c8d3`
 
 - [component-deduplication-review.md](./component-deduplication-review.md) —— 跨页面组件重复度审查与整合方案
-- [components-inventory-analysis.md](./components-inventory-analysis.md) —— 195 个组件 / 14,931 行的全量索引与归属
-- [test-suite-analysis.md](./test-suite-analysis.md) —— `entry/src/test` 20 文件 / 286 用例的覆盖矩阵与红色基线；含设备端 `ohosTest`（core 154 + entry 2）执行记录
+- [components-inventory-analysis.md](./components-inventory-analysis.md) —— 188 个组件 / 13,881 行的全量索引与归属（当前各 feature `views/`；历史基线 195 / 14,931）
+- [test-suite-analysis.md](./test-suite-analysis.md) —— 14 模块 / 923 条单测的覆盖矩阵（`entry/src/test` 9 文件 49 条 + 各模块 `src/test`）；历史基线为 `entry/src/test` 20 文件 / 286 用例与红色基线；含设备端 `ohosTest`（core 154 + entry 2）执行记录
 - [device-regression-checklist.md](./device-regression-checklist.md) —— **真机回归清单**：模拟器覆盖不到的通知响铃 / 代理提醒配额 / 卡片桌面渲染 / 折叠屏 / 弱网，按功能域列可勾选项
 - [HANDOFF-next-steps.md](./HANDOFF-next-steps.md) —— **开发交接与下一步**：当前分支 / 最新提交 / 待验证项 / 环境命令 / 剩余任务优先级 / 待拍板问题，换机器或换会话先读这份
 
@@ -167,7 +167,7 @@
 | **标准分析** | 其余 14 份页面级独立文档 | 含结构树、合规检查、风险清单，证据锚点较少 |
 | **系统层分析** | 共享层（M0）、通知服务层（M5）、Ability & 启动链路（M15）、Widget 子系统（M14） | 按文件清单 + 中心节点 + 调用链组织；共享层为 39 文件 2,199 行（`common/basic/` 38 + `Index.ets`），服务层 9 文件 1,726 行 |
 | **家族合并分析** | MaterialList×3、MaterialTargetConfig×3、DailyDetail×3、Widget 子系统×6 | 一份文档覆盖多份高度雷同的模板代码，行数按文件合计（widget 为 6 页 596 行，另含 4 VM / 10 组件 / 4 模型 / 16 工具与 2 个 ability，共 42 文件 7,494 行） |
-| **专题** | component-deduplication-review、components-inventory-analysis、test-suite-analysis | 跨页面 / 全局索引维度，不重复单页结论；组件索引覆盖 195 文件 14,931 行，测试索引覆盖 20 文件 286 用例 |
+| **专题** | component-deduplication-review、components-inventory-analysis、test-suite-analysis | 跨页面 / 全局索引维度，不重复单页结论；组件索引覆盖 188 文件 13,881 行（历史基线 195 / 14,931），测试索引覆盖 14 模块 923 条用例（历史基线 20 文件 / 286） |
 
 **需要说明的四点**：
 

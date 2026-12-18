@@ -20,7 +20,7 @@
 
 > 口径：skills `harmonyos-review` 官方 A-F 评级（0 Critical + 0 High，Medium ≤ 5）。旧百分制已废弃，原分 87/100 仅作历史参考。
 >
-> **债务点数**：2×2 + 3×1 = 7；密度 7 ÷ (1098/100) ≈ 0.6（源行数为三页合计 342+346+410）。
+> **债务点数**：2×2 + 3×1 = 7；密度 7 ÷ (805/100) ≈ 0.9（2026-12-18 复核，源行数为三页合计 266+268+271；基线时为 342+346+410）。
 
 ---
 
@@ -28,13 +28,14 @@
 
 | 文件 | 行数 | @Component 版本 | 主要依赖 |
 |------|------|-----------------|----------|
-| `features/material/src/main/ets/pages/GenshinMaterialTargetConfigPage.ets` | 261 | `@ComponentV2` | GenshinMaterialTargetConfigViewModel |
-| `features/material/src/main/ets/pages/StarRailMaterialTargetConfigPage.ets` | 265 | `@ComponentV2` | StarRailMaterialTargetConfigViewModel |
-| `features/material/src/main/ets/pages/ZZZMaterialTargetConfigPage.ets` | 266 | `@ComponentV2` | ZZZMaterialTargetConfigViewModel |
+| `features/material/src/main/ets/pages/GenshinMaterialTargetConfigPage.ets` | 266 | `@ComponentV2` | GenshinMaterialTargetConfigViewModel |
+| `features/material/src/main/ets/pages/StarRailMaterialTargetConfigPage.ets` | 268 | `@ComponentV2` | StarRailMaterialTargetConfigViewModel |
+| `features/material/src/main/ets/pages/ZZZMaterialTargetConfigPage.ets` | 271 | `@ComponentV2` | ZZZMaterialTargetConfigViewModel |
 | `features/material/src/main/ets/views/LevelConfigRow.ets` | 76 | `@ComponentV2` | 三页共用的等级行（当前 / 目标两列） |
 | `features/material/src/main/ets/views/TargetConfigTipCard.ets` | 32 | `@ComponentV2` | 三页共用的顶部提示卡片 |
 
-> 上表为 M7 重构后现状（原 342 / 346 / 410 行）；§2 / §3 / §4 保留重构前基线，便于对照。
+> 上表为 2026-12-18 复核后的现状（M7 后原 261 / 265 / 266 行；基线 342 / 346 / 410 行）；§2 / §3 / §4 保留重构前基线，便于对照。
+> 单测（2026-12-18 复核）：`Genshin/StarRail/ZZZMaterialTargetConfigViewModel.test.ets` 与 `MaterialTargetConfigModels.test.ets` 均在 `features/material/src/test/`，`material` 121 条通过。
 
 > ZZZ 版本多出 68 行，主要是多了一个 `@Builder SkillLevelRow`（L298-358，与 `LevelRow` 逐行同构，只是把 key 拼接移到了 onClick 内），其余是 `getLabelResource` 的 6 个技能 case。三页配置项都是"角色 + 技能 + 武器/光锥"三类，只是顺序与技能数不同。
 >
@@ -102,7 +103,7 @@ ZZZMaterialTargetConfig 在通用模板基础上的差异：
 | struct 名 PascalCase | ✅ | 与文件名一致 |
 | type alias | ✅ | `PickerStep` 使用小写联合字面量，命名清晰 |
 | import 分组排序 | ✅ | 三文件 import 除 VM 名外完全一致，均无 `GameId` 导入（跳转使用 localStack.replacePathByName） |
-| i18n | ⚠️ | `formatLevel()` 硬编码 `` `${level} 级` ``（Genshin L323 / StarRail L327 / ZZZ L391）；StarRail L325-326 注释称已配 `material_target_config_level_suffix`，但代码未使用 |
+| i18n | ✅ | 2026-12-18 复核：`formatLevel()` 已改用 `material_target_config_level_suffix` 资源（Genshin L241-249 等三页一致），不再硬编码「级」 |
 
 ### 3.3 组件复用
 

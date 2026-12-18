@@ -11,43 +11,44 @@
 
 | 类别 | 文件数 | 行数范围 | 备注 |
 |------|--------|----------|------|
-| **正常 Page** | 4 | 33–277 | `entry/src/main/ets/pages/` |
-| **Widget Page** | 6 | 99–133 | `entry/src/main/ets/widget/pages/`，运行在 `FormExtensionAbility` 中 |
+| **正常 Page（entry）** | 4 | 33–373 | `entry/src/main/ets/pages/`（Index / LaunchPage / MainPage / TestPage；另有 `MainPageBuilders.ets`） |
+| **正常 Page（features）** | 25 | 40–384 | `features/*/src/main/ets/pages/`，不在此总索引范围 |
+| **Widget Page** | 6 | 103–183 | `entry/src/main/ets/widget/pages/`，运行在 `FormExtensionAbility` 中 |
 | **Widget View** | 17 | 53–152 | `entry/src/main/ets/widget/views/`，Widget 专用子组件 |
-| **ViewModel** | 5 | 60–151 | `entry/src/main/ets/widget/viewmodel/`，Widget 数据层（含共享构建器 `WidgetRoleStateBuilder`） |
-| **Ability** | 3 | 16–277 | `EntryAbility` / `EntryBackupAbility` / `EntryFormAbility`，不纳入拆分（`WidgetSyncAbility` 已于 2026-11-20 删除） |
-| **Utils** | 2 | 21–26 | 纯工具类，不纳入拆分 |
+| **ViewModel** | 5 | 60–150 | `entry/src/main/ets/widget/viewmodel/`，Widget 数据层（含共享构建器 `WidgetRoleStateBuilder`） |
+| **Ability** | 3 | 16–322 | `EntryAbility` / `EntryBackupAbility` / `EntryFormAbility`，不纳入拆分（`WidgetSyncAbility` 已于 2026-11-20 删除） |
+| **Utils** | 5 | 31–269 | 框架页工具类（MainDialogArbiter / MainMenuItems 等），不纳入拆分 |
 
 ### 1.2 Normal Page 复杂度分布
 
 ```
                 >100行    50-100行     <50行
-超大 (Top)              2             -          -
+超大 (Top)              3             -          -
 中大型                  -             -          -
 小型                    -             -          1
 ```
 
 | 优先级 | 文件 | 行数 | 备注 |
 |--------|------|------|------|
-| ✅ P0 | `MainPage.ets` | **277**（原 478） | 应用主框架 + 跨 Tab 事件分发；M15 二次拆分已完成 |
-| 🟡 P1 | `TestPage.ets` | 105 | ✅ 已评估不拆分：页面体 43 行，已用 `TestSectionHeader` / `TestRow` 子组件；其余为 3 个测试方法与 Preview |
-| 🟢 P2 | `LaunchPage.ets` | 91 | ✅ 已评估不拆分：单一职责（Logo 动画 + 初始化等待 + 路由 replace），无重复结构 |
+| ✅ P0 | `MainPage.ets` | **373**（拆分时为 277，原 478；2026-12-18 复核） | 应用主框架 + 跨 Tab 事件分发；M15 二次拆分已完成 |
+| 🟡 P1 | `TestPage.ets` | 102 | ✅ 已评估不拆分：页面体 43 行，已用 `TestSectionHeader` / `TestRow` 子组件；其余为 3 个测试方法与 Preview |
+| 🟢 P2 | `LaunchPage.ets` | 191 | ✅ 已评估不拆分：单一职责（Logo 动画 + 初始化等待 + 路由 replace），无重复结构 |
 | 🔵 P3 | `Index.ets` | 33 | 入口过渡页 |
 
 ### 1.3 Widget 复杂度分布
 
 ```
                >250行    100-250行    50-100行     <50行
-Widget Page               -              3            3          -
+Widget Page               -              6            -          -
 Widget View               -              7           10          -
 ```
 
 | 优先级 | 文件 | 行数 | 备注 |
 |--------|------|------|------|
-| ✅ W-V1 | `Widget4x4SingleGame.ets` | **131**（原 337） | 已拆为 Header / StaminaBlock / ExtraRowsGroup / ExpeditionBlock 四个 V1 子组件 |
+| ✅ W-V1 | `Widget4x4SingleGame.ets` | **136**（原 337） | 已拆为 Header / StaminaBlock / ExtraRowsGroup / ExpeditionBlock 四个 V1 子组件 |
 | ✅ W-V2 | `Widget2x4SingleGame.ets` | **152**（原 282） | 已拆出 InfoColumn，数据行与派遣头像复用共享组件 |
 | ✅ W-V3 | `Widget1x2ContentView.ets` | 121 | 小视图内容容器（已评估不拆分） |
-| ✅ W-Pages | ×6 Widget Pages | 99–133 | 已评估不拆分：均为尺寸入口/分支调度，组件体约 60 行（详见 6.1） |
+| ✅ W-Pages | ×6 Widget Pages | 103–183 | 已评估不拆分：均为尺寸入口/分支调度，组件体约 60 行（详见 6.1） |
 | ✅ W-VM | ×4 ViewModels | 60–151 | 已收敛共享构建器 `WidgetRoleStateBuilder`（详见 6.1） |
 
 ---
@@ -130,8 +131,8 @@ Widget View               -              7           10          -
 
 | # | 文件 | 行数 | 优先级 | 拆分方向 | 子文档 |
 |---|------|------|--------|----------|--------|
-| ✅ P1-1 | `TestPage.ets` | 105 | 🟡 P1 | 已评估：页面体 43 行且已用 `TestSectionHeader` / `TestRow`，不再拆分 | （暂无） |
-| ✅ P2-1 | `LaunchPage.ets` | 91 | 🟢 P2 | 已评估：单一职责，不再拆分 | （暂无） |
+| ✅ P1-1 | `TestPage.ets` | 102 | 🟡 P1 | 已评估：页面体 43 行且已用 `TestSectionHeader` / `TestRow`，不再拆分 | （暂无） |
+| ✅ P2-1 | `LaunchPage.ets` | 191 | 🟢 P2 | 已评估：单一职责，不再拆分 | （暂无） |
 
 ### Phase 3 — 入口/过渡 Page (<50 行)
 
@@ -149,19 +150,19 @@ Widget View               -              7           10          -
 
 | Widget 尺寸 | Page 文件 | Views (直接 import) | View 嵌套子组件 |
 |-------------|-----------|---------------------|-----------------|
-| **1x2** (×3游戏共享) | `Widget1x2Genshin.ets` / `Widget1x2StarRail.ets` / `Widget1x2ZZZ.ets` (各 99行) | `Widget1x2ContentView.ets` (121行) + `WidgetEmptyContent.ets` (66行) | ContentView → staminaInfo, gameInfo 等嵌套子组件 |
-| **2x2** | `Widget2x2.ets` (129行) | `Widget2x2SingleGame.ets` (99行) + `Widget1x2ContentView.ets` (121行) + `WidgetEmptyContent.ets` (66行) | SingleGame → Header(56), StaminaBlock(53)+ExtraRows(108); StaminaBlock → StandardStamina(70)/StarRailStamina(91) |
-| **2x4** | `Widget2x4.ets` (130行) | `Widget2x4SingleGame.ets` (152行) + `Widget2x2SingleGame.ets` (99行) | SingleGame → InfoColumn(106) + 共享 DataRow(69) / ExpeditionAvatar(126) |
-| **4x4** | `Widget4x4.ets` (133行) | `Widget4x4SingleGame.ets` (131行) + `Widget2x4SingleGame.ets` (152行) | SingleGame → Header(65), StaminaBlock(112), ExtraRowsGroup(63)×2, ExpeditionBlock(64) |
+| **1x2** (×3游戏共享) | `Widget1x2Genshin.ets` / `Widget1x2StarRail.ets` / `Widget1x2ZZZ.ets` (各 103行) | `Widget1x2ContentView.ets` (121行) + `WidgetEmptyContent.ets` (66行) | ContentView → staminaInfo, gameInfo 等嵌套子组件 |
+| **2x2** | `Widget2x2.ets` (179行) | `Widget2x2SingleGame.ets` (105行) + `Widget1x2ContentView.ets` (121行) + `WidgetEmptyContent.ets` (66行) | SingleGame → Header(76), StaminaBlock(53)+ExtraRows(108); StaminaBlock → StandardStamina(70)/StarRailStamina(91) |
+| **2x4** | `Widget2x4.ets` (176行) | `Widget2x4SingleGame.ets` (152行) + `Widget2x2SingleGame.ets` (105行) | SingleGame → InfoColumn(106) + 共享 DataRow(69) / ExpeditionAvatar(126) |
+| **4x4** | `Widget4x4.ets` (183行) | `Widget4x4SingleGame.ets` (136行) + `Widget2x4SingleGame.ets` (152行) | SingleGame → Header(80), StaminaBlock(107), ExtraRowsGroup(63)×2, ExpeditionBlock(64) |
 
 ### 5.2 Widget View 复杂度 Top
 
 | 优先级 | 文件 | 行数 | Widget 尺寸 | 问题描述 |
 |--------|------|------|-------------|----------|
-| ✅ W-V1 | `Widget4x4SingleGame.ets` | **131**（原 337） | 4x4 | 已拆分为 4 个 V1 子组件（Header / StaminaBlock / ExtraRowsGroup / ExpeditionBlock） |
+| ✅ W-V1 | `Widget4x4SingleGame.ets` | **136**（原 337） | 4x4 | 已拆分为 4 个 V1 子组件（Header / StaminaBlock / ExtraRowsGroup / ExpeditionBlock） |
 | ✅ W-V2 | `Widget2x4SingleGame.ets` | **152**（原 282） | 2x4 | 已拆出 InfoColumn；数据行 / 派遣头像复用共享组件 |
 | ✅ W-V3 | `Widget1x2ContentView.ets` | 121 | 1x2 | 已评估：组件体约 62 行（其余为文件头注释与 import），单一职责、三游戏共用、无重复结构 → **不拆分**（详见 6.1） |
-| ✅ W-V4 | `Widget2x2SingleGame.ets` | 99 | 2x2 | 已评估：组件体 26 行，已委托 Header / StaminaBlock / ExtraDataRows 三个子组件，其余为 Preview → **不拆分** |
+| ✅ W-V4 | `Widget2x2SingleGame.ets` | 105 | 2x2 | 已评估：组件体 26 行，已委托 Header / StaminaBlock / ExtraDataRows 三个子组件，其余为 Preview → **不拆分** |
 | ✅ W-V5 | `Widget2x2StarRailStamina.ets` | 91 | 2x2 | 已评估：组件体 45 行，单一「左体力 + 右后备开拓力」布局，与 `Widget2x2StandardStamina` 排布不同 → **不拆分** |
 
 ### 5.3 Widget ViewModel 共享情况
@@ -192,14 +193,14 @@ Widget View               -              7           10          -
 
 | # | 分类 | 文件 | 行数 | 优先级 | 子文档 | 状态 |
 |---|------|------|------|--------|--------|------|
-| 1 | Normal | MainPage.ets | 478 → 277 | ✅ P0 | `main-module-analysis.md` | ✅ 已完成（M15 二次拆分） |
-| 2 | Normal | TestPage.ets | 105 | ✅ P1 | （暂无） | ✅ 已评估（不拆分，页面体 43 行且已拆子组件） |
-| 3 | Normal | LaunchPage.ets | 91 | ✅ P2 | （暂无） | ✅ 已评估（不拆分，单一职责） |
+| 1 | Normal | MainPage.ets | 478 → 373 | ✅ P0 | `main-module-analysis.md` | ✅ 已完成（M15 二次拆分） |
+| 2 | Normal | TestPage.ets | 102 | ✅ P1 | （暂无） | ✅ 已评估（不拆分，页面体 43 行且已拆子组件） |
+| 3 | Normal | LaunchPage.ets | 191 | ✅ P2 | （暂无） | ✅ 已评估（不拆分，单一职责） |
 | 4 | Normal | Index.ets | 33 | 🔵 P3 | — | 不拆分 |
-| 5 | Widget | Widget4x4SingleGame.ets | 337 → 131 | ✅ W-V1 | （暂无深度子文档） | ✅ 已完成（拆 4 个 V1 子组件） |
+| 5 | Widget | Widget4x4SingleGame.ets | 337 → 136 | ✅ W-V1 | （暂无深度子文档） | ✅ 已完成（拆 4 个 V1 子组件） |
 | 6 | Widget | Widget2x4SingleGame.ets | 282 → 152 | ✅ W-V2 | （暂无深度子文档） | ✅ 已完成（InfoColumn + 共享组件） |
 | 7 | Widget | Widget1x2ContentView.ets | 121 | ✅ W-V3 | （暂无深度子文档） | ✅ 已评估（不拆分，组件体 ~62 行） |
-| 8 | Widget | ×6 Pages (99–133) | — | ✅ W-Pages | （汇总分析） | ✅ 已评估（不拆分，均为入口/分支调度） |
+| 8 | Widget | ×6 Pages (103–183) | — | ✅ W-Pages | （汇总分析） | ✅ 已评估（不拆分，均为入口/分支调度） |
 | 9 | Widget | ×4 ViewModels (60–151) | — | ✅ W-VM | （共享评估） | ✅ 已完成（抽 `WidgetRoleStateBuilder`） |
 
 ### 6.1 执行记录
@@ -210,7 +211,7 @@ Widget View               -              7           10          -
 
 | 项 | 结果 |
 | --- | --- |
-| 主文件 | 337 → **131 行** |
+| 主文件 | 337 → **136 行**（2026-12-18 复核） |
 | 新增子组件 | `Widget4x4Header.ets`（65）· `Widget4x4StaminaBlock.ets`（112）· `Widget4x4ExtraRowsGroup.ets`（75）· `Widget4x4ExpeditionBlock.ets`（124） |
 | 复用 | 区块 2 / 区块 3 原为两段同构代码，合并为一个 `Widget4x4ExtraRowsGroup`，以 `showBottomBorder` 区分分隔线 |
 | 保留不变量 | `layoutWeight(1)` 分配（数据行分组与派遣区均分剩余高度）、分隔线条件（分组1 看分组2 是否非空，分组2 看派遣区是否存在）、派遣头像 `memory://` → 网络 URL → 渐变占位三级兜底 |
@@ -294,8 +295,8 @@ Widget View               -              7           10          -
 
 | 文件 | 结论 |
 | --- | --- |
-| `TestPage.ets`（105） | 页面体 43 行，列表项已抽为 `TestSectionHeader` / `TestRow`；剩余 28 行是 3 个测试方法（每个 5–9 行）。再拆只会产生「为 3 个按钮各建一个组件」的空壳 → **不拆分** |
-| `LaunchPage.ets`（91） | 页面体 29 行（Logo + 两行文字），逻辑 34 行（入场动画 / 隐私判断 / 等待 Core 后 replace），单一职责且无重复 → **不拆分** |
+| `TestPage.ets`（102） | 页面体 43 行，列表项已抽为 `TestSectionHeader` / `TestRow`；剩余 28 行是 3 个测试方法（每个 5–9 行）。再拆只会产生「为 3 个按钮各建一个组件」的空壳 → **不拆分** |
+| `LaunchPage.ets`（191） | 页面体 29 行（Logo + 两行文字），逻辑 34 行（入场动画 / 隐私判断 / 等待 Core 后 replace），单一职责且无重复 → **不拆分** |
 
 ---
 
@@ -313,6 +314,6 @@ Widget View               -              7           10          -
 - Widget View 来源：`find ./entry/src/main/ets/widget/views -name '*.ets'`
 - Widget ViewModel 来源：`find ./entry/src/main/ets/widget/viewmodel -name '*.ets'`
 - Ability 清单来源：`grep -l '@Entry(Ability)' entry/src/main/ets/`
-- 更新时间：2026-11-11
+- 更新时间：2026-11-11（行数于 2026-12-18 复核更新）
 
 【已核对代码一致性】

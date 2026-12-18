@@ -3,7 +3,8 @@
 > **用途**：换一台电脑、换一个 OpenCode 会话后，读完这一份就能知道「现在在哪、还剩什么、下一步怎么做」。
 > **最后更新**：2026-12-18
 > **工作分支**：`bugfix/refactor-entry-module`（不要直接在 `main` 上改）
-> **当前 HEAD**：以 `git log -1` 为准；写文档时最新代码提交是 `a2f4100`（2026-12-18，Widget 额外数据行内部 key 改为英文标识），此前未 push 的提交已全部 push。
+> **当前 HEAD**：以 `git log -1` 为准；写文档时最新提交是 `76179e7`（2026-12-18，Widget 1x2 卡片 UID 与调试模式文案资源化），此前未 push 的提交已全部 push。
+> **2026-12-18 i18n 补齐**：`3c69ac1` 补齐 common/basic、material、entry 的 en/zh_HK 缺失翻译键；`76179e7` `Widget1x2ContentView` 的 UID 改用 `common_uid_format`，`WidgetEmptyContent` 的 DEBUG MODE 新增 `widget_debug_mode` 资源；同步 9 份旧文档、README 源行数与本文档领先提交数。未在模拟器人工点验；`assembleHap`（default/debug）BUILD SUCCESSFUL。
 > **2026-12-18 后续修复**：`a377743` 通知文案改用多语言资源（`StaminaNotificationService` 8 处硬编码文案，补齐 6 条三语资源）；`df64e2c` 货币数量单位改用多语言资源（中文 万/亿，英文 K/M/B，`material` 新增 2 条单测）；`a2f4100` `WidgetDataUtil` 绝区零降级行内部 key 改为英文标识。`material` 121 / `widgetbase` 102 条单测通过，`assembleHap`（default/debug）BUILD SUCCESSFUL；未在模拟器人工点验。
 > **2026-12-17~18 修复**：`293f4c3` 首页 / 角色页同步失败提示改用多语言资源（网络错误原文只写日志，页面统一显示 `feedback_refresh_error`）；`a6b74e8` Widget 卡片硬编码文案（游戏名、体力标签、探索派遣、绝区零备用数据行）改用资源，补齐 base / en / zh_HK 资源。`home` 53 / `characters` 35 / `widgetbase` 102 / `entry` 49 条单测通过，`assembleHap`（default/debug）BUILD SUCCESSFUL；未在模拟器人工点验。
 > **2026-12-10 更新**：L4 已通过编译、`notification@default` **88 条**与全量 14 模块 **920 条**单测；`uat` 与 `default` 构建均通过（`default` 曾因签名绝对路径在 `SignHap` 失败，已在 `a816a5b` 改为相对路径，2026-12-10 复测通过）。GAP-13 已关闭（材料卡片只做展示，非需求）。删账号现在会取消该账号的通知并清掉卡片配置里的 slot（`AccountCleanupHook`），改阈值 / 一键满值后会立即重建提醒。**真机 6 步仍未验证**（`hdc list targets` 为空，无设备）。
@@ -40,7 +41,7 @@ git log -1 --oneline
 
 然后按顺序做：
 1. 确认 git status 干净、HEAD 包含 fe721e2 和 d568c02；检查 hvigorw / hdc / ohpm 是否存在。
-2. 如果工具链齐全：先做 P0-1（L4 编译 + notification 88 条 + 全量 920 条 + default/uat 构建 + 真机 §4.4 六步）。失败先修，不要继续 P1。
+2. 如果工具链齐全：先做 P0-1（L4 编译 + notification 88 条 + 全量 923 条 + default/uat 构建 + 真机 §4.4 六步）。失败先修，不要继续 P1。
 3. 如果工具链不齐全：只做剩余 4 份文档的单线核对，明确说明 L4 未验证。
 4. 每完成一项：更新对应文档 + 单独提交；不要提交 submodule / 锁文件 / mock-service-vapor。
 5. 遇到真机、账号、产品决策时停下来问用户，不要猜。
@@ -77,9 +78,10 @@ git log -1 --oneline
 | --- | --- |
 | Widget 子系统技术债 | **已清零**：0 Critical / 0 High / 0 Medium / 0 Low |
 | 通知服务层 | M2（配额静默跳过）已缓解：设置页打开时用量达上限会弹提示；M6（状态表不对账）已修：删账号时按账号前缀清 key + 全量差集对账；Low 0（L4 已于 `fe721e2` 修复；L1/L2/L3 于 2026-12-15 修复，未真机验证） |
+| 待拍板（产品） | ① 通知 M2：配额满 30 条被跳过的角色是否展示（当前只记 warn，设置页只在打开时提示配额已满）；② STYLE_B 合并通知是否删除（当前保留，按角色 × 事件另有 STYLE_A） |
 | 真机回归 | 37 项中已勾 2 项，**还剩 35 项**（`docs/device-regression-checklist.md`） |
-| 文档核对 | 8 份重点文档 **已全部完成**（2026-12-09）；2026-12-18 已同步至 `a2f4100`（含通知 / 材料 / Widget 修复记录与 shared-layer / notification-service / material-list 计数修正） |
-| **分支 / 发版** | 本分支比 `main` 领先（以 `git rev-list --count main..HEAD` 为准；2026-12-18 代码修复后为 **213** 个提交）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
+| 文档核对 | 8 份重点文档 **已全部完成**（2026-12-09）；2026-12-18 已同步至 `76179e7`，并同步 9 份旧文档、README 源行数与通知 / 材料 / Widget 计数修正 |
+| **分支 / 发版** | 本分支比 `main` 领先（以 `git rev-list --count main..HEAD` 为准；2026-12-18 文档同步后为 **217** 个提交，含本提交）；`AppScope/app.json5` 仍是 `2.0.1`，`v2.1.1` 未发布 |
 | 下一步 | ① L4 真机 6 步（编译 / 单测已完成）；② 真机回归 35 项；③ 补 3 条主链路 UI 用例并在模拟器执行；④ 新功能按 [`new-features.md`](./new-features.md) 接力（本轮不做） |
 
 ---
@@ -101,6 +103,8 @@ git pull
 
 | 提交 | 内容 |
 | --- | --- |
+| `76179e7` | Widget 1x2 卡片 UID 与调试模式文案改用多语言资源 |
+| `3c69ac1` | 补齐 en/zh_HK 缺失翻译键 |
 | `a2f4100` | Widget 额外数据行内部 key 改为英文标识 |
 | `df64e2c` | 货币数量单位改用多语言资源 |
 | `a377743` | 通知文案改用多语言资源 |
@@ -121,7 +125,7 @@ git pull
 
 ### 1.1 分支与发版状态
 
-- `main` 是当前 HEAD 的祖先：本分支 = `main` + **213 个提交**（2026-12-18 代码修复后，以 `git rev-list --count main..HEAD` 为准），**尚未合并回 `main`**。
+- `main` 是当前 HEAD 的祖先：本分支 = `main` + **217 个提交**（2026-12-18 文档同步后，以 `git rev-list --count main..HEAD` 为准），**尚未合并回 `main`**。
 - `main` 最新是 `d40d9d0 chore: release v2.0.1`；`AppScope/app.json5` 的 `versionName` 仍是 `2.0.1`。
 - `CHANGELOG.md` 的 `v2.1.1（未发布，2026-11-13）` 已写好，但版本号没改、没打 tag。
 - 所以「重构代码完成」≠「项目已发版」：还差合并、版本号、真机回归。

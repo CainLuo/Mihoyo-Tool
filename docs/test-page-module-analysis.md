@@ -18,7 +18,7 @@
 
 > 口径：skills `harmonyos-review` 官方 A-F 评级（0 Critical + 0 High，Medium ≤ 5）。旧百分制已废弃，原分 93/100 仅作历史参考。
 >
-> 债务点数 = 1，密度 = 1 ÷ 1.06 = **0.9**（2026-10-27 复核前为 0/0/0/2、2 点、1.9）。
+> 债务点数 = 1，密度 = 1 ÷ 1.02 = **1.0**（2026-12-18 复核，页面 102 行；2026-10-27 复核前为 0/0/0/2、2 点、1.9）。
 
 ---
 
@@ -107,7 +107,7 @@ TestPageBuilder(_name, _param) — 路由 Builder（参数未使用）
 
 | 检查项 | 结论 |
 | --- | --- |
-| 结构 | `TestPage.ets` 106 行；仅 `@Local tm` 一个状态字段（`:14`），无 `@Param` / `@Monitor` |
+| 结构 | `TestPage.ets` 102 行（2026-12-18 复核）；仅 `@Local tm` 一个状态字段（`:14`），无 `@Param` / `@Monitor` |
 | 依赖 | `entry/src/main/ets/views/test/TestRow.ets`、`entry/src/main/ets/views/test/TestSectionHeader.ets` 均存在且仅被本页使用 |
 | 路由 | `custom_router_map.json` 有 `TestPage` 条目；入口由 `MainPage.ets:378` 的 `BuildProfile.DEBUG` 控制可见性 |
 | 结论 | 0 Critical / 0 High / 0 Medium / 2 Low，债务 2，评级 A，与 README 一致 |

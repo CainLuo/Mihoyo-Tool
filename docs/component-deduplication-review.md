@@ -12,8 +12,8 @@
 |------|------|--------|
 | 三件套页面 | 3 × `MaterialTargetConfig`（342 / 346 / 410 行）已拆出各自的 ViewModel，但页面壳（标题/底部按钮/TextPicker 接线）仍高度相似（Genshin↔StarRail `diff` 仅 66 行变更） | **高** |
 | 三件套页面 | 3 × `MaterialList`（各 186 行）共用 `MaterialListContentView` + `SegmentedTabBar`，剩余重复是菜单与导航接线 | **中** |
-| Preview 规模 | 全工程 **129** 个 `@Preview`（119 个文件；116 个 `@ComponentV2` + 13 个 `@Component`，V1 全在 `widget/`）；长 Preview（≥20 行）集中在 `widgetsettings/`、`materialcalc/`、`materiallist/` 等组件，三件套页面的 Preview 只是 5 行实例化 | **中** |
-| 跨模块重复 | `components/widgetsettings/preview/`（11 文件 1,192 行，V2）把桌面卡片 UI 重画了一遍；其工具函数 `WidgetPreviewUtils` 与 `widget/utils/WidgetUtils` / `WidgetDataHelper` 逐项同义（见 §3.3） | **中** |
+| Preview 规模 | 全工程 **139** 个 `@Preview`（129 个文件；116 个 `@ComponentV2` + 23 个 `@Component`，V1 全在 `entry/src/main/ets/widget/`；2026-12-18 复核，基线为 129 / 119 / 116 + 13）；长 Preview（≥20 行）集中在 `features/widget/views/`、`materialcalc/`、`materiallist/` 等组件，三件套页面的 Preview 只是 5 行实例化 | **中** |
+| 跨模块重复 | `features/widget/views/preview/`（11 文件 967 行，V2）把桌面卡片 UI 重画了一遍；其工具函数与 `features/widget/utils/WidgetUtils` / `WidgetDataHelper` 逐项同义（见 §3.3） | **中** |
 | ✅ 已做好 | 通知设置没有各游戏独立的 NotificationContent / ListItem；统一由 `NotificationSection` + `components/notification/` 实现 | — |
 | ✅ 已做好 | WidgetSettings 的 MVVM 三层次分离（uiState + callbacks + slotHelper）可作为模板推广 | — |
 
@@ -77,9 +77,9 @@ pages/XxxMaterialList.ets
 
 ### 2.3 Preview struct 规模（去重优先级：中）
 
-- 全工程 `@Preview` 共 **129** 处（119 个文件），其后紧跟 `@ComponentV2` 116 处、`@Component` 13 处（后者全在 `widget/`）。
-- 统计口径更正：旧版用 `grep "struct .*Preview"` 得到 142 处 / 131 文件，但其中 13 个是**生产组件**（`widgetsettings/preview/` 10 个 `Preview*`、`WidgetConfigPreview`、`NotificationStyleA/BPreview`），并非 `@Preview`。按 `@Preview` 装饰器计为 129 处 / 119 文件。
-- 三件套与角色详情页面的 Preview 只是 `XxxPage()` 一行实例化（如 `GenshinMaterialTargetConfigPage.ets:329-335`），**没有**复制主页面布局；≥20 行的长 Preview 主要是组件级的 mock 数据预览（`widgetsettings/`、`materialcalc/`、`materiallist/`、`widget/components/` 等）。
+- 全工程 `@Preview` 共 **139** 处（129 个文件），其后紧跟 `@ComponentV2` 116 处、`@Component` 23 处（后者全在 `entry/src/main/ets/widget/`；2026-12-18 复核）。
+- 统计口径更正：旧版用 `grep "struct .*Preview"` 得到 142 处 / 131 文件，但其中 13 个是**生产组件**（`widgetsettings/preview/` 10 个 `Preview*`、`WidgetConfigPreview`、`NotificationStyleA/BPreview`），并非 `@Preview`。按 `@Preview` 装饰器计为 129 处 / 119 文件（2026-12-18 复核为 139 处 / 129 文件，见上）。
+- 三件套与角色详情页面的 Preview 只是 `XxxPage()` 一行实例化，**没有**复制主页面布局；≥20 行的长 Preview 主要是组件级的 mock 数据预览（`features/widget/views/`、`materialcalc/`、`materiallist/` 等）。
 - 这类重复**不影响运行时**，只是维护成本；不建议为了“统一 Preview”改动主组件结构。
 
 ---
@@ -90,8 +90,8 @@ pages/XxxMaterialList.ets
 
 | 组件 / 模块 | 位置 | 使用范围 |
 |------|----------|----------|
-| `MaterialListContentView` | `components/materiallist/` | 3 个 MaterialList |
-| `SegmentedTabBar` | `components/common/` | MaterialList 等 |
+| `MaterialListContentView` | `features/material/views/` | 3 个 MaterialList |
+| `SegmentedTabBar` | `common/basic/shares/` | MaterialList 等 |
 | `PrimaryButtonModifier` | `styles/PrimaryButtonModifier.ets` | 多个页面按钮态 |
 | `ThemeFonts` / `ThemeManager` | `theme/` | 全工程（ThemeManager fan-in 211） |
 | `MaterialTargetConfigModels` | `models/` | 3 个 TargetConfig 页面 + ViewModel |
@@ -101,15 +101,15 @@ pages/XxxMaterialList.ets
 
 | 项 | 现状 | 建议 |
 |------|----------|------|
-| `components/characters/{genshin,starrail,zzz}` | 各游戏 `TopLeftBadge` / `BottomBar`（`CharacterCard` 本身已共享） | **不合并**：差异是数据类型与资源，M9 只做目录整理 |
-| `components/chardetail/{common,genshin,starrail,zzz}` | common 9 + 26 / 11 / 13 | **不合并**：响应式布局与游戏字段差异大，M10 只抽真正同构的 Section |
+| `features/characters/views/{genshin,starrail,zzz}` | 各游戏 `TopLeftBadge` / `BottomBar`（`CharacterCard` 本身已共享） | **不合并**：差异是数据类型与资源，M9 只做目录整理 |
+| `features/chardetail/views/{common,genshin,starrail,zzz}` | common 9 + 26 / 11 / 13 | **不合并**：响应式布局与游戏字段差异大，M10 只抽真正同构的 Section |
 | `viewmodel/Xxx{TargetConfig,MaterialList,DailyDetail}ViewModel` | 每游戏一个 | 保留：取数/字段映射不同，合并会引入分支判断 |
 
 ### 3.3 Widget 子系统（V1 孤岛）
 
-- 共 **16 个 V1 文件**：`widget/pages/` 6 个（Widget1x2Genshin / StarRail / ZZZ、Widget2x2、Widget2x4、Widget4x4）+ `widget/components/` 10 个（Widget2x2Header / Widget2x2StaminaBlock / WidgetEmptyContent 等）。
+- 共 **23 个 V1 文件**（2026-12-18 复核）：`entry/src/main/ets/widget/pages/` 6 个（Widget1x2Genshin / StarRail / ZZZ、Widget2x2、Widget2x4、Widget4x4）+ `entry/src/main/ets/widget/views/` 17 个（Widget2x2Header / Widget2x2StaminaBlock / WidgetEmptyContent 等）。
 - 原因：桌面卡片渲染引擎不兼容 V2；V1 本身**不是重复代码问题**。
-- **但卡片 UI 在设置页预览里被重画了一份**：`components/widgetsettings/preview/`（11 文件 1,192 行，V2）对应 `widget/components/`（10 文件 1,316 行，V1），如 `Preview2x2SingleGame` ↔ `Widget2x2SingleGame`、`Preview4x4SingleGame` ↔ `Widget4x4SingleGame`。组件层因 V1/V2 边界不建议合并；但纯函数层是逐项同义的重复，可安全收敛：
+- **但卡片 UI 在设置页预览里被重画了一份**：`features/widget/views/preview/`（11 文件 967 行，V2）对应 `entry/src/main/ets/widget/views/`（17 文件 1,593 行，V1），如 `Preview2x2SingleGame` ↔ `Widget2x2SingleGame`、`Preview4x4SingleGame` ↔ `Widget4x4SingleGame`。组件层因 V1/V2 边界不建议合并；但纯函数层是逐项同义的重复，可安全收敛：
 
   | 预览侧（`widgetsettings/preview/WidgetPreviewUtils.ets`） | 卡片侧 | 关系 |
   |------|------|------|
@@ -158,7 +158,7 @@ buildMaterialListMenuItems({ isSyncing, onSync, onConfig }): NavigationMenuItem[
 
 ## 五、状态管理模式评估
 
-- **WidgetSettings**：`uiState` + `callbacks` + `slotHelper` 三层分离，页面仅 65 行，是当前最佳模板。推广时注意它的已知缺陷：回调在 `init()` 的 `try` 内初始化，`init()` 失败时回调保持空函数、按钮全部失效（见 [widget-settings-module-analysis.md](./widget-settings-module-analysis.md) M1）。
+- **WidgetSettings**：`uiState` + `callbacks` + `slotHelper` 三层分离，页面仅 105 行（2026-12-18 复核），是当前最佳模板。推广时注意它的已知缺陷：回调在 `init()` 的 `try` 内初始化，`init()` 失败时回调保持空函数、按钮全部失效（见 [widget-settings-module-analysis.md](./widget-settings-module-analysis.md) M1）。
 - **MaterialTargetConfig / MaterialList**：页面 `@Local vm` + 独立 ViewModel，符合 MVVM；不要再把 ViewModel 塞回页面（旧版描述的 `class ViewModel {}` 已不存在）。
 - **框架页**：Main 通过 `@Param` 回调 + 单例信号编排，保持现状（见 `main-module-analysis.md`）。
 
@@ -193,8 +193,8 @@ buildMaterialListMenuItems({ isSyncing, onSync, onConfig }): NavigationMenuItem[
 |------|------|-----------|
 | MaterialTargetConfig | 页面壳 + 3 个独立 VM | UI 接线与类型重复，需逐页 diff 后估算；**不再声称 ~890 行** |
 | MaterialList | 已共享 ContentView / TabBar | 菜单与导航接线，量级为几十行 |
-| Preview struct | 129 个 `@Preview`（119 个文件，116 V2 + 13 V1） | 页面级 Preview 已是一行实例化，无可抽；组件级 mock 预览收益低，优先级低于业务模块重构 |
-| Widget 预览 ↔ 卡片 | 两套 UI（V2 1,192 行 / V1 1,316 行）+ 一组同义纯函数 | 只收敛纯函数（§3.3 表中 5 项，几十行）；组件层不合并 |
+| Preview struct | 139 个 `@Preview`（129 个文件，116 V2 + 23 V1；2026-12-18 复核） | 页面级 Preview 已是一行实例化，无可抽；组件级 mock 预览收益低，优先级低于业务模块重构 |
+| Widget 预览 ↔ 卡片 | 两套 UI（V2 967 行 / V1 1,593 行）+ 一组同义纯函数 | 只收敛纯函数（§3.3 表中 5 项，几十行）；组件层不合并 |
 
 ### 7.3 综合结论
 

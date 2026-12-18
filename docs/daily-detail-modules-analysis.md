@@ -23,6 +23,7 @@
 > 计数边界：`GenshinDailyDetailViewModel.test.ets` 当前为 32 行 / 2 个用例，只断言初始 `viewState` 与 `init` 可调用，无失效引用，DAILY-M2 关闭。
 >
 > 债务点数 = 2×2 = **4**。M6 重构关闭 DAILY-M1（三页骨架复制）、DAILY-L1（无效 window 监听）、DAILY-L2（排版不一致）；剩余 DAILY-M3（ERROR 渲染成不可点击空态）与 DAILY-M4（魔神任务卡片无数据源）均为行为变更，单独提交。
+> **2026-12-18 复核**：Medium 2 项（DAILY-M3 / DAILY-M4）仍存在，计数不变；三游戏 ViewModel 均已补单测（`features/dailynote/src/test/` 7 文件 / 27 条，2026-12-16 全量复跑通过）。
 
 ---
 
@@ -42,9 +43,11 @@
 
 | ViewModel | 行数 | Local Test |
 |-----------|------|-----------|
-| `features/dailynote/src/main/ets/viewmodel/GenshinDailyDetailViewModel.ets` | 82 | ✅ `features/dailynote/src/test/GenshinDailyDetailViewModel.test.ets`（32 行 / 2 个用例：初始 `LOADING`、`init` 可调用） |
-| `features/dailynote/src/main/ets/viewmodel/StarRailDailyDetailViewModel.ets` | 70 | ❌ |
-| `features/dailynote/src/main/ets/viewmodel/ZZZDailyDetailViewModel.ets` | 62 | ❌ |
+| `features/dailynote/src/main/ets/viewmodel/GenshinDailyDetailViewModel.ets` | 82 | ✅ `GenshinDailyDetailViewModel.test.ets`（2 个用例） |
+| `features/dailynote/src/main/ets/viewmodel/StarRailDailyDetailViewModel.ets` | 70 | ✅ `StarRailDailyDetailViewModel.test.ets`（5 个用例） |
+| `features/dailynote/src/main/ets/viewmodel/ZZZDailyDetailViewModel.ets` | 62 | ✅ `ZZZDailyDetailViewModel.test.ets`（4 个用例） |
+
+> 2026-12-18 复核：`features/dailynote/src/test/` 共 7 文件 / 27 条用例，除 3 个 VM 测试外还包含 `DailyNoteLoader.test.ets`（5）· `DailyNoteModels.test.ets`（5）· `ExpeditionMapper.test.ets`（6）· `List.test.ets`。
 
 三个 VM 共用 `utils/DailyNoteLoader.ets`（42 行，状态流转 + 异常日志）与 `utils/ExpeditionMapper.ets`（22 行，原神 / 星铁派遣转换）。
 
