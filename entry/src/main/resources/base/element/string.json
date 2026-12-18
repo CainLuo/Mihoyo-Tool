@@ -151,6 +151,10 @@
     {
       "name": "device_fp_regenerate_short",
       "value": "重新生成"
+    },
+    {
+      "name": "widget_debug_mode",
+      "value": "调试模式"
     }
   ]
 }

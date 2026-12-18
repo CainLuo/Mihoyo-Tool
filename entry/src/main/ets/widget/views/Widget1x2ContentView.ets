@@ -49,7 +49,7 @@ export struct Widget1x2ContentView {
             .fontColor(WidgetColors.WHITE)
             .opacity(WidgetColors.OPACITY_TEXT_MUTED)
 
-          Text('UID ' + this.state.accountUid)
+          Text($r('app.string.common_uid_format', this.state.accountUid))
             .fontSize(theme.font9)
             .fontColor(WidgetColors.WHITE)
             .opacity(WidgetColors.OPACITY_TEXT_GHOST)

@@ -45,7 +45,7 @@ export struct WidgetDebugContent {
 
   build() {
     Column() {
-      Text('DEBUG MODE')
+      Text($r('app.string.widget_debug_mode'))
         .fontSize(theme.font9)
         .fontColor($r('app.color.color_warning'))
         .fontWeight(FontWeight.Bold)
