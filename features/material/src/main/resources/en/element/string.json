@@ -311,6 +311,18 @@
     {
       "name": "material_list_sync_no_config",
       "value": "Set training targets first"
+    },
+    {
+      "name": "material_amount_unit_small",
+      "value": "K"
+    },
+    {
+      "name": "material_amount_unit_medium",
+      "value": "M"
+    },
+    {
+      "name": "material_amount_unit_large",
+      "value": "B"
     }
   ]
 }

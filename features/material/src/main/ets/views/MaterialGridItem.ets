@@ -2,12 +2,12 @@
  * MaterialGridItem.ets — 单个材料网格项组件
  *
  * 展示单个材料：图标 + 缺口数量。
- * 货币材料（摩拉/经验书/魔矿）使用单位换算（万/亿）。
+ * 货币材料（摩拉/经验书/魔矿）按当前语言单位换算（中文 万/亿，英文 K/M/B）。
  */
 
 import { themeManager, ThemeManager, ThemeFonts } from 'basic';
 import { MaterialItemVM } from '../model/MaterialListModels';
-import { formatCurrencyAmount } from '../utils/MaterialAmountUtil';
+import { formatCurrencyAmount, loadCurrencyAmountUnits } from '../utils/MaterialAmountUtil';
 
 /**
  * 货币材料 ID 列表
@@ -72,13 +72,16 @@ export struct MaterialGridItem {
 
   /**
    * 格式化缺口数量显示。
-   * 货币材料（摩拉/经验书/魔矿）：使用单位换算（万/亿）
+   * 货币材料（摩拉/经验书/魔矿）：按当前语言单位换算（中文 万/亿，英文 K/M/B）
    * 其他材料：直接显示数字
    */
   private formatDeficit(item: MaterialItemVM): string {
     const isCurrency = CURRENCY_MATERIAL_IDS.has(item.materialId);
     if (isCurrency) {
-      return '-' + formatCurrencyAmount(item.deficit);
+      const units = loadCurrencyAmountUnits(this.getUIContext());
+      if (units !== null) {
+        return '-' + formatCurrencyAmount(item.deficit, units);
+      }
     }
     return `-${item.deficit}`;
   }

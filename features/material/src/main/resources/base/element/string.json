@@ -319,6 +319,18 @@
     {
       "name": "material_list_sync_no_config",
       "value": "请先设置养成目标"
+    },
+    {
+      "name": "material_amount_unit_small",
+      "value": "万"
+    },
+    {
+      "name": "material_amount_unit_medium",
+      "value": "亿"
+    },
+    {
+      "name": "material_amount_unit_large",
+      "value": ""
     }
   ]
 }

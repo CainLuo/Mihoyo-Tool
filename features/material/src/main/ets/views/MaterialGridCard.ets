@@ -3,12 +3,12 @@
  *
  * 展示单个材料的汇总信息：图标 + 数量。
  * 数量与图标左、右、下对齐。
- * 摩拉/经验书/魔矿数量格式化：< 10000 显示具体数字，>= 10000 显示"万"单位。
+ * 摩拉/经验书/魔矿数量格式化：按当前语言的单位档位折算（中文 万/亿，英文 K/M/B）。
  */
 
 import { themeManager, ThemeManager, ThemeFonts } from 'basic';
 import { MaterialSummaryVM } from '../model/MaterialListModels';
-import { formatCurrencyAmount } from '../utils/MaterialAmountUtil';
+import { formatCurrencyAmount, loadCurrencyAmountUnits } from '../utils/MaterialAmountUtil';
 
 @ComponentV2
 export struct MaterialGridCard {
@@ -63,12 +63,15 @@ export struct MaterialGridCard {
 
   /**
    * 格式化数量显示。
-   * 摩拉/经验书/魔矿：< 10000 显示具体数字，>= 10000 显示"万"单位。
+   * 摩拉/经验书/魔矿：按当前语言单位折算（中文 万/亿，英文 K/M/B）。
    * 其他材料：直接显示数字。
    */
   private formatAmount(amount: number): string {
     if (this.isCurrency) {
-      return '-' + formatCurrencyAmount(amount);
+      const units = loadCurrencyAmountUnits(this.getUIContext());
+      if (units !== null) {
+        return '-' + formatCurrencyAmount(amount, units);
+      }
     }
     return `-${amount}`;
   }
