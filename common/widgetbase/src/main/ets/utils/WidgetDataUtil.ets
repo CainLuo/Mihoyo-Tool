@@ -16,6 +16,7 @@
 import { WidgetLogger as Logger } from './WidgetLogger';
 import { WidgetGameId } from './WidgetUtil';
 import { WidgetExtraRowConfig } from '../constants/WidgetExtraRowConstants';
+import { ExtraRowType } from '../constants/WidgetExtraRowType';
 import {
   StaminaColorType,
   RecoveryTime,
@@ -356,17 +357,18 @@ export class WidgetDataHelper {
     if (vhsSale !== null && vhsSale !== undefined) {
       const saleState = String(vhsSale['sale_state'] ?? '');
       if (saleState.length > 0) {
-        const displayValue = saleState === 'SaleStateDoing' ? '正在营业' : 
-                             saleState === 'SaleStateDone' ? '已结算' : '未营业';
-        rows.push(WidgetDataHelper.createExtraRow('录像店经营', displayValue, WidgetColors.STAMINA_MEDIUM));
+        // 使用内部 key，展示时由 getExtraRowValueDisplay() 转成资源文案
+        const displayValue = saleState === 'SaleStateDoing' ? 'store_doing' :
+                             saleState === 'SaleStateDone' ? 'store_done' : 'store_closed';
+        rows.push(WidgetDataHelper.createExtraRow(ExtraRowType.ZZZ_VIDEO_STORE, displayValue, WidgetColors.STAMINA_MEDIUM));
       }
     }
 
     // 刮刮卡/签到
     const cardSign = String(data['card_sign'] ?? '');
     if (cardSign.length > 0) {
-      const displayValue = cardSign === 'CardSignDone' ? '已完成' : '未完成';
-      rows.push(WidgetDataHelper.createExtraRow('饼铺盲盒/刮刮卡', displayValue, WidgetColors.STAMINA_MEDIUM));
+      const displayValue = cardSign === 'CardSignDone' ? 'done' : 'not_done';
+      rows.push(WidgetDataHelper.createExtraRow(ExtraRowType.ZZZ_CARD_SIGN, displayValue, WidgetColors.STAMINA_MEDIUM));
     }
 
     // 周常积分
@@ -375,7 +377,7 @@ export class WidgetDataHelper {
       const curPoint = WidgetDataHelper.parseIntSafe(weeklyTask['cur_point'], 0);
       const maxPoint = WidgetDataHelper.parseIntSafe(weeklyTask['max_point'], 0);
       if (maxPoint > 0) {
-        rows.push(WidgetDataHelper.createExtraRow('丽都周纪积分', `${curPoint}/${maxPoint}`, WidgetColors.ZZZ_PRIMARY));
+        rows.push(WidgetDataHelper.createExtraRow(ExtraRowType.ZZZ_WEEKLY, `${curPoint}/${maxPoint}`, WidgetColors.ZZZ_PRIMARY));
       }
     }
 
@@ -385,7 +387,7 @@ export class WidgetDataHelper {
       const num = WidgetDataHelper.parseIntSafe(bountyCommission['num'], 0);
       const total = WidgetDataHelper.parseIntSafe(bountyCommission['total'], 0);
       if (total > 0) {
-        rows.push(WidgetDataHelper.createExtraRow('悬赏委托', `${num}/${total}`, WidgetColors.ZZZ_PRIMARY));
+        rows.push(WidgetDataHelper.createExtraRow(ExtraRowType.ZZZ_BOUNTY, `${num}/${total}`, WidgetColors.ZZZ_PRIMARY));
       }
     }
   }
@@ -425,17 +427,17 @@ export class WidgetDataHelper {
       return $r('app.string.widget_rogue_tourn');
     }
 
-    // ── 绝区零 ──
-    if (label === '录像店经营') {
+    // ── 绝区零：降级路径用内部 key；note_list 路径匹配 API 返回的中文名称 ──
+    if (label === ExtraRowType.ZZZ_VIDEO_STORE || label === '录像店经营') {
       return $r('app.string.widget_zzz_video_store');
     }
-    if (label === '饼铺盲盒/刮刮卡' || label === '饼铺盲盒/刮刮卡/占卜') {
+    if (label === ExtraRowType.ZZZ_CARD_SIGN || label === '饼铺盲盒/刮刮卡' || label === '饼铺盲盒/刮刮卡/占卜') {
       return $r('app.string.widget_zzz_card_sign');
     }
-    if (label === '丽都周纪积分') {
+    if (label === ExtraRowType.ZZZ_WEEKLY || label === '丽都周纪积分') {
       return $r('app.string.widget_zzz_weekly');
     }
-    if (label === '悬赏委托') {
+    if (label === ExtraRowType.ZZZ_BOUNTY || label === '悬赏委托') {
       return $r('app.string.widget_zzz_bounty');
     }
     // note_list 中其他名称直接返回
@@ -465,13 +467,14 @@ export class WidgetDataHelper {
     if (value === 'open') {
       return $r('app.string.widget_store_open');
     }
-    if (value === '正在营业') {
+    // 降级路径用内部 key；note_list 路径匹配 API 返回的中文值
+    if (value === 'store_doing' || value === '正在营业') {
       return $r('app.string.widget_store_doing');
     }
-    if (value === '已结算') {
+    if (value === 'store_done' || value === '已结算') {
       return $r('app.string.widget_store_done');
     }
-    if (value === '未营业') {
+    if (value === 'store_closed' || value === '未营业') {
       return $r('app.string.widget_store_closed');
     }
     if (value === '已完成') {

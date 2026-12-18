@@ -231,7 +231,7 @@ export default function widgetDataHelperTest(): void {
     it('parseExtraRows_zzz_parsesWeeklyTask', 0, () => {
       const json = '{"weekly_task":{"cur_point":100,"max_point":2100}}';
       const result = WidgetDataHelper.parseExtraRows(json, '', 'zzz');
-      const weeklyRow = result.find(r => r.label === '丽都周纪积分');
+      const weeklyRow = result.find(r => r.label === 'zzz_weekly');
       expect(weeklyRow !== undefined).assertTrue();
       expect(weeklyRow!.value).assertEqual('100/2100');
     });
@@ -239,17 +239,17 @@ export default function widgetDataHelperTest(): void {
     it('parseExtraRows_zzz_parsesCardSign', 0, () => {
       const json = '{"card_sign":"CardSignDone"}';
       const result = WidgetDataHelper.parseExtraRows(json, '', 'zzz');
-      const cardRow = result.find(r => r.label === '饼铺盲盒/刮刮卡');
+      const cardRow = result.find(r => r.label === 'zzz_card_sign');
       expect(cardRow !== undefined).assertTrue();
-      expect(cardRow!.value).assertEqual('已完成');
+      expect(cardRow!.value).assertEqual('done');
     });
     
     it('parseExtraRows_zzz_parsesVideoStore', 0, () => {
       const json = '{"vhs_sale":{"sale_state":"SaleStateDoing"}}';
       const result = WidgetDataHelper.parseExtraRows(json, '', 'zzz');
-      const videoRow = result.find(r => r.label === '录像店经营');
+      const videoRow = result.find(r => r.label === 'zzz_video_store');
       expect(videoRow !== undefined).assertTrue();
-      expect(videoRow!.value).assertEqual('正在营业');
+      expect(videoRow!.value).assertEqual('store_doing');
     });
     
     it('parseExtraRows_invalidJson_returnsEmpty', 0, () => {

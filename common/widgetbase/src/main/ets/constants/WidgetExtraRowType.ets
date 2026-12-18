@@ -32,4 +32,14 @@ export enum ExtraRowType {
   STARRAIL_TRAIN_SCORE = 'train_score',
   /** 模拟宇宙积分 */
   STARRAIL_ROGUE_TOURN = 'rogue_tourn',
+
+  // ── 绝区零（note_list 缺失时的降级路径） ──
+  /** 录像店经营 */
+  ZZZ_VIDEO_STORE = 'zzz_video_store',
+  /** 饼铺盲盒/刮刮卡 */
+  ZZZ_CARD_SIGN = 'zzz_card_sign',
+  /** 丽都周纪积分 */
+  ZZZ_WEEKLY = 'zzz_weekly',
+  /** 悬赏委托 */
+  ZZZ_BOUNTY = 'zzz_bounty',
 }
